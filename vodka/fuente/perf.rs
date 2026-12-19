@@ -649,8 +649,12 @@ mod sampler {
         if bytes >= 1 << 30 { format!("{:.1} GB", gb(bytes)) } else { format!("{} MB", bytes >> 20) }
     }
 
-    /// A pool's colour, harmonized with the VODKA launcher theme palette.
+    /// A pool's colour: classic VODKA amber/sand palette, or overlay 2's
+    /// orange-free pool palette when Bease is selected.
     fn colour(pool: Pool) -> [u8; 3] {
+        if super::super::bease_active() {
+            return super::super::bease::pool_colour(pool);
+        }
         match pool {
             Pool::Streamed => [0x22, 0xd3, 0xee],   // Cyan (not orange)
             Pool::Textures => [0xfb, 0xbf, 0x24],   // Warm amber

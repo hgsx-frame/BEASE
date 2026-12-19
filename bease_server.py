@@ -52,11 +52,45 @@ PREFS_FILE = os.path.join(DATA_DIR, "prefs.json")
 FEEDBACK_FILE = os.path.join(DATA_DIR, "feedback.json")
 DEFAULT_PREFS: dict = {
     "christmas": True, "sounds": True, "volume": 0.7, "snow": True,
-    "theme": "light", "font_pack": "snow", "sound_pack": "snow",
+    "theme": "light", "font_pack": "snow", "sound_pack": "snow", "lang": "es",
+    "overlay_style": "classic",
+    "overlay_theme": "auto",
+    "overlay_accent": "auto",
+    "overlay_lang": "auto",
+    "overlay_scale": 100,
+    "overlay_position": "center",
+    "overlay_logo": True,
+    "overlay_radius": 18,
+    "overlay_shadow": True,
 }
 PREFS_THEMES = ("light", "dark", "bubblegum", "lime")
 PREFS_FONTS = ("snow", "classic", "modern", "mono")
 PREFS_SOUNDS = ("snow", "crystal", "retro")
+PREFS_LANGS = ("es", "en")
+OVERLAY_STYLES = ("classic", "bease")
+OVERLAY_THEMES = ("auto", "light", "dark", "bubblegum", "lime")
+OVERLAY_ACCENTS = ("auto", "blue", "pink", "green")
+OVERLAY_LANGS = ("auto", "es", "en")
+OVERLAY_POSITIONS = ("center", "top-left", "top-right", "bottom-left", "bottom-right")
+OVERLAY_PREF_KEYS = (
+    "overlay_style", "overlay_theme", "overlay_accent", "overlay_lang",
+    "overlay_scale", "overlay_position", "overlay_logo", "overlay_radius", "overlay_shadow",
+)
+
+
+def _ui_lang() -> str:
+    try:
+        with open(PREFS_FILE, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(data, dict) and data.get("lang") in PREFS_LANGS:
+            return data["lang"]
+    except Exception:  # noqa: BLE001
+        pass
+    return "es"
+
+
+def _t(es: str, en: str) -> str:
+    return en if _ui_lang() == "en" else es
 
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
@@ -242,59 +276,61 @@ def config_info() -> dict:
 
 def set_paths(changes: object) -> tuple[bool, str, dict]:
     if not isinstance(changes, dict) or not changes:
-        return False, "No hay cambios.", config_info()
+        return False, _t("No hay cambios.", "No changes."), config_info()
     allowed = ("vodka_dir", "game_dir", "saves_dir", "setup_done")
     unknown = [k for k in changes if k not in allowed]
     if unknown:
-        return False, f"Campo no válido: {unknown[0]}", config_info()
+        return False, _t(f"Campo no válido: {unknown[0]}", f"Invalid field: {unknown[0]}"), config_info()
     for key in ("vodka_dir", "game_dir", "saves_dir"):
         if key in changes and not isinstance(changes.get(key), str):
-            return False, f"Valor no válido para {key}.", config_info()
+            return False, _t(f"Valor no válido para {key}.", f"Invalid value for {key}."), config_info()
     if "setup_done" in changes and not isinstance(changes.get("setup_done"), bool):
-        return False, "Valor no válido para setup_done.", config_info()
+        return False, _t("Valor no válido para setup_done.", "Invalid value for setup_done."), config_info()
     cfg = read_config()
     messages: list[str] = []
     if "vodka_dir" in changes:
         raw = _clean_dir(changes.get("vodka_dir"))
         if not raw:
             cfg.pop("vodka_dir", None)
-            messages.append("Carpeta de VODKA en automático.")
+            messages.append(_t("Carpeta de VODKA en automático.", "VODKA folder set to automatic."))
         else:
             if not os.path.isdir(raw):
-                return False, "La carpeta de VODKA no existe.", config_info()
+                return False, _t("La carpeta de VODKA no existe.", "The VODKA folder does not exist."), config_info()
             if not _looks_vodka_dir(raw):
-                return False, "Esa carpeta no contiene VODKA (vodka.exe o los lanzadores).", config_info()
+                return False, _t("Esa carpeta no contiene VODKA (vodka.exe o los lanzadores).",
+                                 "That folder does not contain VODKA (vodka.exe or the launchers)."), config_info()
             cfg["vodka_dir"] = os.path.abspath(raw)
-            messages.append("Carpeta de VODKA guardada.")
+            messages.append(_t("Carpeta de VODKA guardada.", "VODKA folder saved."))
     if "game_dir" in changes:
         raw = _clean_dir(changes.get("game_dir"))
         if not raw:
             cfg.pop("game_dir", None)
-            messages.append("Carpeta del juego en automático.")
+            messages.append(_t("Carpeta del juego en automático.", "Game folder set to automatic."))
         else:
             if not _looks_game_dir(raw):
-                return False, f"Esa carpeta no contiene el juego ({GAME_EXE}).", config_info()
+                return False, _t(f"Esa carpeta no contiene el juego ({GAME_EXE}).",
+                                 f"That folder does not contain the game ({GAME_EXE})."), config_info()
             cfg["game_dir"] = os.path.abspath(raw)
-            messages.append("Carpeta del juego guardada.")
+            messages.append(_t("Carpeta del juego guardada.", "Game folder saved."))
     if "saves_dir" in changes:
         raw = _clean_dir(changes.get("saves_dir"))
         if not raw:
             cfg.pop("saves_dir", None)
-            messages.append("Carpeta de partidas en automático.")
+            messages.append(_t("Carpeta de partidas en automático.", "Saves folder set to automatic."))
         else:
             if not os.path.isdir(raw):
-                return False, "La carpeta de partidas no existe.", config_info()
+                return False, _t("La carpeta de partidas no existe.", "The saves folder does not exist."), config_info()
             cfg["saves_dir"] = os.path.abspath(raw)
-            messages.append("Carpeta de partidas guardada.")
+            messages.append(_t("Carpeta de partidas guardada.", "Saves folder saved."))
     if "setup_done" in changes:
         cfg["setup_done"] = changes.get("setup_done") is True
         if cfg["setup_done"]:
-            messages.append("Asistente completado.")
+            messages.append(_t("Asistente completado.", "Setup completed."))
     try:
         write_config(cfg)
     except OSError as exc:
-        return False, f"No se pudo guardar: {exc}", config_info()
-    return True, " ".join(messages) or "Guardado.", config_info()
+        return False, _t(f"No se pudo guardar: {exc}", f"Could not save: {exc}"), config_info()
+    return True, " ".join(messages) or _t("Guardado.", "Saved."), config_info()
 
 
 def set_vodka_dir(path: object) -> tuple[bool, str, dict]:
@@ -437,38 +473,80 @@ def read_prefs() -> dict:
             prefs[key] = val
         elif key == "sound_pack" and val in PREFS_SOUNDS:
             prefs[key] = val
+        elif key == "lang" and val in PREFS_LANGS:
+            prefs[key] = val
+        elif key == "overlay_style" and val in OVERLAY_STYLES:
+            prefs[key] = val
+        elif key == "overlay_theme" and val in OVERLAY_THEMES:
+            prefs[key] = val
+        elif key == "overlay_accent" and val in OVERLAY_ACCENTS:
+            prefs[key] = val
+        elif key == "overlay_lang" and val in OVERLAY_LANGS:
+            prefs[key] = val
+        elif key == "overlay_position" and val in OVERLAY_POSITIONS:
+            prefs[key] = val
+        elif key == "overlay_scale":
+            if not isinstance(val, bool) and isinstance(val, int) and 75 <= val <= 150:
+                prefs[key] = val
+        elif key == "overlay_radius":
+            if not isinstance(val, bool) and isinstance(val, int) and 0 <= val <= 24:
+                prefs[key] = val
     return prefs
 
 
 def save_prefs(changes: object) -> tuple[bool, object]:
     if not isinstance(changes, dict) or not changes:
-        return False, "No hay cambios de ambiente."
+        return False, _t("No hay cambios de ambiente.", "No ambient changes.")
     with _STATE_LOCK:
         prefs = read_prefs()
         changed = False
         for key, val in changes.items():
             if key not in DEFAULT_PREFS:
-                return False, f"Opción no válida: {key}"
+                return False, _t(f"Opción no válida: {key}", f"Invalid option: {key}")
             default = DEFAULT_PREFS[key]
             if isinstance(default, bool):
                 if not isinstance(val, bool):
-                    return False, f"Valor no válido para {key}."
+                    return False, _t(f"Valor no válido para {key}.", f"Invalid value for {key}.")
             elif key == "volume":
                 if isinstance(val, bool) or not isinstance(val, (int, float)):
-                    return False, "Volumen no válido."
+                    return False, _t("Volumen no válido.", "Invalid volume.")
                 num = float(val)
                 if not math.isfinite(num):
-                    return False, "Volumen no válido."
+                    return False, _t("Volumen no válido.", "Invalid volume.")
                 val = round(max(0.0, min(1.0, num)), 2)
             elif key == "theme":
                 if val not in PREFS_THEMES:
-                    return False, "Tema no válido."
+                    return False, _t("Tema no válido.", "Invalid theme.")
             elif key == "font_pack":
                 if val not in PREFS_FONTS:
-                    return False, "Paquete de fuentes no válido."
+                    return False, _t("Paquete de fuentes no válido.", "Invalid font pack.")
             elif key == "sound_pack":
                 if val not in PREFS_SOUNDS:
-                    return False, "Paquete de sonidos no válido."
+                    return False, _t("Paquete de sonidos no válido.", "Invalid sound pack.")
+            elif key == "lang":
+                if val not in PREFS_LANGS:
+                    return False, _t("Idioma no válido.", "Invalid language.")
+            elif key == "overlay_style":
+                if val not in OVERLAY_STYLES:
+                    return False, _t("Estilo de overlay no válido.", "Invalid overlay style.")
+            elif key == "overlay_theme":
+                if val not in OVERLAY_THEMES:
+                    return False, _t("Tema de overlay no válido.", "Invalid overlay theme.")
+            elif key == "overlay_accent":
+                if val not in OVERLAY_ACCENTS:
+                    return False, _t("Acento de overlay no válido.", "Invalid overlay accent.")
+            elif key == "overlay_lang":
+                if val not in OVERLAY_LANGS:
+                    return False, _t("Idioma de overlay no válido.", "Invalid overlay language.")
+            elif key == "overlay_position":
+                if val not in OVERLAY_POSITIONS:
+                    return False, _t("Posición de overlay no válida.", "Invalid overlay position.")
+            elif key == "overlay_scale":
+                if isinstance(val, bool) or not isinstance(val, int) or val < 75 or val > 150:
+                    return False, _t("Escala de overlay no válida (75-150).", "Invalid overlay scale (75-150).")
+            elif key == "overlay_radius":
+                if isinstance(val, bool) or not isinstance(val, int) or val < 0 or val > 24:
+                    return False, _t("Radio de overlay no válido (0-24).", "Invalid overlay radius (0-24).")
             if prefs[key] != val:
                 prefs[key] = val
                 changed = True
@@ -480,7 +558,8 @@ def save_prefs(changes: object) -> tuple[bool, object]:
                     json.dump(prefs, fh, ensure_ascii=False, indent=2)
                 os.replace(tmp, PREFS_FILE)
             except OSError as exc:
-                return False, f"No se pudieron guardar las preferencias: {exc}"
+                return False, _t(f"No se pudieron guardar las preferencias: {exc}",
+                                 f"Could not save preferences: {exc}")
     return True, prefs
 
 
@@ -501,28 +580,30 @@ def read_settings() -> dict[str, str]:
 
 def save_settings(changes: object) -> tuple[bool, str, list[str]]:
     if game_running():
-        return False, "Cierra el juego antes de editar los ajustes.", []
+        return False, _t("Cierra el juego antes de editar los ajustes.",
+                         "Close the game before editing the settings."), []
     if not isinstance(changes, dict) or not changes:
-        return False, "No hay cambios que guardar.", []
+        return False, _t("No hay cambios que guardar.", "There are no changes to save."), []
     clean: dict[str, str] = {}
     for k, v in changes.items():
         if not isinstance(k, str) or k not in ALLOWED:
-            return False, f"Ajuste no permitido: {k}", []
+            return False, _t(f"Ajuste no permitido: {k}", f"Setting not allowed: {k}"), []
         if isinstance(v, (list, dict)) or v is None:
-            return False, f"Valor no válido para {k}: {v}", []
+            return False, _t(f"Valor no válido para {k}: {v}", f"Invalid value for {k}: {v}"), []
         v = str(v).strip()
         if v not in ALLOWED[k]:
-            return False, f"Valor no válido para {k}: {v}", []
+            return False, _t(f"Valor no válido para {k}: {v}", f"Invalid value for {k}: {v}"), []
         clean[k] = v
     with _STATE_LOCK:
         if not os.path.isfile(SETTINGS):
-            return False, "No se encontró settings.ini.", []
+            return False, _t("No se encontró settings.ini.", "settings.ini was not found."), []
         try:
             lines = _read_lines_strict(SETTINGS)
         except UnicodeDecodeError:
-            return False, "settings.ini no usa UTF-8 válido; no se modificó.", []
+            return False, _t("settings.ini no usa UTF-8 válido; no se modificó.",
+                             "settings.ini is not valid UTF-8; it was not modified."), []
         except OSError as exc:
-            return False, f"No se pudo leer settings.ini: {exc}", []
+            return False, _t(f"No se pudo leer settings.ini: {exc}", f"Could not read settings.ini: {exc}"), []
         current = read_settings()
         positions: dict[str, list[int]] = {}
         for i, ln in enumerate(lines):
@@ -547,7 +628,7 @@ def save_settings(changes: object) -> tuple[bool, str, list[str]]:
                 missing[k] = v
                 changed.append(k)
         if not changed:
-            return True, "Sin cambios.", []
+            return True, _t("Sin cambios.", "No changes."), []
         new_lines = [replacements.get(i, ln) for i, ln in enumerate(lines) if i not in deletions]
         if missing:
             idx = next((i for i, ln in enumerate(new_lines) if ln.strip() == "[untested]"), len(new_lines))
@@ -562,8 +643,12 @@ def save_settings(changes: object) -> tuple[bool, str, list[str]]:
             shutil.copy2(SETTINGS, os.path.join(SETTINGS_DIR, _backup_name()))
             _write_lines(SETTINGS, new_lines)
         except OSError as exc:
-            return False, f"No se pudo guardar settings.ini: {exc}", []
-    return True, f"Guardado ({len(changed)} cambio{'s' if len(changed) != 1 else ''}). Backup creado; se aplica al relanzar VODKA.", changed
+            return False, _t(f"No se pudo guardar settings.ini: {exc}", f"Could not save settings.ini: {exc}"), []
+    if len(changed) == 1:
+        return True, _t(f"Guardado ({len(changed)} cambio). Backup creado; se aplica al relanzar VODKA.",
+                        f"Saved ({len(changed)} change). Backup created; applied when VODKA is relaunched."), changed
+    return True, _t(f"Guardado ({len(changed)} cambios). Backup creado; se aplica al relanzar VODKA.",
+                    f"Saved ({len(changed)} changes). Backup created; applied when VODKA is relaunched."), changed
 
 
 # ----------------------------------------------------------------------------- raw settings (config libre)
@@ -572,24 +657,27 @@ _RAW_LINE = re.compile(r"^\s*([A-Za-z0-9_]+)\s*=\s*(.*?)\s*$")
 
 def read_raw_settings() -> dict:
     if not os.path.isfile(SETTINGS):
-        return {"ok": False, "error": "No se encontró settings.ini."}
+        return {"ok": False, "error": _t("No se encontró settings.ini.", "settings.ini was not found.")}
     try:
         with open(SETTINGS, "r", encoding="utf-8", errors="replace", newline="") as fh:
             text = fh.read()
     except OSError as exc:
-        return {"ok": False, "error": f"No se pudo leer settings.ini: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo leer settings.ini: {exc}",
+                                        f"Could not read settings.ini: {exc}")}
     return {"ok": True, "text": text.replace("\r\n", "\n"), "path": SETTINGS}
 
 
 def save_raw_settings(text: object) -> dict:
     if game_running():
-        return {"ok": False, "error": "Cierra VODKA antes de editar settings.ini."}
+        return {"ok": False, "error": _t("Cierra VODKA antes de editar settings.ini.",
+                                         "Close VODKA before editing settings.ini.")}
     if not isinstance(text, str):
-        return {"ok": False, "error": "Texto no válido."}
+        return {"ok": False, "error": _t("Texto no válido.", "Invalid text.")}
     if "\x00" in text:
-        return {"ok": False, "error": "El texto contiene caracteres no válidos."}
+        return {"ok": False, "error": _t("El texto contiene caracteres no válidos.",
+                                         "The text contains invalid characters.")}
     if len(text) > 250_000:
-        return {"ok": False, "error": "El texto es demasiado grande."}
+        return {"ok": False, "error": _t("El texto es demasiado grande.", "The text is too large.")}
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     lines = text.split("\n")
     while lines and lines[-1] == "":
@@ -603,21 +691,30 @@ def save_raw_settings(text: object) -> dict:
             continue
         m = _RAW_LINE.match(ln)
         if not m:
-            return {"ok": False, "error": f"Línea {i}: formato no válido (se esperaba clave = valor)."}
+            return {"ok": False, "error": _t(
+                f"Línea {i}: formato no válido (se esperaba clave = valor).",
+                f"Line {i}: invalid format (expected key = value).")}
         key, val = m.group(1), m.group(2)
         if key in seen:
-            return {"ok": False, "error": f"Línea {i}: la clave '{key}' ya aparecía en la línea {seen[key]}."}
+            return {"ok": False, "error": _t(
+                f"Línea {i}: la clave '{key}' ya aparecía en la línea {seen[key]}.",
+                f"Line {i}: key '{key}' already appeared on line {seen[key]}.")}
         seen[key] = i
         if key in ALLOWED:
             known += 1
             if val not in ALLOWED[key]:
-                warnings.append(f"Línea {i}: «{key} = {val}» no es un valor habitual del F10 (VODKA podría ignorarlo).")
+                warnings.append(_t(
+                    f"Línea {i}: «{key} = {val}» no es un valor habitual del F10 (VODKA podría ignorarlo).",
+                    f"Line {i}: «{key} = {val}» is not a common F10 value (VODKA may ignore it)."))
         else:
-            warnings.append(f"Línea {i}: clave desconocida «{key}» (VODKA la ignorará).")
+            warnings.append(_t(
+                f"Línea {i}: clave desconocida «{key}» (VODKA la ignorará).",
+                f"Line {i}: unknown key «{key}» (VODKA will ignore it)."))
     if known == 0:
-        return {"ok": False, "error": "No hay ninguna clave conocida de VODKA; no se guardó nada."}
+        return {"ok": False, "error": _t("No hay ninguna clave conocida de VODKA; no se guardó nada.",
+                                         "There are no known VODKA keys; nothing was saved.")}
     if not os.path.isfile(SETTINGS):
-        return {"ok": False, "error": "No se encontró settings.ini."}
+        return {"ok": False, "error": _t("No se encontró settings.ini.", "settings.ini was not found.")}
     try:
         with _STATE_LOCK:
             with open(SETTINGS, "r", encoding="utf-8", errors="strict", newline="") as fh:
@@ -626,12 +723,15 @@ def save_raw_settings(text: object) -> dict:
             shutil.copy2(SETTINGS, os.path.join(SETTINGS_DIR, _backup_name()))
             _write_lines(SETTINGS, lines)
     except UnicodeDecodeError:
-        return {"ok": False, "error": "settings.ini no usa UTF-8 válido; no se modificó."}
+        return {"ok": False, "error": _t("settings.ini no usa UTF-8 válido; no se modificó.",
+                                         "settings.ini is not valid UTF-8; it was not modified.")}
     except OSError as exc:
-        return {"ok": False, "error": f"No se pudo guardar settings.ini: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo guardar settings.ini: {exc}",
+                                         f"Could not save settings.ini: {exc}")}
     n = len(warnings)
-    msg = "settings.ini guardado con copia de seguridad" + (f" ({n} aviso{'s' if n != 1 else ''})." if n else ".")
-    return {"ok": True, "message": msg, "warnings": warnings, "text": "\n".join(lines) + "\n"}
+    es_msg = "settings.ini guardado con copia de seguridad" + (f" ({n} aviso{'s' if n != 1 else ''})." if n else ".")
+    en_msg = "settings.ini saved with a backup" + (f" ({n} warning{'s' if n != 1 else ''})." if n else ".")
+    return {"ok": True, "message": _t(es_msg, en_msg), "warnings": warnings, "text": "\n".join(lines) + "\n"}
 
 
 # ----------------------------------------------------------------------------- stream budget
@@ -663,26 +763,29 @@ def read_stream_budget() -> int | None:
 
 def set_stream_budget(value: object) -> tuple[bool, str]:
     if game_running():
-        return False, "Cierra el juego antes de editar el stream budget."
+        return False, _t("Cierra el juego antes de editar el stream budget.",
+                         "Close the game before editing the stream budget.")
     if isinstance(value, bool):
-        return False, "Valor no válido."
+        return False, _t("Valor no válido.", "Invalid value.")
     if isinstance(value, int):
         budget = value
     elif isinstance(value, str) and re.fullmatch(r"[+-]?\d+", value.strip()):
         budget = int(value.strip())
     else:
-        return False, "Valor no válido."
+        return False, _t("Valor no válido.", "Invalid value.")
     if not (1024 <= budget <= 8192):
-        return False, "El stream budget debe estar entre 1024 y 8192 MB."
+        return False, _t("El stream budget debe estar entre 1024 y 8192 MB.",
+                         "The stream budget must be between 1024 and 8192 MB.")
     with _STATE_LOCK:
         path = cmd_paths()["x"]
         if not os.path.isfile(path):
-            return False, "No se encontró el lanzador de Series X."
+            return False, _t("No se encontró el lanzador de Series X.",
+                             "The Series X launcher was not found.")
         try:
             with open(path, "r", encoding="utf-8", errors="replace", newline="") as fh:
                 text = fh.read()
         except OSError as exc:
-            return False, f"No se pudo leer el lanzador: {exc}"
+            return False, _t(f"No se pudo leer el lanzador: {exc}", f"Could not read the launcher: {exc}")
         lines = _cmd_launcher_lines(text)
         new_lines: list[str] = []
         replaced = 0
@@ -697,17 +800,19 @@ def set_stream_budget(value: object) -> tuple[bool, str]:
             else:
                 new_lines.append(line)
         if replaced == 0:
-            return False, "No se encontró --stream-budget en el lanzador."
+            return False, _t("No se encontró --stream-budget en el lanzador.",
+                             "--stream-budget was not found in the launcher.")
         old = read_stream_budget()
         if old == budget:
-            return True, "Sin cambios."
+            return True, _t("Sin cambios.", "No changes.")
         bak = _unique_path(path + ".bak-bease-" + _dt.datetime.now().strftime("%Y%m%d-%H%M%S"))
         try:
             shutil.copy2(path, bak)
             _write_bytes_atomic(path, "".join(new_lines).encode("utf-8"))
         except OSError as exc:
-            return False, f"No se pudo guardar el lanzador: {exc}"
-    return True, f"Stream budget actualizado a {budget} MB."
+            return False, _t(f"No se pudo guardar el lanzador: {exc}", f"Could not save the launcher: {exc}")
+    return True, _t(f"Stream budget actualizado a {budget} MB.",
+                    f"Stream budget updated to {budget} MB.")
 
 
 # ----------------------------------------------------------------------------- backups
@@ -737,15 +842,17 @@ def list_backups() -> list[dict]:
 
 def restore_backup(name: object) -> tuple[bool, str]:
     if game_running():
-        return False, "Cierra el juego antes de restaurar una copia."
+        return False, _t("Cierra el juego antes de restaurar una copia.",
+                         "Close the game before restoring a backup.")
     if not isinstance(name, str) or not name.startswith("settings.ini.bak") or "/" in name or "\\" in name or ".." in name:
-        return False, "Copia no válida."
+        return False, _t("Copia no válida.", "Invalid backup.")
     src = os.path.join(SETTINGS_DIR, name)
     if not os.path.isfile(src):
-        return False, "La copia ya no existe."
+        return False, _t("La copia ya no existe.", "The backup no longer exists.")
     with _STATE_LOCK:
         if not os.path.isfile(SETTINGS):
-            return False, "No se encontró settings.ini para respaldar antes de restaurar."
+            return False, _t("No se encontró settings.ini para respaldar antes de restaurar.",
+                             "settings.ini was not found to back up before restoring.")
         tmp = os.path.join(SETTINGS_DIR, f".restore.{os.getpid()}.{threading.get_ident()}.tmp")
         try:
             shutil.copy2(SETTINGS, os.path.join(SETTINGS_DIR, _backup_name()))
@@ -757,33 +864,93 @@ def restore_backup(name: object) -> tuple[bool, str]:
                     os.remove(tmp)
             except OSError:
                 pass
-            return False, f"No se pudo restaurar la copia: {exc}"
-    return True, f"Copia restaurada: {name}. Se aplica al relanzar VODKA."
+            return False, _t(f"No se pudo restaurar la copia: {exc}", f"Could not restore the backup: {exc}")
+    return True, _t(f"Copia restaurada: {name}. Se aplica al relanzar VODKA.",
+                    f"Backup restored: {name}. Applied when VODKA is relaunched.")
 
 
 # ----------------------------------------------------------------------------- game control
+def overlay_state(prefs: object = None) -> dict:
+    p = prefs if isinstance(prefs, dict) else read_prefs()
+    return {k: p.get(k, DEFAULT_PREFS[k]) for k in OVERLAY_PREF_KEYS}
+
+
+def overlay_env(prefs: object = None) -> dict:
+    """Variables LARP_OVERLAY_* para VODKA. Overlay 1 (classic) conserva el mapeo de siempre."""
+    p = prefs if isinstance(prefs, dict) else read_prefs()
+    app_theme = p.get("theme", "light")
+    if app_theme not in PREFS_THEMES:
+        app_theme = "light"
+    style = p.get("overlay_style", "classic")
+    if style not in OVERLAY_STYLES:
+        style = "classic"
+    if style == "classic":
+        return {
+            "LARP_OVERLAY_STYLE": "classic",
+            "LARP_OVERLAY_THEME": "bease-dark" if app_theme == "dark" else "bease",
+        }
+    otheme = p.get("overlay_theme", "auto")
+    theme = app_theme if (otheme == "auto" or otheme not in OVERLAY_THEMES) else otheme
+    accent = p.get("overlay_accent", "auto")
+    if not (isinstance(accent, str) and (accent in OVERLAY_ACCENTS or re.fullmatch(r"#[0-9A-Fa-f]{6}", accent))):
+        accent = "auto"
+    olang = p.get("overlay_lang", "auto")
+    if olang == "auto" or olang not in OVERLAY_LANGS:
+        olang = p.get("lang", "es")
+        if olang not in PREFS_LANGS:
+            olang = "es"
+
+    def _int_in(value: object, lo: int, hi: int, default: int) -> int:
+        if isinstance(value, bool) or not isinstance(value, int):
+            return default
+        return max(lo, min(hi, value))
+
+    scale = _int_in(p.get("overlay_scale", 100), 75, 150, 100)
+    radius = _int_in(p.get("overlay_radius", 18), 0, 24, 18)
+    position = p.get("overlay_position", "center")
+    if position not in OVERLAY_POSITIONS:
+        position = "center"
+    logo = p.get("overlay_logo", True)
+    shadow = p.get("overlay_shadow", True)
+    return {
+        "LARP_OVERLAY_STYLE": "bease",
+        "LARP_OVERLAY_THEME": theme,
+        "LARP_OVERLAY_ACCENT": accent,
+        "LARP_OVERLAY_LANG": olang,
+        "LARP_OVERLAY_SCALE": str(scale),
+        "LARP_OVERLAY_POSITION": position,
+        "LARP_OVERLAY_LOGO": "1" if logo is True else "0",
+        "LARP_OVERLAY_RADIUS": str(radius),
+        "LARP_OVERLAY_SHADOW": "1" if shadow is True else "0",
+    }
+
+
 def launch_game(console: object = "x") -> tuple[bool, str]:
     console = str(console if console is not None and str(console).strip() else "x").strip().lower()
     if console not in ("x", "s"):
-        return False, "Perfil no válido."
+        return False, _t("Perfil no válido.", "Invalid profile.")
     if game_running():
-        return False, "VODKA ya está abierto."
+        return False, _t("VODKA ya está abierto.", "VODKA is already running.")
     try:
         osum = online_summary()
     except Exception:  # noqa: BLE001
         osum = {}
     if (bool(osum.get("room")) or bool(osum.get("pending_join"))) and not menyoo_status().get("installed"):
-        return False, "Menyoo DX12 es obligatorio para jugar online. Instálalo en mods desde Bease."
+        return False, _t("Menyoo DX12 es obligatorio para jugar online. Instálalo en mods desde Bease.",
+                         "Menyoo DX12 is required to play online. Install it in mods from Bease.")
     base = base_dir()
     exe = os.path.join(base, "vodka.exe")
     if not os.path.isfile(exe):
-        return False, f"No se encontró vodka.exe en {base}. Revisa la carpeta de VODKA en Ajustes."
+        return False, _t(f"No se encontró vodka.exe en {base}. Revisa la carpeta de VODKA en Ajustes.",
+                         f"vodka.exe was not found in {base}. Check the VODKA folder in Settings.")
     game = game_dir()
     game_exe = os.path.join(game, GAME_EXE)
     if not os.path.isfile(game_exe):
-        return False, f"No se encontró {GAME_EXE} en {game}. Revisa la carpeta del juego en Ajustes."
+        return False, _t(f"No se encontró {GAME_EXE} en {game}. Revisa la carpeta del juego en Ajustes.",
+                         f"{GAME_EXE} was not found in {game}. Check the game folder in Settings.")
     if "%" in base or "%" in game:
-        return False, "Las rutas con '%' no son compatibles con el lanzador; usa carpetas sin '%'."
+        return False, _t("Las rutas con '%' no son compatibles con el lanzador; usa carpetas sin '%'.",
+                         "Paths containing '%' are not supported by the launcher; use folders without '%'.")
     profile = "series-x" if console == "x" else "series-s"
     budget = 2600 if console == "x" else 3200
     local = os.environ.get("LOCALAPPDATA", "")
@@ -803,9 +970,9 @@ def launch_game(console: object = "x") -> tuple[bool, str]:
         "LARP_WEATHER_FIX": "1",
         "LARP_RAIN_FIX": "1",
         "LARP_LOG_FILE": os.path.join(base, LOG_NAME),
-        # El overlay Bease recompilado hereda el tema claro/oscuro elegido en Bease.
-        "LARP_OVERLAY_THEME": "bease-dark" if read_prefs().get("theme") == "dark" else "bease",
     })
+    # Overlay 1 (classic) hereda el tema claro/oscuro de Bease; overlay 2 recibe su personalizacion.
+    env.update(overlay_env(read_prefs()))
     try:
         subprocess.Popen([exe, "run", game_exe, "--execute", "--console", profile,
                           "--stream-budget", str(budget)],
@@ -813,9 +980,9 @@ def launch_game(console: object = "x") -> tuple[bool, str]:
                          creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
     except Exception as exc:  # noqa: BLE001
-        return False, f"No se pudo lanzar: {exc}"
+        return False, _t(f"No se pudo lanzar: {exc}", f"Could not launch: {exc}")
     label = "Series X" if console == "x" else "Series S"
-    return True, f"Lanzando VODKA ({label})..."
+    return True, _t(f"Lanzando VODKA ({label})...", f"Launching VODKA ({label})...")
 
 
 def stop_game() -> tuple[bool, str]:
@@ -827,12 +994,13 @@ def stop_game() -> tuple[bool, str]:
     r = _run(["powershell", "-NoProfile", "-Command", ps], timeout=25)
     res = (r.stdout or "").strip().lower()
     if res == "closed":
-        return True, "VODKA se está cerrando."
+        return True, _t("VODKA se está cerrando.", "VODKA is closing.")
     if res == "notrunning":
-        return True, "VODKA no estaba abierto."
+        return True, _t("VODKA no estaba abierto.", "VODKA was not running.")
     if res == "timeout":
-        return False, "VODKA no respondió al cierre; ciérralo manualmente."
-    return False, "No se pudo cerrar el juego."
+        return False, _t("VODKA no respondió al cierre; ciérralo manualmente.",
+                         "VODKA did not respond to the close request; close it manually.")
+    return False, _t("No se pudo cerrar el juego.", "Could not close the game.")
 
 
 # ----------------------------------------------------------------------------- log parser
@@ -888,7 +1056,8 @@ def _make_issue(issue_id: str, severity: str, title: str, detail: str, count: in
         if len(fx) >= _ISSUE_FIXES_MAX:
             break
     if not fx:
-        fx.append({"text": "Revisa Ajustes y Config libre.", "action": "settings"})
+        fx.append({"text": _t("Revisa Ajustes y Config libre.", "Check Settings and Free config."),
+                   "action": "settings"})
     try:
         n = int(count)
     except (TypeError, ValueError):
@@ -990,53 +1159,74 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
                 keys.append(key)
         key_txt = ", ".join(keys[:8]) + ("\u2026" if len(keys) > 8 else "")
         buckets["settings_unknown_keys"] = _make_issue(
-            "settings_unknown_keys", "warn", "Claves desconocidas en settings.ini",
-            f"{len(settings_hits)} l\u00edneas de settings.ini con claves que VODKA ignora: {key_txt}.",
+            "settings_unknown_keys", "warn",
+            _t("Claves desconocidas en settings.ini", "Unknown keys in settings.ini"),
+            _t(f"{len(settings_hits)} l\u00edneas de settings.ini con claves que VODKA ignora: {key_txt}.",
+               f"{len(settings_hits)} line(s) in settings.ini with keys that VODKA ignores: {key_txt}."),
             len(settings_hits), [h[0] for h in settings_hits[-_ISSUE_EXAMPLES_MAX:]],
-            [{"text": "Quita o corrige esas claves en Config libre", "action": "raw"}],
+            [{"text": _t("Quita o corrige esas claves en Config libre",
+                         "Remove or fix those keys in Free config"), "action": "raw"}],
         )
     if dlss_hits:
         buckets["dlss_streamline"] = _make_issue(
-            "dlss_streamline", "warn", "Avisos de DLSS / Streamline",
-            f"{len(dlss_hits)} avisos de Streamline/DLSS en la \u00faltima sesi\u00f3n (backbuffer o generaci\u00f3n de fotogramas).",
+            "dlss_streamline", "warn",
+            _t("Avisos de DLSS / Streamline", "DLSS / Streamline warnings"),
+            _t(f"{len(dlss_hits)} avisos de Streamline/DLSS en la \u00faltima sesi\u00f3n (backbuffer o generaci\u00f3n de fotogramas).",
+               f"{len(dlss_hits)} Streamline/DLSS warnings in the last session (backbuffer or frame generation)."),
             len(dlss_hits), dlss_hits[-_ISSUE_EXAMPLES_MAX:],
-            [{"text": "Ajusta DLSS y la generaci\u00f3n de fotogramas en Ajustes, o prueba sin FG",
+            [{"text": _t("Ajusta DLSS y la generaci\u00f3n de fotogramas en Ajustes, o prueba sin FG",
+                         "Adjust DLSS and frame generation in Settings, or try without FG"),
               "action": "settings"},
-             {"text": "Revisa las claves de DLSS/Streamline en Config libre", "action": "raw"}],
+             {"text": _t("Revisa las claves de DLSS/Streamline en Config libre",
+                         "Check the DLSS/Streamline keys in Free config"), "action": "raw"}],
         )
     if gpu_hits:
         buckets["gpu_pipeline"] = _make_issue(
-            "gpu_pipeline", "warn", "Avisos de pipeline gr\u00e1fico",
-            f"{len(gpu_hits)} avisos de pipeline/descriptores (root signature, host view heap u over-budget).",
+            "gpu_pipeline", "warn",
+            _t("Avisos de pipeline gr\u00e1fico", "Graphics pipeline warnings"),
+            _t(f"{len(gpu_hits)} avisos de pipeline/descriptores (root signature, host view heap u over-budget).",
+               f"{len(gpu_hits)} pipeline/descriptor warnings (root signature, host view heap or over-budget)."),
             len(gpu_hits), gpu_hits[-_ISSUE_EXAMPLES_MAX:],
-            [{"text": "Revisa Ajustes y Config libre, y reinicia VODKA", "action": "settings"},
-             {"text": "Comprueba que no haya claves raras en Config libre", "action": "raw"}],
+            [{"text": _t("Revisa Ajustes y Config libre, y reinicia VODKA",
+                         "Check Settings and Free config, then restart VODKA"), "action": "settings"},
+             {"text": _t("Comprueba que no haya claves raras en Config libre",
+                         "Make sure there are no strange keys in Free config"), "action": "raw"}],
         )
     if shader_hits:
         buckets["shader_policy"] = _make_issue(
-            "shader_policy", "warn", "Shaders o DLL rechazados por el host",
-            f"{len(shader_hits)} avisos de shaders o DLL rechazados por la pol\u00edtica del host.",
+            "shader_policy", "warn",
+            _t("Shaders o DLL rechazados por el host", "Shaders or DLLs rejected by the host"),
+            _t(f"{len(shader_hits)} avisos de shaders o DLL rechazados por la pol\u00edtica del host.",
+               f"{len(shader_hits)} warnings about shaders or DLLs rejected by the host policy."),
             len(shader_hits), shader_hits[-_ISSUE_EXAMPLES_MAX:],
-            [{"text": "Revisa la carpeta shader-replace y Config libre", "action": "raw"},
-             {"text": "Revisa los mods instalados si el aviso viene de una DLL", "action": "mods"}],
+            [{"text": _t("Revisa la carpeta shader-replace y Config libre",
+                         "Check the shader-replace folder and Free config"), "action": "raw"},
+             {"text": _t("Revisa los mods instalados si el aviso viene de una DLL",
+                         "Check the installed mods if the warning comes from a DLL"), "action": "mods"}],
         )
     fps_val = info.get("fps") if isinstance(info, dict) else None
     fps_low = isinstance(fps_val, (int, float)) and not isinstance(fps_val, bool) and float(fps_val) < 30.0
     if hitch_lines or fps_low or fps_low_lines:
         parts: list[str] = []
+        en_parts: list[str] = []
         if hitch_lines:
             parts.append(f"{len(hitch_lines)} tirones (hitch: frame interval)")
+            en_parts.append(f"{len(hitch_lines)} hitches (hitch: frame interval)")
         if fps_low:
             parts.append(f"FPS medio bajo ({float(fps_val):g} fps)")
+            en_parts.append(f"Low average FPS ({float(fps_val):g} fps)")
         elif fps_low_lines:
             parts.append("FPS por debajo de 30")
+            en_parts.append("FPS below 30")
         count = len(hitch_lines) or len(fps_low_lines) or 1
         ex_lines = (hitch_lines + fps_low_lines)[-_ISSUE_EXAMPLES_MAX:]
         buckets["hitches"] = _make_issue(
-            "hitches", "warn", "Tirones o FPS bajos",
-            "; ".join(parts) + " en la \u00faltima sesi\u00f3n.",
+            "hitches", "warn", _t("Tirones o FPS bajos", "Hitches or low FPS"),
+            _t("; ".join(parts) + " en la \u00faltima sesi\u00f3n.",
+               "; ".join(en_parts) + " in the last session."),
             count, ex_lines,
-            [{"text": "Baja el preset o la calidad en Ajustes", "action": "settings"}],
+            [{"text": _t("Baja el preset o la calidad en Ajustes",
+                         "Lower the preset or quality in Settings"), "action": "settings"}],
         )
     card = info.get("card") if isinstance(info, dict) else None
     if isinstance(card, dict):
@@ -1048,27 +1238,35 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
         if vals:
             card_line = next((ln for ln in reversed(src_lines) if "card memory summary" in ln.lower()), "")
             buckets["vram_pressure"] = _make_issue(
-                "vram_pressure", "warn", "Presi\u00f3n de memoria de v\u00eddeo (VRAM)",
-                "La \u00faltima tarjeta de memoria indica presi\u00f3n de VRAM: "
+                "vram_pressure", "warn",
+                _t("Presi\u00f3n de memoria de v\u00eddeo (VRAM)", "Video memory pressure (VRAM)"),
+                _t("La \u00faltima tarjeta de memoria indica presi\u00f3n de VRAM: ",
+                   "The latest memory card shows VRAM pressure: ")
                 + ", ".join(f"{k}={v}" for k, v in vals) + ".",
                 max(v for _k, v in vals), [card_line] if card_line else [],
-                [{"text": "Baja texturas, resoluci\u00f3n o generaci\u00f3n de fotogramas en Ajustes",
+                [{"text": _t("Baja texturas, resoluci\u00f3n o generaci\u00f3n de fotogramas en Ajustes",
+                             "Lower textures, resolution or frame generation in Settings"),
                   "action": "settings"}],
             )
     if dualsense_hits:
         buckets["dualsense_haptics"] = _make_issue(
-            "dualsense_haptics", "warn", "DualSense sin h\u00e1pticas por USB",
-            f"{len(dualsense_hits)} avisos: no se encontr\u00f3 el endpoint de audio del DualSense.",
+            "dualsense_haptics", "warn",
+            _t("DualSense sin h\u00e1pticas por USB", "DualSense without haptics over USB"),
+            _t(f"{len(dualsense_hits)} avisos: no se encontr\u00f3 el endpoint de audio del DualSense.",
+               f"{len(dualsense_hits)} warnings: the DualSense audio endpoint was not found."),
             len(dualsense_hits), dualsense_hits[-_ISSUE_EXAMPLES_MAX:],
-            [{"text": "Conecta el mando DualSense por USB", "action": ""}],
+            [{"text": _t("Conecta el mando DualSense por USB", "Connect the DualSense controller over USB"),
+              "action": ""}],
         )
     if error_hits:
         buckets["generic_errors"] = _make_issue(
-            "generic_errors", "bad", "Errores en la \u00faltima sesi\u00f3n",
-            f"{len(error_hits)} l\u00edneas ERROR no clasificadas en la \u00faltima sesi\u00f3n.",
+            "generic_errors", "bad", _t("Errores en la \u00faltima sesi\u00f3n", "Errors in the last session"),
+            _t(f"{len(error_hits)} l\u00edneas ERROR no clasificadas en la \u00faltima sesi\u00f3n.",
+               f"{len(error_hits)} unclassified ERROR lines in the last session."),
             len(error_hits), error_hits[-_ISSUE_EXAMPLES_MAX:],
-            [{"text": "Exporta los logs para revisarlos", "action": "logs"},
-             {"text": "Revisa los Ajustes en busca de valores raros", "action": "settings"}],
+            [{"text": _t("Exporta los logs para revisarlos", "Export the logs to review them"), "action": "logs"},
+             {"text": _t("Revisa los Ajustes en busca de valores raros",
+                         "Check Settings for strange values"), "action": "settings"}],
         )
 
     # crashes.log: mismo directorio que SETTINGS; solo si es de esta sesion (o no hay log).
@@ -1079,11 +1277,14 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
             hits = [ln for ln in crash_lines if "unhandled exception" in ln.lower()]
             if hits:
                 buckets["crash"] = _make_issue(
-                    "crash", "bad", "Cierre inesperado (crash)",
-                    f"{len(hits)} excepci\u00f3n(es) no controlada(s) en crashes.log de la \u00faltima sesi\u00f3n.",
+                    "crash", "bad", _t("Cierre inesperado (crash)", "Unexpected shutdown (crash)"),
+                    _t(f"{len(hits)} excepci\u00f3n(es) no controlada(s) en crashes.log de la \u00faltima sesi\u00f3n.",
+                       f"{len(hits)} unhandled exception(s) in crashes.log from the last session."),
                     len(hits), hits[-_ISSUE_EXAMPLES_MAX:],
-                    [{"text": "Restaura una copia de seguridad de settings.ini en Copias", "action": "backups"},
-                     {"text": "Exporta los logs para revisarlos", "action": "logs"}],
+                    [{"text": _t("Restaura una copia de seguridad de settings.ini en Copias",
+                                 "Restore a settings.ini backup in Backups"), "action": "backups"},
+                     {"text": _t("Exporta los logs para revisarlos", "Export the logs to review them"),
+                      "action": "logs"}],
                 )
     except Exception:  # noqa: BLE001
         pass
@@ -1096,11 +1297,14 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
             hits = [ln for ln in stall_lines if "stall:" in ln.lower()]
             if hits:
                 buckets["stall"] = _make_issue(
-                    "stall", "bad", "Cuelgue (stall) detectado",
-                    f"{len(hits)} marcas de stall en stalls.log de la \u00faltima sesi\u00f3n.",
+                    "stall", "bad", _t("Cuelgue (stall) detectado", "Hang (stall) detected"),
+                    _t(f"{len(hits)} marcas de stall en stalls.log de la \u00faltima sesi\u00f3n.",
+                       f"{len(hits)} stall markers in stalls.log from the last session."),
                     len(hits), hits[-_ISSUE_EXAMPLES_MAX:],
-                    [{"text": "Baja los ajustes en Ajustes", "action": "settings"},
-                     {"text": "Restaura una copia de seguridad en Copias", "action": "backups"}],
+                    [{"text": _t("Baja los ajustes en Ajustes", "Lower the settings in Settings"),
+                      "action": "settings"},
+                     {"text": _t("Restaura una copia de seguridad en Copias",
+                                 "Restore a backup in Backups"), "action": "backups"}],
                 )
     except Exception:  # noqa: BLE001
         pass
@@ -1122,26 +1326,39 @@ def _log_diagnosis(info: dict) -> dict:
     if not info.get("exists"):
         if bad:
             return {"status": "bad",
-                    "summary": _clip240(f"{len(bad)} problema(s) grave(s) detectado(s) en crashes.log.")}
+                    "summary": _clip240(_t(f"{len(bad)} problema(s) grave(s) detectado(s) en crashes.log.",
+                                           f"{len(bad)} serious issue(s) detected in crashes.log."))}
         if warns:
-            return {"status": "warn", "summary": _clip240(f"{len(warns)} aviso(s) detectado(s).")}
-        return {"status": "ok", "summary": "Sin datos de sesi\u00f3n todav\u00eda."}
+            return {"status": "warn",
+                    "summary": _clip240(_t(f"{len(warns)} aviso(s) detectado(s).",
+                                           f"{len(warns)} warning(s) detected."))}
+        return {"status": "ok",
+                "summary": _t("Sin datos de sesi\u00f3n todav\u00eda.", "No session data yet.")}
     if bad or errors:
         nb, nw = len(bad), len(warns)
         if nb:
-            summary = (f"{nb} problema{'s' if nb != 1 else ''} grave{'s' if nb != 1 else ''} y "
-                       f"{nw} aviso{'s' if nw != 1 else ''} en la \u00faltima sesi\u00f3n.")
+            es_summary = (f"{nb} problema{'s' if nb != 1 else ''} grave{'s' if nb != 1 else ''} y "
+                          f"{nw} aviso{'s' if nw != 1 else ''} en la \u00faltima sesi\u00f3n.")
+            en_summary = (f"{nb} serious issue{'s' if nb != 1 else ''} and "
+                          f"{nw} warning{'s' if nw != 1 else ''} in the last session.")
+            summary = _t(es_summary, en_summary)
         else:
-            summary = (f"{nw} aviso{'s' if nw != 1 else ''} y errores en la \u00faltima sesi\u00f3n.")
+            es_summary = (f"{nw} aviso{'s' if nw != 1 else ''} y errores en la \u00faltima sesi\u00f3n.")
+            en_summary = (f"{nw} warning{'s' if nw != 1 else ''} and errors in the last session.")
+            summary = _t(es_summary, en_summary)
         return {"status": "bad", "summary": _clip240(summary)}
     if warns or hitches or warnings:
         n = len(warns)
         if n:
-            summary = f"{n} aviso{'s' if n != 1 else ''} en la \u00faltima sesi\u00f3n."
+            es_summary = f"{n} aviso{'s' if n != 1 else ''} en la \u00faltima sesi\u00f3n."
+            en_summary = f"{n} warning{'s' if n != 1 else ''} in the last session."
+            summary = _t(es_summary, en_summary)
         else:
-            summary = "Sin problemas graves; hay avisos en la \u00faltima sesi\u00f3n."
+            summary = _t("Sin problemas graves; hay avisos en la \u00faltima sesi\u00f3n.",
+                         "No serious issues; there are warnings in the last session.")
         return {"status": "warn", "summary": _clip240(summary)}
-    return {"status": "ok", "summary": "Sin problemas detectados en la \u00faltima sesi\u00f3n."}
+    return {"status": "ok", "summary": _t("Sin problemas detectados en la \u00faltima sesi\u00f3n.",
+                                          "No issues detected in the last session.")}
 
 
 def read_log(max_bytes: int = 380_000) -> dict:
@@ -1149,7 +1366,8 @@ def read_log(max_bytes: int = 380_000) -> dict:
         "exists": False, "mtime": None, "fps": None, "ms_frame": None, "fps_history": [],
         "card": None, "dlss": None, "water": None, "frame_gen": None, "errors": [],
         "warnings": 0, "hitches": 0, "updated": None,
-        "issues": [], "diagnosis": {"status": "ok", "summary": "Sin datos de sesi\u00f3n todav\u00eda."},
+        "issues": [], "diagnosis": {"status": "ok",
+                                    "summary": _t("Sin datos de sesi\u00f3n todav\u00eda.", "No session data yet.")},
     }
     log_lines: list[str] = []
     log_mtime: float | None = None
@@ -1255,7 +1473,8 @@ def read_log(max_bytes: int = 380_000) -> dict:
     try:
         info["diagnosis"] = _log_diagnosis(info)
     except Exception:  # noqa: BLE001
-        info["diagnosis"] = {"status": "ok", "summary": "Sin datos de sesi\u00f3n todav\u00eda."}
+        info["diagnosis"] = {"status": "ok",
+                             "summary": _t("Sin datos de sesión todavía.", "No session data yet.")}
     return info
 
 
@@ -1284,14 +1503,16 @@ def modwebs_dispatch(method: str, path: str, query: dict | None = None,
     if _modsweb is None:
         return 500, {
             "ok": False, "error": "internal",
-            "message": "El modulo de webs de mods no esta disponible.",
+            "message": _t("El modulo de webs de mods no esta disponible.",
+                          "The mod websites module is not available."),
         }
     try:
         return _modsweb.dispatch(method, path, query or {}, data or {})
     except Exception:  # noqa: BLE001
         return 500, {
             "ok": False, "error": "internal",
-            "message": "No se pudo procesar la solicitud de mods.",
+            "message": _t("No se pudo procesar la solicitud de mods.",
+                          "Could not process the mods request."),
         }
 
 
@@ -1313,6 +1534,8 @@ def state() -> dict:
         "setup_done": bool(cfg.get("setup_done")),
         "preset": cfg.get("preset"),
         "theme": read_prefs().get("theme", "light"),
+        "lang": read_prefs().get("lang", "es"),
+        "overlay": overlay_state(read_prefs()),
         "online": online_summary(),
         "menyoo": menyoo_status(),
     }
@@ -1321,6 +1544,7 @@ def state() -> dict:
 # ----------------------------------------------------------------------------- updates / changelog
 VERSION_FILE = os.path.join(APP_DIR, "VERSION")
 CHANGELOG_FILE = os.path.join(APP_DIR, "changelog.json")
+CHANGELOG_EN_FILE = os.path.join(APP_DIR, "changelog_en.json")
 UPDATE_CONFIG_FILE = os.path.join(APP_DIR, "update_config.json")
 DEFAULT_MANIFEST_URL = "https://raw.githubusercontent.com/hgsx-frame/BEASE/main/version.json"
 
@@ -1333,13 +1557,21 @@ def read_version() -> str:
         return "0.0.0"
 
 
-def read_local_changelog() -> list:
+def _read_changelog_list(path: str) -> list:
     try:
-        with open(CHANGELOG_FILE, "r", encoding="utf-8") as fh:
+        with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
         return data if isinstance(data, list) else []
     except Exception:  # noqa: BLE001
         return []
+
+
+def read_local_changelog() -> list:
+    if _ui_lang() == "en":
+        en = _read_changelog_list(CHANGELOG_EN_FILE)
+        if en:
+            return en
+    return _read_changelog_list(CHANGELOG_FILE)
 
 
 def read_update_config() -> dict:
@@ -1370,7 +1602,8 @@ def check_update(manifest_url: str | None = None, save_manifest: bool = False) -
     if manifest_url is not None:
         manifest_url = str(manifest_url).strip()
         if manifest_url and not re.match(r"^https?://", manifest_url, re.I):
-            return {"ok": False, "error": "La URL debe empezar por http:// o https://"}
+            return {"ok": False, "error": _t("La URL debe empezar por http:// o https://",
+                                             "The URL must start with http:// or https://")}
         if save_manifest and manifest_url != cfg.get("manifest_url", ""):
             cfg["manifest_url"] = manifest_url
             write_update_config(cfg)
@@ -1391,22 +1624,37 @@ def check_update(manifest_url: str | None = None, save_manifest: bool = False) -
             raw = resp.read(512_000).decode("utf-8", errors="replace")
         data = json.loads(raw)
         if not isinstance(data, dict) or "version" not in data:
-            return {**base, "ok": False, "error": "El manifiesto no contiene 'version'."}
+            return {**base, "ok": False,
+                    "error": _t("El manifiesto no contiene 'version'.",
+                                "The manifest does not contain 'version'.")}
         latest = str(data.get("version", "")).strip()
         base["latest"] = latest
         base["behind"] = _version_tuple(latest) > _version_tuple(current)
-        base["notes"] = str(data.get("notes", "") or "")
+        lang_en = _ui_lang() == "en"
+        notes_en = data.get("notes_en")
+        if lang_en and isinstance(notes_en, str) and notes_en.strip():
+            base["notes"] = notes_en
+        else:
+            base["notes"] = str(data.get("notes", "") or "")
         base["download_url"] = data.get("download_url") or None
         base["bease"] = {"current": current, "latest": latest, "behind": base["behind"],
                          "notes": base["notes"], "download_url": base["download_url"]}
-        if isinstance(data.get("changelog"), list) and data["changelog"]:
+        changelog_en = data.get("changelog_en")
+        if lang_en and isinstance(changelog_en, list) and changelog_en:
+            base["changelog"] = changelog_en
+        elif isinstance(data.get("changelog"), list) and data["changelog"]:
             base["changelog"] = data["changelog"]
         v = data.get("vodka") if isinstance(data.get("vodka"), dict) else {}
         if v.get("version"):
             vl = str(v.get("version")).strip()
+            v_notes_en = v.get("notes_en")
+            if lang_en and isinstance(v_notes_en, str) and v_notes_en.strip():
+                v_notes = v_notes_en
+            else:
+                v_notes = str(v.get("notes", "") or "")
             base["vodka"] = {
                 "current": vcur, "latest": vl, "behind": _version_tuple(vl) > _version_tuple(vcur),
-                "notes": str(v.get("notes", "") or ""), "download_url": v.get("download_url") or None,
+                "notes": v_notes, "download_url": v.get("download_url") or None,
             }
         return base
     except Exception as exc:  # noqa: BLE001
@@ -1474,19 +1722,28 @@ def export_logs() -> dict:
                 "Get-CimInstance Win32_VideoController | ForEach-Object { 'GPU: ' + $_.Name + ' | driver ' + $_.DriverVersion + ' | ' + $_.CurrentHorizontalResolution + 'x' + $_.CurrentVerticalResolution + ' @ ' + $_.CurrentRefreshRate + ' Hz' }"
             )
             r = _run(["powershell", "-NoProfile", "-Command", ps], timeout=25)
-            add_text("sistema/resumen-sistema.txt", "Bease · resumen del sistema\n\n" + ((r.stdout or "").strip() or "(sin datos del sistema)") + "\n")
+            add_text("sistema/resumen-sistema.txt",
+                     _t("Bease · resumen del sistema\n\n", "Bease · system summary\n\n")
+                     + ((r.stdout or "").strip()
+                        or _t("(sin datos del sistema)", "(no system data)")) + "\n")
+            export_stamp = _dt.datetime.now().strftime('%d/%m/%Y %H:%M:%S')
             add_text("LEEME.txt",
-                     "Exportación de logs de Bease\n"
-                     f"Generada: {_dt.datetime.now().strftime('%d/%m/%Y %H:%M:%S')}\n\n"
-                     "Contenido:\n"
-                     "- logs/: último log de sesión de VODKA y ViceConsole.\n"
-                     "- config/: settings.ini, launcher-config.json y lanzadores .cmd.\n"
-                     "- bease/: preferencias, config de actualizaciones, versión y estado analizado.\n"
-                     "- sistema/: resumen de hardware y sistema operativo.\n")
+                     _t("Exportación de logs de Bease\n", "Bease log export\n")
+                     + _t(f"Generada: {export_stamp}\n\n", f"Generated: {export_stamp}\n\n")
+                     + _t("Contenido:\n", "Contents:\n")
+                     + _t("- logs/: último log de sesión de VODKA y ViceConsole.\n"
+                          "- config/: settings.ini, launcher-config.json y lanzadores .cmd.\n"
+                          "- bease/: preferencias, config de actualizaciones, versión y estado analizado.\n"
+                          "- sistema/: resumen de hardware y sistema operativo.\n",
+                          "- logs/: latest VODKA session log and ViceConsole.\n"
+                          "- config/: settings.ini, launcher-config.json and .cmd launchers.\n"
+                          "- bease/: preferences, update config, version and analyzed state.\n"
+                          "- sistema/: hardware and operating system summary.\n"))
         return {"ok": True, "path": zip_path, "name": os.path.basename(zip_path), "dir": EXPORT_DIR,
                 "size": os.path.getsize(zip_path), "files": files}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": f"No se pudo exportar: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo exportar: {exc}",
+                                        f"Could not export: {exc}")}
 
 
 def export_config() -> dict:
@@ -1534,9 +1791,10 @@ def export_config() -> dict:
                 pass
         return {"ok": True, "path": zip_path, "name": name, "dir": EXPORT_DIR,
                 "size": os.path.getsize(zip_path), "files": list(files),
-                "message": f"Configuraci\u00f3n exportada: {name}"}
+                "message": _t(f"Configuraci\u00f3n exportada: {name}", f"Configuration exported: {name}")}
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": f"No se pudo exportar la configuraci\u00f3n: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo exportar la configuraci\u00f3n: {exc}",
+                                        f"Could not export the configuration: {exc}")}
 
 
 def open_export_location(select_path: object = None) -> bool:
@@ -1554,6 +1812,7 @@ def open_export_location(select_path: object = None) -> bool:
 # ----------------------------------------------------------------------------- migrar configuracion
 MIGRATE_MAX_BYTES = 2 * 1024 * 1024
 _MIGRATE_OWN_REASON = "Es la configuración actual de Bease."
+_MIGRATE_OWN_REASON_EN = "This is Bease's current configuration."
 
 
 def _same_path(a: str, b: str) -> bool:
@@ -1568,23 +1827,24 @@ def _same_path(a: str, b: str) -> bool:
 def _migrate_importable(path: str, size: int) -> tuple[bool, str]:
     try:
         if not os.path.isfile(path):
-            return False, "El archivo no existe o no es un archivo regular."
+            return False, _t("El archivo no existe o no es un archivo regular.",
+                             "The file does not exist or is not a regular file.")
     except OSError:
-        return False, "No se pudo leer el archivo."
+        return False, _t("No se pudo leer el archivo.", "Could not read the file.")
     if _same_path(path, SETTINGS):
-        return False, _MIGRATE_OWN_REASON
+        return False, _t(_MIGRATE_OWN_REASON, _MIGRATE_OWN_REASON_EN)
     if size > MIGRATE_MAX_BYTES:
-        return False, "El archivo supera 2 MiB."
+        return False, _t("El archivo supera 2 MiB.", "The file exceeds 2 MiB.")
     try:
         with open(path, "rb") as fh:
             data = fh.read(MIGRATE_MAX_BYTES + 1)
         if len(data) > MIGRATE_MAX_BYTES:
-            return False, "El archivo supera 2 MiB."
+            return False, _t("El archivo supera 2 MiB.", "The file exceeds 2 MiB.")
         data.decode("utf-8", errors="strict")
     except UnicodeDecodeError:
-        return False, "El archivo no es UTF-8 válido."
+        return False, _t("El archivo no es UTF-8 válido.", "The file is not valid UTF-8.")
     except OSError:
-        return False, "No se pudo leer el archivo."
+        return False, _t("No se pudo leer el archivo.", "Could not read the file.")
     return True, ""
 
 
@@ -1604,10 +1864,11 @@ def _parse_settings_text(text: str) -> dict[str, str]:
 
 def _skip_reason(key: str, value: str) -> str:
     if key not in ALLOWED:
-        return "Clave desconocida en el catálogo de Bease."
+        return _t("Clave desconocida en el catálogo de Bease.",
+                  "Unknown key in the Bease catalog.")
     if value == "default":
-        return "Valor 'default' no importable."
-    return "Valor no permitido en Bease."
+        return _t("Valor 'default' no importable.", "'default' value cannot be imported.")
+    return _t("Valor no permitido en Bease.", "Value not allowed in Bease.")
 
 
 def _migrate_meta_from(path: str) -> dict | None:
@@ -1654,7 +1915,7 @@ def _migrate_profile_entry(path: str, profile: str, kind: str, meta: dict | None
         entry["mtime"] = st.st_mtime
         entry["bytes"] = int(st.st_size)
     except OSError:
-        entry["reason"] = "No se pudo leer el archivo."
+        entry["reason"] = _t("No se pudo leer el archivo.", "Could not read the file.")
         return entry
     importable, reason = _migrate_importable(path, int(st.st_size))
     entry["importable"] = importable
@@ -1672,7 +1933,8 @@ def _migrate_profile_entry(path: str, profile: str, kind: str, meta: dict | None
                 entry["skipped"] = skipped
         except (OSError, UnicodeDecodeError):
             entry["importable"] = False
-            entry["reason"] = "No se pudo leer el archivo como texto UTF-8."
+            entry["reason"] = _t("No se pudo leer el archivo como texto UTF-8.",
+                                 "Could not read the file as UTF-8 text.")
     return entry
 
 
@@ -1738,13 +2000,16 @@ def scan_config_folder(path: object) -> dict:
     """Analiza solo lectura una carpeta buscando settings.ini/settings-*.ini (<=3 niveles)."""
     raw = _clean_dir(path)
     if not raw or not os.path.isabs(raw):
-        return {"ok": False, "error": "Indica una ruta de carpeta absoluta y válida."}
+        return {"ok": False, "error": _t("Indica una ruta de carpeta absoluta y válida.",
+                                         "Provide a valid absolute folder path.")}
     try:
         if not os.path.isdir(raw):
-            return {"ok": False, "error": "La carpeta indicada no existe."}
+            return {"ok": False, "error": _t("La carpeta indicada no existe.",
+                                             "The specified folder does not exist.")}
         root_abs = os.path.abspath(raw)
     except OSError as exc:
-        return {"ok": False, "error": f"No se pudo leer la carpeta: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo leer la carpeta: {exc}",
+                                         f"Could not read the folder: {exc}")}
     candidates: list[dict] = []
     meta_files: dict[str, list[str]] = {}
     max_entries = 2_000
@@ -1841,7 +2106,9 @@ def scan_config_folder(path: object) -> dict:
     has_vodka = any(str(e.get("kind")) == "vodka" for e in entries)
     if not entries:
         top_kind = "none"
-    elif all((not e.get("importable")) and e.get("reason") == _MIGRATE_OWN_REASON for e in entries):
+    elif all((not e.get("importable"))
+             and e.get("reason") in (_MIGRATE_OWN_REASON, _MIGRATE_OWN_REASON_EN)
+             for e in entries):
         top_kind = "bease"
     elif has_mio_meta or has_mio_layout:
         top_kind = "miolauncher"
@@ -1863,9 +2130,11 @@ def _write_migrated_settings(values: dict[str, str]) -> tuple[bool, int, str, st
         try:
             lines = _read_lines_strict(SETTINGS)
         except UnicodeDecodeError:
-            return False, 0, "", "settings.ini no usa UTF-8 válido; no se modificó."
+            return False, 0, "", _t("settings.ini no usa UTF-8 válido; no se modificó.",
+                                    "settings.ini is not valid UTF-8; it was not modified.")
         except OSError as exc:
-            return False, 0, "", f"No se pudo leer settings.ini: {exc}"
+            return False, 0, "", _t(f"No se pudo leer settings.ini: {exc}",
+                                    f"Could not read settings.ini: {exc}")
         current = read_settings()
         positions: dict[str, list[int]] = {}
         for i, ln in enumerate(lines):
@@ -1903,16 +2172,18 @@ def _write_migrated_settings(values: dict[str, str]) -> tuple[bool, int, str, st
             shutil.copy2(SETTINGS, backup_path)
             _write_lines(SETTINGS, new_lines)
         except OSError as exc:
-            return False, 0, "", f"No se pudo guardar settings.ini: {exc}"
+            return False, 0, "", _t(f"No se pudo guardar settings.ini: {exc}",
+                                    f"Could not save settings.ini: {exc}")
     return True, applied, backup_path, ""
 
 
 def migrate_config(data: dict) -> tuple[int, dict]:
     """Vista previa o aplicacion de la configuracion importada (solo escribe en SETTINGS)."""
     if not isinstance(data, dict):
-        return 400, {"ok": False, "error": "Solicitud no válida."}
+        return 400, {"ok": False, "error": _t("Solicitud no válida.", "Invalid request.")}
     if not os.path.isfile(SETTINGS):
-        return 400, {"ok": False, "error": "No se encontró settings.ini de Bease."}
+        return 400, {"ok": False, "error": _t("No se encontró settings.ini de Bease.",
+                                              "Bease settings.ini was not found.")}
     apply = bool(data.get("apply"))
     source_id = ""
     profile_name = ""
@@ -1921,22 +2192,28 @@ def migrate_config(data: dict) -> tuple[int, dict]:
     if isinstance(raw_path, str) and _clean_dir(raw_path):
         p = _clean_dir(raw_path)
         if not os.path.isabs(p):
-            return 400, {"ok": False, "error": "La ruta debe ser absoluta."}
+            return 400, {"ok": False, "error": _t("La ruta debe ser absoluta.",
+                                                  "The path must be absolute.")}
         if not p.lower().endswith(".ini"):
-            return 400, {"ok": False, "error": "El archivo debe ser un .ini."}
+            return 400, {"ok": False, "error": _t("El archivo debe ser un .ini.",
+                                                  "The file must be a .ini.")}
         if not os.path.isfile(p):
-            return 400, {"ok": False, "error": "El archivo indicado no existe."}
+            return 400, {"ok": False, "error": _t("El archivo indicado no existe.",
+                                                  "The specified file does not exist.")}
         if _same_path(p, SETTINGS):
-            return 400, {"ok": False, "error": _MIGRATE_OWN_REASON}
+            return 400, {"ok": False, "error": _t(_MIGRATE_OWN_REASON, _MIGRATE_OWN_REASON_EN)}
         try:
             if os.stat(p).st_size > MIGRATE_MAX_BYTES:
-                return 400, {"ok": False, "error": "El archivo supera 2 MiB."}
+                return 400, {"ok": False, "error": _t("El archivo supera 2 MiB.",
+                                                      "The file exceeds 2 MiB.")}
             with open(p, "r", encoding="utf-8", errors="strict") as fh:
                 text = fh.read()
         except UnicodeDecodeError:
-            return 400, {"ok": False, "error": "El archivo no es UTF-8 válido."}
+            return 400, {"ok": False, "error": _t("El archivo no es UTF-8 válido.",
+                                                  "The file is not valid UTF-8.")}
         except OSError as exc:
-            return 400, {"ok": False, "error": f"No se pudo leer el archivo: {exc}"}
+            return 400, {"ok": False, "error": _t(f"No se pudo leer el archivo: {exc}",
+                                                  f"Could not read the file: {exc}")}
         target_path = os.path.abspath(p)
         profile_name = os.path.splitext(os.path.basename(target_path))[0]
         source_id = "custom"
@@ -1945,7 +2222,8 @@ def migrate_config(data: dict) -> tuple[int, dict]:
         src = src.strip().lower() if isinstance(src, str) else ""
         if src not in ("miolauncher", "vodka"):
             return 400, {"ok": False,
-                         "error": "Indica una fuente válida (miolauncher o vodka) o una ruta."}
+                         "error": _t("Indica una fuente válida (miolauncher o vodka) o una ruta.",
+                                     "Provide a valid source (miolauncher or vodka) or a path.")}
         profile = data.get("profile")
         profile = profile.strip() if isinstance(profile, str) else ""
         sources = _migrate_sources_data()
@@ -1958,12 +2236,16 @@ def migrate_config(data: dict) -> tuple[int, dict]:
             chosen = profs[0]
         if chosen is None:
             if profile:
-                return 400, {"ok": False, "error": "Ese perfil no existe en la fuente indicada."}
+                return 400, {"ok": False, "error": _t("Ese perfil no existe en la fuente indicada.",
+                                                      "That profile does not exist in the specified source.")}
             return 400, {"ok": False,
-                         "error": "No se encontraron configuraciones en la fuente indicada."}
+                         "error": _t("No se encontraron configuraciones en la fuente indicada.",
+                                     "No configurations were found in the specified source.")}
         if not chosen.get("importable"):
+            reason = chosen.get("reason") or _t("no disponible.", "not available.")
             return 400, {"ok": False,
-                         "error": f"No se puede importar ese perfil: {chosen.get('reason') or 'no disponible.'}"}
+                         "error": _t(f"No se puede importar ese perfil: {reason}",
+                                     f"That profile cannot be imported: {reason}")}
         target_path = str(chosen.get("path") or "")
         profile_name = str(chosen.get("profile") or profile)
         source_id = src
@@ -1971,10 +2253,12 @@ def migrate_config(data: dict) -> tuple[int, dict]:
             with open(target_path, "r", encoding="utf-8", errors="strict") as fh:
                 text = fh.read()
         except (OSError, UnicodeDecodeError) as exc:
-            return 400, {"ok": False, "error": f"No se pudo leer el archivo de configuración: {exc}"}
+            return 400, {"ok": False, "error": _t(f"No se pudo leer el archivo de configuración: {exc}",
+                                                  f"Could not read the configuration file: {exc}")}
 
     if apply and game_running():
-        return 409, {"ok": False, "error": "Cierra VODKA antes de migrar la configuración."}
+        return 409, {"ok": False, "error": _t("Cierra VODKA antes de migrar la configuración.",
+                                              "Close VODKA before migrating the configuration.")}
 
     cur = read_settings()
     changes: list[dict] = []
@@ -2012,13 +2296,19 @@ def migrate_config(data: dict) -> tuple[int, dict]:
     if not ok:
         return 500, {"ok": False, "error": err}
     if applied:
-        msg = (f"Configuración migrada: {applied} ajuste{'s' if applied != 1 else ''} "
-               f"aplicado{'s' if applied != 1 else ''}.")
+        es_msg = (f"Configuración migrada: {applied} ajuste{'s' if applied != 1 else ''} "
+                  f"aplicado{'s' if applied != 1 else ''}.")
+        en_msg = (f"Configuration migrated: {applied} setting{'s' if applied != 1 else ''} "
+                  f"applied.")
         if skipped_apply:
-            msg += (f" {len(skipped_apply)} clave{'s' if len(skipped_apply) != 1 else ''} "
-                    f"omitida{'s' if len(skipped_apply) != 1 else ''}.")
+            es_msg += (f" {len(skipped_apply)} clave{'s' if len(skipped_apply) != 1 else ''} "
+                       f"omitida{'s' if len(skipped_apply) != 1 else ''}.")
+            en_msg += (f" {len(skipped_apply)} key{'s' if len(skipped_apply) != 1 else ''} "
+                       f"skipped.")
+        msg = _t(es_msg, en_msg)
     else:
-        msg = "Sin cambios: los ajustes ya coinciden con la configuración de Bease."
+        msg = _t("Sin cambios: los ajustes ya coinciden con la configuración de Bease.",
+                 "No changes: the settings already match Bease's configuration.")
     return 200, {"ok": True, "source": source_id, "profile": profile_name, "path": target_path,
                  "applied": applied, "same": same_count, "skipped": skipped_apply,
                  "backup": backup_path, "settings": read_settings(), "message": msg}
@@ -2114,11 +2404,12 @@ def feedback_prompt() -> dict:
 def submit_feedback(vote: object) -> dict:
     vote = str(vote or "").strip().lower()
     if vote not in ("yes", "no"):
-        return {"ok": False, "error": "Voto no válido."}
+        return {"ok": False, "error": _t("Voto no válido.", "Invalid vote.")}
     with _FEEDBACK_LOCK:
         data = read_feedback()
         if data.get("answered") in ("yes", "no"):
-            return {"ok": True, "already": True, "counted": False, "message": "Gracias, ya habías votado."}
+            return {"ok": True, "already": True, "counted": False,
+                    "message": _t("Gracias, ya habías votado.", "Thanks, you already voted.")}
         data["answered"] = vote
         data["pending"] = vote
         write_feedback(data)
@@ -2129,7 +2420,8 @@ def submit_feedback(vote: object) -> dict:
             if data.get("pending") == vote:
                 data["pending"] = None
                 write_feedback(data)
-    msg = "¡Gracias por tu voto!" if counted else "¡Gracias! Tu voto se enviará cuando haya conexión."
+    msg = _t("¡Gracias por tu voto!" if counted else "¡Gracias! Tu voto se enviará cuando haya conexión.",
+             "Thanks for your vote!" if counted else "Thanks! Your vote will be sent when there is a connection.")
     return {"ok": True, "counted": counted, "message": msg}
 
 
@@ -2355,16 +2647,16 @@ def detect_hardware(force: bool = False) -> dict:
 
 def _verdict(fps: float) -> str:
     if fps >= 58:
-        return "60 fps (tope)"
+        return _t("60 fps (tope)", "60 fps (cap)")
     if fps >= 48:
-        return "Muy fluido"
+        return _t("Muy fluido", "Very smooth")
     if fps >= 36:
-        return "Fluido"
+        return _t("Fluido", "Smooth")
     if fps >= 26:
-        return "Jugable"
+        return _t("Jugable", "Playable")
     if fps >= 18:
-        return "Justo"
-    return "Limitado"
+        return _t("Justo", "Borderline")
+    return _t("Limitado", "Limited")
 
 
 def hardware_report(force: bool = False) -> dict:
@@ -2380,10 +2672,11 @@ def hardware_report(force: bool = False) -> dict:
         for res, label, res_factor in RESOLUTIONS:
             base_fps = base * (score / 100.0) * res_factor * vf * cf * rf
             presented = min(FRAME_CAP, base_fps * fg)
+            disp = _preset_display(pid, preset)
             estimates.append({
                 "preset": pid,
-                "preset_name": preset["name"],
-                "badge": preset["badge"],
+                "preset_name": disp["name"],
+                "badge": disp["badge"],
                 "family": preset["family"],
                 "resolution": res,
                 "label": label,
@@ -2395,7 +2688,9 @@ def hardware_report(force: bool = False) -> dict:
         "ok": True,
         "hardware": hw,
         "estimates": estimates,
-        "note": "Estimación orientativa según tu GPU, VRAM, CPU y RAM. Los fps son con el factor de Frame Generation de cada modo (tope de 60 fps); la fluidez real depende del juego y del streaming de texturas.",
+        "note": _t(
+            "Estimación orientativa según tu GPU, VRAM, CPU y RAM. Los fps son con el factor de Frame Generation de cada modo (tope de 60 fps); la fluidez real depende del juego y del streaming de texturas.",
+            "Rough estimate based on your GPU, VRAM, CPU and RAM. The FPS numbers include each mode's Frame Generation factor (capped at 60 fps); actual smoothness depends on the game and texture streaming."),
     }
 
 
@@ -2711,6 +3006,48 @@ PRESETS: dict[str, dict] = {
 }
 
 
+_PRESETS_EN: dict[str, dict[str, str]] = {
+    "x": {
+        "name": "Series X (recommended)", "badge": "Series X",
+        "summary": "GI ultra, volumetrics ultra without limit, DLSS Balanced + FG 3x + Reflex boost + Frame Warp, 60 fps, textures 1 level down. Stable on Series X.",
+        "hint": "",
+    },
+    "s": {
+        "name": "Series S (the one used)", "badge": "Series S",
+        "summary": "High GI, medium reflections, low volumetrics, DLSS Quality + FG 3x, 60 fps, full textures. Lighter for modest PCs.",
+        "hint": "",
+    },
+    "x_opt": {
+        "name": "Series X optimized", "badge": "X optimized",
+        "summary": "Optimized Series X: same quality as X with FG 4x, city density and traffic at 75%, grass LOD 0.75 and VRS. More headroom in the city.",
+        "hint": "8 GB or more GPU; designed for Series X (stream budget 2600).",
+    },
+    "x_ultra": {
+        "name": "Series X ultra quality", "badge": "X ultra quality",
+        "summary": "Series X ultra quality: DLSS 5 (Neural Rendering at 75%) with native DLSS (DLAA), FG and Frame Warp off, textures 2 levels down. Quality/showcase mode.",
+        "hint": "DLSS 5 (Neural Rendering): compatible NVIDIA RTX GPU, driver 610.88 or later and DLSS 5 DLL; 8 GB VRAM (12 GB recommended).",
+    },
+    "perf": {
+        "name": "Ultra performance", "badge": "Ultra performance",
+        "summary": "Ultra performance: DLSS Performance, FG 3x, GI/reflections/water/shadows at minimum and textures 2 levels down. For PCs with 16 GB RAM and 6 GB VRAM.",
+        "hint": "16 GB RAM and 6 GB VRAM; DLSS Performance and quality at minimum.",
+    },
+    "s_stock": {
+        "name": "Series S stock", "badge": "Series S stock",
+        "summary": "Series S stock: settings.ini without overrides; restores the game's stock values.",
+        "hint": "Stock values, without overrides.",
+    },
+}
+
+
+def _preset_display(pid: str, p: dict) -> dict[str, str]:
+    en = _PRESETS_EN.get(pid)
+    if _ui_lang() == "en" and en:
+        return en
+    return {"name": p["name"], "badge": p["badge"], "summary": p["summary"],
+            "hint": p.get("hint", "")}
+
+
 def preset_list() -> list[dict]:
     cur = read_settings()
     has = os.path.isfile(SETTINGS)
@@ -2724,10 +3061,11 @@ def preset_list() -> list[dict]:
             diff = [k for k, v in p["settings"].items() if str(cur.get(k, "")) != v]
             matches = bool(has and not diff)
             differences = len(diff)
+        disp = _preset_display(p["id"], p)
         out.append({
-            "id": p["id"], "name": p["name"], "badge": p["badge"], "family": p["family"],
+            "id": p["id"], "name": disp["name"], "badge": disp["badge"], "family": p["family"],
             "console": p["console"], "stream_budget": p["stream_budget"],
-            "summary": p["summary"], "hint": p.get("hint", ""), "stock": stock,
+            "summary": disp["summary"], "hint": disp["hint"], "stock": stock,
             "matches": matches, "differences": differences,
             "settings": {} if stock else p["settings"],
         })
@@ -2736,7 +3074,8 @@ def preset_list() -> list[dict]:
 
 def _apply_stock_preset(pid: str, p: dict) -> tuple[bool, str]:
     if game_running():
-        return False, "Cierra el juego antes de editar los ajustes."
+        return False, _t("Cierra el juego antes de editar los ajustes.",
+                         "Close the game before editing the settings.")
     removed = 0
     with _STATE_LOCK:
         try:
@@ -2746,7 +3085,8 @@ def _apply_stock_preset(pid: str, p: dict) -> tuple[bool, str]:
                 shutil.copy2(SETTINGS, os.path.join(SETTINGS_DIR, _backup_name()))
             _write_bytes_atomic(SETTINGS, b"[picture]\n\n[untested]\n")
         except OSError as exc:
-            return False, f"No se pudo guardar settings.ini: {exc}"
+            return False, _t(f"No se pudo guardar settings.ini: {exc}",
+                             f"Could not save settings.ini: {exc}")
     try:
         cfg = read_config()
         if cfg.get("preset") != pid:
@@ -2755,15 +3095,18 @@ def _apply_stock_preset(pid: str, p: dict) -> tuple[bool, str]:
     except OSError:
         pass
     if removed:
-        return True, f"Perfil {p['name']} aplicado: ajustes de serie sin overrides ({removed} claves quitadas). Backup creado. Reinicia VODKA para verlo."
-    return True, "Ya tenías los ajustes de serie."
+        disp_name = _preset_display(pid, p)["name"]
+        return True, _t(
+            f"Perfil {p['name']} aplicado: ajustes de serie sin overrides ({removed} claves quitadas). Backup creado. Reinicia VODKA para verlo.",
+            f"Profile {disp_name} applied: stock settings without overrides ({removed} keys removed). Backup created. Restart VODKA to see it.")
+    return True, _t("Ya tenías los ajustes de serie.", "You already had the stock settings.")
 
 
 def apply_preset(pid: object) -> tuple[bool, str]:
     pid = str(pid or "").lower()
     p = PRESETS.get(pid)
     if not p:
-        return False, "Perfil no válido."
+        return False, _t("Perfil no válido.", "Invalid profile.")
     if p.get("stock"):
         return _apply_stock_preset(pid, p)
     ok, msg, changed = save_settings(p["settings"])
@@ -2776,9 +3119,14 @@ def apply_preset(pid: object) -> tuple[bool, str]:
             write_config(cfg)
     except OSError:
         pass
+    disp_name = _preset_display(pid, p)["name"]
     if changed:
-        return True, f"Perfil {p['name']} aplicado ({len(changed)} cambios). Reinicia VODKA para verlo."
-    return True, f"Ya tenias el perfil {p['name']}."
+        return True, _t(
+            f"Perfil {p['name']} aplicado ({len(changed)} cambios). Reinicia VODKA para verlo.",
+            f"Profile {disp_name} applied ({len(changed)} changes). Restart VODKA to see it.")
+    return True, _t(
+        f"Ya tenias el perfil {p['name']}.",
+        f"You already had the {disp_name} profile.")
 
 
 # ----------------------------------------------------------------------------- partidas guardadas
@@ -2844,11 +3192,13 @@ def _zip_folder(zf: zipfile.ZipFile, folder: str, root_name: str, arc_prefix: st
 
 def export_saves() -> dict:
     if game_running():
-        return {"ok": False, "error": "Cierra VODKA antes de exportar las partidas."}
+        return {"ok": False, "error": _t("Cierra VODKA antes de exportar las partidas.",
+                                         "Close VODKA before exporting the saves.")}
     d = saves_dir()
     files, _size, _newest = _saves_stats(d) if os.path.isdir(d) else (0, 0, None)
     if not files:
-        return {"ok": False, "error": "No hay partidas guardadas en esa carpeta."}
+        return {"ok": False, "error": _t("No hay partidas guardadas en esa carpeta.",
+                                         "There are no saved games in that folder.")}
     with _STATE_LOCK:
         try:
             os.makedirs(EXPORT_DIR, exist_ok=True)
@@ -2861,10 +3211,13 @@ def export_saves() -> dict:
             with zipfile.ZipFile(dest, "w", zipfile.ZIP_DEFLATED) as zf:
                 written = _zip_folder(zf, d, "saves")
         except OSError as exc:
-            return {"ok": False, "error": f"No se pudo exportar: {exc}"}
+            return {"ok": False, "error": _t(f"No se pudo exportar: {exc}",
+                                            f"Could not export: {exc}")}
     return {
         "ok": True, "path": dest, "name": os.path.basename(dest), "files": written,
-        "size": os.path.getsize(dest), "message": f"{written} archivos exportados. Se aplican al importar o copiar el ZIP.",
+        "size": os.path.getsize(dest),
+        "message": _t(f"{written} archivos exportados. Se aplican al importar o copiar el ZIP.",
+                      f"{written} files exported. They apply when importing or copying the ZIP."),
     }
 
 
@@ -2872,7 +3225,7 @@ def _check_zip_names(names: list[str]) -> str:
     for n in names:
         parts = n.split("/")
         if n.startswith("/") or "\\" in n or ":" in parts[0] or any(p == ".." for p in parts):
-            return "El ZIP contiene rutas no seguras."
+            return _t("El ZIP contiene rutas no seguras.", "The ZIP contains unsafe paths.")
     return ""
 
 
@@ -2888,7 +3241,7 @@ def _zip_validate(zf: zipfile.ZipFile, infos: list[zipfile.ZipInfo], max_bytes: 
     try:
         declared = sum(int(i.file_size or 0) for i in infos)
     except (TypeError, ValueError):
-        return "El ZIP no es válido."
+        return _t("El ZIP no es válido.", "The ZIP is not valid.")
     if declared > max_bytes:
         return too_big_msg
     actual = 0
@@ -2903,35 +3256,43 @@ def _zip_validate(zf: zipfile.ZipFile, infos: list[zipfile.ZipInfo], max_bytes: 
                     if actual > max_bytes:
                         return too_big_msg
     except Exception as exc:  # noqa: BLE001
-        return f"No se pudo leer el ZIP (dañado o cifrado): {exc}"
+        return _t(f"No se pudo leer el ZIP (dañado o cifrado): {exc}",
+                  f"Could not read the ZIP (corrupted or encrypted): {exc}")
     return ""
 
 
 def import_saves(zip_path: object) -> dict:
     if game_running():
-        return {"ok": False, "error": "Cierra VODKA antes de importar partidas."}
+        return {"ok": False, "error": _t("Cierra VODKA antes de importar partidas.",
+                                         "Close VODKA before importing saves.")}
     src = _clean_dir(zip_path)
     if not src or not os.path.isfile(src) or not src.lower().endswith(".zip"):
-        return {"ok": False, "error": "Indica la ruta de un archivo .zip valido."}
+        return {"ok": False, "error": _t("Indica la ruta de un archivo .zip valido.",
+                                         "Provide the path to a valid .zip file.")}
     try:
         zf = zipfile.ZipFile(src)
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": f"No se pudo abrir el ZIP: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo abrir el ZIP: {exc}",
+                                         f"Could not open the ZIP: {exc}")}
     with zf:
         infos = [i for i in zf.infolist() if not i.is_dir()]
         if not infos:
-            return {"ok": False, "error": "El ZIP esta vacio."}
+            return {"ok": False, "error": _t("El ZIP esta vacio.", "The ZIP is empty.")}
         names = [i.filename.replace("\\", "/") for i in infos]
         err = _check_zip_names(names)
         if err:
             return {"ok": False, "error": err}
-        err = _zip_validate(zf, infos, 4_000_000_000, "El ZIP es demasiado grande para partidas guardadas.")
+        err = _zip_validate(zf, infos, 4_000_000_000,
+                            _t("El ZIP es demasiado grande para partidas guardadas.",
+                               "The ZIP is too large for saved games."))
         if err:
             return {"ok": False, "error": err}
         strip = "saves/" if all(n.startswith("saves/") for n in names) else ""
         rels = [(n[len(strip):] if strip else n).strip("/") for n in names]
         if any((not r) or len(r.split("/")) < 2 or not re.match(r"^0009\d{12}$", r.split("/")[0]) for r in rels):
-            return {"ok": False, "error": "El ZIP no parece de partidas guardadas (se esperan carpetas 0009.../...)."}
+            return {"ok": False, "error": _t(
+                "El ZIP no parece de partidas guardadas (se esperan carpetas 0009.../...).",
+                "The ZIP does not look like saved games (folders 0009.../... expected).")}
         d = saves_dir()
         targets: list[tuple[zipfile.ZipInfo, str]] = []
         for i, n in zip(infos, names):
@@ -2940,10 +3301,12 @@ def import_saves(zip_path: object) -> dict:
                 continue
             out = os.path.abspath(os.path.join(d, *rel.split("/")))
             if not (out == d or out.startswith(d + os.sep)):
-                return {"ok": False, "error": "El ZIP contiene rutas no seguras."}
+                return {"ok": False, "error": _t("El ZIP contiene rutas no seguras.",
+                                                 "The ZIP contains unsafe paths.")}
             targets.append((i, rel))
         if not targets:
-            return {"ok": False, "error": "El ZIP no contiene archivos de partida."}
+            return {"ok": False, "error": _t("El ZIP no contiene archivos de partida.",
+                                             "The ZIP does not contain any save files.")}
         try:
             os.makedirs(d, exist_ok=True)
             backup_path = None
@@ -2961,11 +3324,15 @@ def import_saves(zip_path: object) -> dict:
                 with zf.open(i) as fin, open(out, "wb") as fout:
                     shutil.copyfileobj(fin, fout)
         except _ZIP_READ_ERRORS as exc:
-            return {"ok": False, "error": f"No se pudo importar: {exc}"}
-    msg = f"{len(targets)} archivos importados en la carpeta de partidas."
+            return {"ok": False, "error": _t(f"No se pudo importar: {exc}",
+                                            f"Could not import: {exc}")}
+    es_msg = f"{len(targets)} archivos importados en la carpeta de partidas."
+    en_msg = f"{len(targets)} files imported into the saves folder."
     if backup_path:
-        msg += " Se guardo una copia de las partidas anteriores."
-    return {"ok": True, "message": msg, "files": len(targets), "backup": backup_path, "path": src}
+        es_msg += " Se guardo una copia de las partidas anteriores."
+        en_msg += " A copy of the previous saves was kept."
+    return {"ok": True, "message": _t(es_msg, en_msg), "files": len(targets),
+            "backup": backup_path, "path": src}
 
 
 def open_in_explorer(path: str) -> bool:
@@ -3077,8 +3444,10 @@ def menyoo_require() -> tuple[bool, str]:
     if st.get("installed"):
         return True, ""
     if st.get("disabled") and not st.get("dll_present"):
-        return False, "Menyoo DX12 está desactivado en mods. Actívalo o reinstálalo para jugar online."
-    return False, "Menyoo DX12 es obligatorio para jugar online. Instálalo en mods desde Bease."
+        return False, _t("Menyoo DX12 está desactivado en mods. Actívalo o reinstálalo para jugar online.",
+                         "Menyoo DX12 is disabled in mods. Enable or reinstall it to play online.")
+    return False, _t("Menyoo DX12 es obligatorio para jugar online. Instálalo en mods desde Bease.",
+                     "Menyoo DX12 is required to play online. Install it in mods from Bease.")
 
 
 def _file_sha256(path: str) -> str:
@@ -3099,12 +3468,15 @@ MENYOO_MARKERS = ((".menyoo_mods_installed", "mods\\MenyooDX12.dll\n"),
 def install_menyoo() -> dict:
     if game_running():
         return {"ok": False, "error": "game_running",
-                "message": "Cierra VODKA antes de instalar Menyoo DX12."}
+                "message": _t("Cierra VODKA antes de instalar Menyoo DX12.",
+                              "Close VODKA before installing Menyoo DX12.")}
     if not os.path.isfile(MENYOO_PAYLOAD) or not os.path.isfile(MENYOO_MANIFEST):
         return {"ok": False, "error": "payload_missing",
-                "message": "No se encontró el paquete de Menyoo incluido en Bease."}
+                "message": _t("No se encontró el paquete de Menyoo incluido en Bease.",
+                              "The Menyoo package bundled with Bease was not found.")}
     corrupt = {"ok": False, "error": "payload_corrupt",
-               "message": "El paquete de Menyoo incluido en Bease está dañado."}
+               "message": _t("El paquete de Menyoo incluido en Bease está dañado.",
+                             "The Menyoo package bundled with Bease is corrupted.")}
     try:
         manifest = _read_json(MENYOO_MANIFEST)
         want_dll_sha = str(manifest.get("dll_sha256") or "").lower()
@@ -3229,14 +3601,17 @@ def install_menyoo() -> dict:
         except _ZIP_READ_ERRORS as exc:
             if isinstance(exc, OSError):
                 return {"ok": False, "error": "install_failed",
-                        "message": f"No se pudo instalar Menyoo: {exc}"}
+                        "message": _t(f"No se pudo instalar Menyoo: {exc}",
+                                      f"Could not install Menyoo: {exc}")}
             return corrupt
         except Exception as exc:  # noqa: BLE001
             return {"ok": False, "error": "install_failed",
-                    "message": f"No se pudo instalar Menyoo: {exc}"}
+                    "message": _t(f"No se pudo instalar Menyoo: {exc}",
+                                  f"Could not install Menyoo: {exc}")}
     return {
         "ok": True,
-        "message": "Menyoo DX12 4.3.1 instalado en mods. Cierra y vuelve a abrir VODKA para cargarlo.",
+        "message": _t("Menyoo DX12 4.3.1 instalado en mods. Cierra y vuelve a abrir VODKA para cargarlo.",
+                      "Menyoo DX12 4.3.1 installed in mods. Close and reopen VODKA to load it."),
         "dll": dll_path,
         "stuff_dir": stuff_dir,
         "files_copied": copied,
@@ -3302,56 +3677,67 @@ def mods_info() -> dict:
 
 def toggle_mod(name: object) -> tuple[bool, str]:
     if game_running():
-        return False, "Cierra VODKA antes de activar o desactivar mods."
+        return False, _t("Cierra VODKA antes de activar o desactivar mods.",
+                         "Close VODKA before enabling or disabling mods.")
     d = mods_dir()
     raw = name if isinstance(name, str) else ""
     clean = os.path.basename(raw)
     if not clean or clean != raw:
-        return False, "Mod no valido."
+        return False, _t("Mod no valido.", "Invalid mod.")
     p = os.path.join(d, clean)
     if not os.path.isfile(p):
-        return False, "Ese mod ya no existe."
+        return False, _t("Ese mod ya no existe.", "That mod no longer exists.")
     low = clean.lower()
     try:
         if low.endswith(".disabled"):
             target = clean[: -len(".disabled")]
             if not target.lower().endswith((".asi", ".dll")):
-                return False, "Solo se pueden activar plugins .asi o .dll."
+                return False, _t("Solo se pueden activar plugins .asi o .dll.",
+                                 "Only .asi or .dll plugins can be enabled.")
             q = os.path.join(d, target)
             if os.path.exists(q):
-                return False, "Ya existe un archivo activo con ese nombre."
+                return False, _t("Ya existe un archivo activo con ese nombre.",
+                                 "An active file with that name already exists.")
             os.rename(p, q)
-            return True, f"{target} activado. Se carga al abrir VODKA."
+            return True, _t(f"{target} activado. Se carga al abrir VODKA.",
+                            f"{target} enabled. It will load when VODKA opens.")
         if low.endswith((".asi", ".dll")):
             q = p + ".disabled"
             if os.path.exists(q):
-                return False, "Ya existe una version desactivada de ese mod."
+                return False, _t("Ya existe una version desactivada de ese mod.",
+                                 "A disabled version of that mod already exists.")
             os.rename(p, q)
-            return True, f"{clean} desactivado. VODKA ya no lo cargara."
+            return True, _t(f"{clean} desactivado. VODKA ya no lo cargara.",
+                            f"{clean} disabled. VODKA will no longer load it.")
     except OSError as exc:
-        return False, f"No se pudo renombrar: {exc}"
-    return False, "Ese archivo no es un plugin .asi o .dll."
+        return False, _t(f"No se pudo renombrar: {exc}", f"Could not rename: {exc}")
+    return False, _t("Ese archivo no es un plugin .asi o .dll.",
+                     "That file is not an .asi or .dll plugin.")
 
 
 def install_mod_zip(zip_path: object) -> dict:
     if game_running():
-        return {"ok": False, "error": "Cierra VODKA antes de instalar mods."}
+        return {"ok": False, "error": _t("Cierra VODKA antes de instalar mods.",
+                                         "Close VODKA before installing mods.")}
     src = _clean_dir(zip_path)
     if not src or not os.path.isfile(src) or not src.lower().endswith(".zip"):
-        return {"ok": False, "error": "Indica la ruta de un archivo .zip valido."}
+        return {"ok": False, "error": _t("Indica la ruta de un archivo .zip valido.",
+                                         "Provide the path to a valid .zip file.")}
     try:
         zf = zipfile.ZipFile(src)
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": f"No se pudo abrir el ZIP: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo abrir el ZIP: {exc}",
+                                         f"Could not open the ZIP: {exc}")}
     with zf:
         infos = [i for i in zf.infolist() if not i.is_dir()]
         if not infos:
-            return {"ok": False, "error": "El ZIP esta vacio."}
+            return {"ok": False, "error": _t("El ZIP esta vacio.", "The ZIP is empty.")}
         names = [i.filename.replace("\\", "/") for i in infos]
         err = _check_zip_names(names)
         if err:
             return {"ok": False, "error": err}
-        err = _zip_validate(zf, infos, 3_000_000_000, "El ZIP es demasiado grande.")
+        err = _zip_validate(zf, infos, 3_000_000_000,
+                            _t("El ZIP es demasiado grande.", "The ZIP is too large."))
         if err:
             return {"ok": False, "error": err}
         d = mods_dir()
@@ -3364,20 +3750,27 @@ def install_mod_zip(zip_path: object) -> dict:
                     continue
                 out = os.path.abspath(os.path.join(d, *rel.split("/")))
                 if not out.startswith(d + os.sep):
-                    return {"ok": False, "error": "El ZIP contiene rutas no seguras."}
+                    return {"ok": False, "error": _t("El ZIP contiene rutas no seguras.",
+                                                     "The ZIP contains unsafe paths.")}
                 os.makedirs(os.path.dirname(out), exist_ok=True)
                 with zf.open(i) as fin, open(out, "wb") as fout:
                     shutil.copyfileobj(fin, fout)
                 written += 1
         except _ZIP_READ_ERRORS as exc:
-            return {"ok": False, "error": f"No se pudo instalar: {exc}"}
+            return {"ok": False, "error": _t(f"No se pudo instalar: {exc}",
+                                             f"Could not install: {exc}")}
     plugins = [n.strip("/") for n in names if n.lower().endswith((".asi", ".dll")) and "/" not in n.strip("/")]
-    msg = f"{written} archivos instalados en la carpeta de mods."
+    es_msg = f"{written} archivos instalados en la carpeta de mods."
+    en_msg = f"{written} files installed into the mods folder."
     if plugins:
-        msg += f" Plugins: {', '.join(plugins[:4])}."
+        es_msg += f" Plugins: {', '.join(plugins[:4])}."
+        en_msg += f" Plugins: {', '.join(plugins[:4])}."
     elif any(n.lower().endswith((".asi", ".dll")) for n in names):
-        msg += " Los plugins vienen en subcarpetas: comprueba que VODKA los cargue."
-    msg += " Se aplican al abrir VODKA."
+        es_msg += " Los plugins vienen en subcarpetas: comprueba que VODKA los cargue."
+        en_msg += " The plugins are in subfolders: check that VODKA loads them."
+    es_msg += " Se aplican al abrir VODKA."
+    en_msg += " They apply when VODKA opens."
+    msg = _t(es_msg, en_msg)
     entry = {"ok": True, "mode": "zip", "message": msg, "files": written, "plugins": plugins}
     entry.update(mods_info())
     return entry
@@ -3447,30 +3840,38 @@ def _path_within(child: str, parent: str) -> bool:
 
 def _install_mod_file(src: str) -> dict:
     if _is_reparse_or_link(src):
-        return {"ok": False, "error": "No se permiten enlaces simbólicos como mod."}
+        return {"ok": False, "error": _t("No se permiten enlaces simbólicos como mod.",
+                                         "Symbolic links are not allowed as a mod.")}
     base = os.path.basename(src)
     safe = _safe_mod_relpath(base)
     if not safe or "/" in safe or safe != base:
-        return {"ok": False, "error": "El nombre del archivo no es válido para instalar como mod."}
+        return {"ok": False, "error": _t("El nombre del archivo no es válido para instalar como mod.",
+                                         "The file name is not valid to install as a mod.")}
     root = os.path.abspath(mods_dir())
     dest = os.path.abspath(os.path.join(root, safe))
     if not _path_within(dest, root) or os.path.normcase(dest) == os.path.normcase(root):
-        return {"ok": False, "error": "Ruta de destino no segura."}
+        return {"ok": False, "error": _t("Ruta de destino no segura.", "Unsafe destination path.")}
     if os.path.isdir(dest):
-        return {"ok": False, "error": f"Ya existe una carpeta con el nombre {safe} en la carpeta de mods."}
+        return {"ok": False, "error": _t(
+            f"Ya existe una carpeta con el nombre {safe} en la carpeta de mods.",
+            f"A folder named {safe} already exists in the mods folder.")}
     if os.path.lexists(dest) and _is_reparse_or_link(dest):
-        return {"ok": False, "error": f"El destino {safe} es un enlace simbólico."}
+        return {"ok": False, "error": _t(f"El destino {safe} es un enlace simbólico.",
+                                         f"The destination {safe} is a symbolic link.")}
     try:
         os.makedirs(root, exist_ok=True)
         shutil.copyfile(src, dest)
     except OSError as exc:
-        return {"ok": False, "error": f"No se pudo instalar el mod: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo instalar el mod: {exc}",
+                                         f"Could not install the mod: {exc}")}
     low = safe.lower()
     plugins = [safe] if low.endswith((".asi", ".dll")) else []
-    msg = f"{safe} instalado en la carpeta de mods."
+    es_msg = f"{safe} instalado en la carpeta de mods."
+    en_msg = f"{safe} installed into the mods folder."
     if plugins:
-        msg += " Se aplica al abrir VODKA."
-    entry = {"ok": True, "mode": "file", "message": msg, "files": 1, "plugins": plugins}
+        es_msg += " Se aplica al abrir VODKA."
+        en_msg += " It applies when VODKA opens."
+    entry = {"ok": True, "mode": "file", "message": _t(es_msg, en_msg), "files": 1, "plugins": plugins}
     entry.update(mods_info())
     return entry
 
@@ -3478,12 +3879,17 @@ def _install_mod_file(src: str) -> dict:
 def _install_mod_folder(src: str) -> dict:
     src_abs = os.path.abspath(src)
     if _is_reparse_or_link(src_abs):
-        return {"ok": False, "error": "No se permiten enlaces simbólicos como origen del mod."}
+        return {"ok": False, "error": _t("No se permiten enlaces simbólicos como origen del mod.",
+                                         "Symbolic links are not allowed as the mod source.")}
     root = os.path.abspath(mods_dir())
     if _path_within(src_abs, root):
-        return {"ok": False, "error": "La carpeta de origen no puede estar dentro de la carpeta de mods."}
+        return {"ok": False, "error": _t(
+            "La carpeta de origen no puede estar dentro de la carpeta de mods.",
+            "The source folder cannot be inside the mods folder.")}
     if _path_within(root, src_abs):
-        return {"ok": False, "error": "La carpeta de origen no puede contener la carpeta de mods."}
+        return {"ok": False, "error": _t(
+            "La carpeta de origen no puede contener la carpeta de mods.",
+            "The source folder cannot contain the mods folder.")}
     entries: list[tuple[str, str, int]] = []
     total = 0
     try:
@@ -3493,18 +3899,21 @@ def _install_mod_folder(src: str) -> dict:
             try:
                 names = sorted(os.listdir(cur_abs), key=str.lower)
             except OSError as exc:
-                return {"ok": False, "error": f"No se pudo leer la carpeta de origen: {exc}"}
+                return {"ok": False, "error": _t(f"No se pudo leer la carpeta de origen: {exc}",
+                                                 f"Could not read the source folder: {exc}")}
             subdirs: list[tuple[str, str]] = []
             for name in names:
                 p = os.path.join(cur_abs, name)
                 rel = f"{rel_dir}/{name}" if rel_dir else name
                 if _is_reparse_or_link(p):
                     return {"ok": False,
-                            "error": f"La carpeta contiene enlaces simbólicos o accesos no permitidos: {rel}"}
+                            "error": _t(f"La carpeta contiene enlaces simbólicos o accesos no permitidos: {rel}",
+                                        f"The folder contains symbolic links or disallowed shortcuts: {rel}")}
                 try:
                     st = os.stat(p)
                 except OSError as exc:
-                    return {"ok": False, "error": f"No se pudo leer {rel}: {exc}"}
+                    return {"ok": False, "error": _t(f"No se pudo leer {rel}: {exc}",
+                                                     f"Could not read {rel}: {exc}")}
                 if stat.S_ISDIR(st.st_mode):
                     subdirs.append((p, rel))
                     continue
@@ -3513,47 +3922,60 @@ def _install_mod_folder(src: str) -> dict:
                 safe = _safe_mod_relpath(rel)
                 if not safe or safe != rel:
                     return {"ok": False,
-                            "error": f"La carpeta contiene un nombre de archivo no seguro: {name}"}
+                            "error": _t(f"La carpeta contiene un nombre de archivo no seguro: {name}",
+                                        f"The folder contains an unsafe file name: {name}")}
                 size = int(st.st_size)
                 entries.append((p, safe, size))
                 total += size
                 if len(entries) > MOD_INSTALL_MAX_FILES:
                     return {"ok": False,
-                            "error": f"La carpeta supera el máximo de {MOD_INSTALL_MAX_FILES} archivos."}
+                            "error": _t(f"La carpeta supera el máximo de {MOD_INSTALL_MAX_FILES} archivos.",
+                                        f"The folder exceeds the maximum of {MOD_INSTALL_MAX_FILES} files.")}
                 if total > MOD_INSTALL_MAX_BYTES:
-                    return {"ok": False, "error": "La carpeta supera el tamaño máximo de 3 GB."}
+                    return {"ok": False, "error": _t("La carpeta supera el tamaño máximo de 3 GB.",
+                                                     "The folder exceeds the maximum size of 3 GB.")}
             for sub in reversed(subdirs):
                 stack.append(sub)
     except OSError as exc:
-        return {"ok": False, "error": f"No se pudo leer la carpeta de origen: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo leer la carpeta de origen: {exc}",
+                                         f"Could not read the source folder: {exc}")}
     if not entries:
-        return {"ok": False, "error": "La carpeta está vacía o no contiene archivos."}
+        return {"ok": False, "error": _t("La carpeta está vacía o no contiene archivos.",
+                                         "The folder is empty or contains no files.")}
     written = 0
     try:
         os.makedirs(root, exist_ok=True)
         for sp, rel, _sz in entries:
             out = os.path.abspath(os.path.join(root, *rel.split("/")))
             if not _path_within(out, root) or os.path.normcase(out) == os.path.normcase(root):
-                return {"ok": False, "error": "Ruta no segura en la carpeta."}
+                return {"ok": False, "error": _t("Ruta no segura en la carpeta.",
+                                                 "Unsafe path in the folder.")}
             if os.path.isdir(out):
                 return {"ok": False,
-                        "error": f"Ya existe una carpeta llamada '{os.path.basename(out)}' en la carpeta de mods."}
+                        "error": _t(f"Ya existe una carpeta llamada '{os.path.basename(out)}' en la carpeta de mods.",
+                                    f"A folder named '{os.path.basename(out)}' already exists in the mods folder.")}
             if os.path.lexists(out) and _is_reparse_or_link(out):
-                return {"ok": False, "error": f"El destino '{rel}' es un enlace simbólico."}
+                return {"ok": False, "error": _t(f"El destino '{rel}' es un enlace simbólico.",
+                                                 f"The destination '{rel}' is a symbolic link.")}
             os.makedirs(os.path.dirname(out), exist_ok=True)
             shutil.copyfile(sp, out)
             written += 1
     except OSError as exc:
-        return {"ok": False, "error": f"No se pudo instalar la carpeta: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo instalar la carpeta: {exc}",
+                                         f"Could not install the folder: {exc}")}
     rels = [rel for _sp, rel, _sz in entries]
     plugins = [rel for rel in rels if rel.lower().endswith((".asi", ".dll")) and "/" not in rel]
-    msg = f"{written} archivos instalados en la carpeta de mods."
+    es_msg = f"{written} archivos instalados en la carpeta de mods."
+    en_msg = f"{written} files installed into the mods folder."
     if plugins:
-        msg += f" Plugins: {', '.join(plugins[:4])}."
+        es_msg += f" Plugins: {', '.join(plugins[:4])}."
+        en_msg += f" Plugins: {', '.join(plugins[:4])}."
     elif any(rel.lower().endswith((".asi", ".dll")) for rel in rels):
-        msg += " Los plugins vienen en subcarpetas: comprueba que VODKA los cargue."
-    msg += " Se aplican al abrir VODKA."
-    entry = {"ok": True, "mode": "folder", "message": msg, "files": written, "plugins": plugins}
+        es_msg += " Los plugins vienen en subcarpetas: comprueba que VODKA los cargue."
+        en_msg += " The plugins are in subfolders: check that VODKA loads them."
+    es_msg += " Se aplican al abrir VODKA."
+    en_msg += " They apply when VODKA opens."
+    entry = {"ok": True, "mode": "folder", "message": _t(es_msg, en_msg), "files": written, "plugins": plugins}
     entry.update(mods_info())
     return entry
 
@@ -3561,34 +3983,40 @@ def _install_mod_folder(src: str) -> dict:
 def install_mod_source(path: object) -> dict:
     """Instala un mod desde ZIP, archivo suelto (.asi/.dll/.ini/.lua...) o carpeta."""
     if game_running():
-        return {"ok": False, "error": "Cierra VODKA antes de instalar mods."}
+        return {"ok": False, "error": _t("Cierra VODKA antes de instalar mods.",
+                                         "Close VODKA before installing mods.")}
     src = _clean_dir(path)
     if not src or "\x00" in src:
-        return {"ok": False, "error": "Indica la ruta de un archivo o carpeta de mod válida."}
+        return {"ok": False, "error": _t("Indica la ruta de un archivo o carpeta de mod válida.",
+                                         "Provide the path to a valid mod file or folder.")}
     if not os.path.exists(src):
         if src.lower().endswith(".zip"):
-            return {"ok": False, "error": "Indica la ruta de un archivo .zip valido."}
-        return {"ok": False, "error": "La ruta indicada no existe."}
+            return {"ok": False, "error": _t("Indica la ruta de un archivo .zip valido.",
+                                             "Provide the path to a valid .zip file.")}
+        return {"ok": False, "error": _t("La ruta indicada no existe.",
+                                         "The specified path does not exist.")}
     if os.path.isfile(src):
         if src.lower().endswith(".zip"):
             return install_mod_zip(src)
         return _install_mod_file(src)
     if os.path.isdir(src):
         return _install_mod_folder(src)
-    return {"ok": False, "error": "Tipo de ruta no compatible: elige un archivo o una carpeta."}
+    return {"ok": False, "error": _t("Tipo de ruta no compatible: elige un archivo o una carpeta.",
+                                     "Unsupported path type: choose a file or a folder.")}
 
 
 def delete_mod(name: object) -> dict:
     if game_running():
-        return {"ok": False, "error": "Cierra VODKA antes de borrar mods."}
+        return {"ok": False, "error": _t("Cierra VODKA antes de borrar mods.",
+                                         "Close VODKA before deleting mods.")}
     d = mods_dir()
     raw = name if isinstance(name, str) else ""
     clean = os.path.basename(raw)
     if not clean or clean != raw or clean in (".", ".."):
-        return {"ok": False, "error": "Mod no valido."}
+        return {"ok": False, "error": _t("Mod no valido.", "Invalid mod.")}
     p = os.path.join(d, clean)
     if not os.path.exists(p):
-        return {"ok": False, "error": "Ese mod ya no existe."}
+        return {"ok": False, "error": _t("Ese mod ya no existe.", "That mod no longer exists.")}
     try:
         bkdir = os.path.join(DATA_DIR, "mods-backups")
         os.makedirs(bkdir, exist_ok=True)
@@ -3604,8 +4032,11 @@ def delete_mod(name: object) -> dict:
         else:
             os.remove(p)
     except OSError as exc:
-        return {"ok": False, "error": f"No se pudo borrar: {exc}"}
-    return {"ok": True, "message": f"{clean} borrado. Copia guardada en {dest}", "backup": dest, **mods_info()}
+        return {"ok": False, "error": _t(f"No se pudo borrar: {exc}", f"Could not delete: {exc}")}
+    return {"ok": True,
+            "message": _t(f"{clean} borrado. Copia guardada en {dest}",
+                          f"{clean} deleted. Copy saved to {dest}"),
+            "backup": dest, **mods_info()}
 
 
 # ----------------------------------------------------------------------------- VODKA incluido (instalacion todo de una)
@@ -3617,7 +4048,7 @@ def _cmd_percent(value: str) -> str:
 def _launcher_text(console: str, base: str, game: str) -> str:
     c = str(console if console is not None and str(console).strip() else "x").strip().lower()
     if c not in ("x", "s"):
-        raise ValueError("Perfil de consola no válido.")
+        raise ValueError(_t("Perfil de consola no válido.", "Invalid console profile."))
     is_x = c == "x"
     budget = 2600 if is_x else 3200
     profile = "series-x" if is_x else "series-s"
@@ -3647,7 +4078,7 @@ def _launcher_text(console: str, base: str, game: str) -> str:
         'set "LARP_LOG_FILE=%BASE%\\vodka-ultima-sesion.log"',
         "rem el tema del overlay (Bease claro u oscuro) lo pone Bease al lanzar",
         'cd /d "%BASE%"',
-        f'wscript.exe //nologo //B "%~dp0{HIDDEN_LAUNCHER}" "%BASE%\\vodka.exe" run "%LARP_GAME_DIR%\\{GAME_EXE}" --execute --console {profile} --stream-budget {budget}',
+        f'wscript.exe //nologo //B "%~dp0{HIDDEN_LAUNCHER}" "%BASE%\\vodka.exe" run "%LARP_GAME_DIR%\\game_scarlett_master.exe" --execute --console {profile} --stream-budget {budget}',
         "endlocal",
     ]
     return "\r\n".join(lines) + "\r\n"
@@ -3680,8 +4111,9 @@ def _encode_cmd_text(text: str) -> bytes:
         return text.encode(cp, "strict")
     except (UnicodeEncodeError, LookupError, OSError, AttributeError, ValueError) as exc:
         raise ValueError(
-            "La ruta contiene caracteres que no se pueden representar en la codificación OEM de cmd.exe: "
-            f"{exc}"
+            _t("La ruta contiene caracteres que no se pueden representar en la codificación OEM de cmd.exe: ",
+               "The path contains characters that cannot be represented in cmd.exe's OEM encoding: ")
+            + f"{exc}"
         ) from exc
 
 
@@ -3691,17 +4123,19 @@ def _encode_vbs_text(text: str) -> bytes:
         return text.encode("mbcs", "strict")
     except (UnicodeEncodeError, LookupError) as exc:
         raise ValueError(
-            "La ruta contiene caracteres que no se pueden representar en la codificación ANSI de Windows: "
-            f"{exc}"
+            _t("La ruta contiene caracteres que no se pueden representar en la codificación ANSI de Windows: ",
+               "The path contains characters that cannot be represented in Windows ANSI encoding: ")
+            + f"{exc}"
         ) from exc
 
 
 def _check_launcher_paths(base: str, game: str) -> str:
     if "%" in base or "%" in game:
-        return (
+        return _t(
             "Las rutas con '%' no son compatibles con el lanzador oculto de VBScript "
-            "(WshShell.Run expande variables de entorno). Usa carpetas sin '%'."
-        )
+            "(WshShell.Run expande variables de entorno). Usa carpetas sin '%'.",
+            "Paths containing '%' are not supported by the hidden VBScript launcher "
+            "(WshShell.Run expands environment variables). Use folders without '%'.")
     return ""
 
 
@@ -3720,12 +4154,13 @@ def vodka_install_status() -> dict:
 
 def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
     if game_running():
-        return False, "Cierra VODKA antes de instalar.", vodka_install_status()
+        return False, _t("Cierra VODKA antes de instalar.", "Close VODKA before installing."), vodka_install_status()
     if dest is not None and not isinstance(dest, str):
-        return False, "Destino no válido.", vodka_install_status()
+        return False, _t("Destino no válido.", "Invalid destination."), vodka_install_status()
     payload = VODKA_PAYLOAD_DIR
     if not os.path.isfile(os.path.join(payload, "vodka.exe")):
-        return False, "Bease no incluye los archivos de VODKA (falta la carpeta vodka).", vodka_install_status()
+        return False, _t("Bease no incluye los archivos de VODKA (falta la carpeta vodka).",
+                         "Bease does not include the VODKA files (the vodka folder is missing)."), vodka_install_status()
     raw = _clean_dir(dest) or base_dir()
     dest = os.path.abspath(raw)
     game = game_dir()
@@ -3739,7 +4174,8 @@ def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
             LAUNCHER_S: _encode_cmd_text(_launcher_text("s", dest, game)),
         }
     except ValueError as exc:
-        return False, f"No se pudieron generar los lanzadores: {exc}", vodka_install_status()
+        return False, _t(f"No se pudieron generar los lanzadores: {exc}",
+                         f"Could not generate the launchers: {exc}"), vodka_install_status()
     try:
         os.makedirs(dest, exist_ok=True)
         stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -3756,7 +4192,7 @@ def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
             target_dir = dest if rel_dir == "." else os.path.join(dest, rel_dir)
             os.makedirs(target_dir, exist_ok=True)
             for fn in fns:
-                if rel_dir == "." and fn in ("version.json", LAUNCHER_X, LAUNCHER_S, HIDDEN_LAUNCHER):
+                if rel_dir == "." and fn in ("version.json", "Abrir VODKA.cmd", LAUNCHER_X, LAUNCHER_S, HIDDEN_LAUNCHER):
                     continue
                 if fn.lower().startswith("vodka.exe.bak") or fn.lower().endswith((".cmd", ".bat")) and rel_dir == ".":
                     continue
@@ -3768,7 +4204,9 @@ def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
         for name in order:
             target = os.path.join(dest, name)
             if os.path.isdir(target):
-                raise IsADirectoryError(f"'{target}' es un directorio; no se puede escribir el lanzador")
+                raise IsADirectoryError(
+                    _t(f"'{target}' es un directorio; no se puede escribir el lanzador",
+                       f"'{target}' is a directory; the launcher cannot be written"))
             old_bytes[name] = open(target, "rb").read() if os.path.isfile(target) else None
         written: list[str] = []
         try:
@@ -3794,9 +4232,10 @@ def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
             "version": version, "installed_at": _dt.datetime.now().isoformat(timespec="seconds"), "source": "Bease",
         })
         set_vodka_dir(dest)
-        return True, f"VODKA {version} instalado en {dest} con sus dos lanzadores.", vodka_install_status()
+        return True, _t(f"VODKA {version} instalado en {dest} con sus dos lanzadores.",
+                        f"VODKA {version} installed in {dest} with both launchers."), vodka_install_status()
     except Exception as exc:  # noqa: BLE001
-        return False, f"No se pudo instalar VODKA: {exc}", vodka_install_status()
+        return False, _t(f"No se pudo instalar VODKA: {exc}", f"Could not install VODKA: {exc}"), vodka_install_status()
 
 
 # ----------------------------------------------------------------------------- actualizaciones (Bease y VODKA)
@@ -3806,14 +4245,15 @@ UPDATES_DIR = os.path.join(DATA_DIR, "updates")
 def _manifest_raw() -> tuple[dict | None, str]:
     url = read_update_config().get("manifest_url", "")
     if not url:
-        return None, "No hay manifiesto configurado."
+        return None, _t("No hay manifiesto configurado.", "No manifest is configured.")
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "Bease/" + read_version(), "Accept": "application/json"})
         with urllib.request.urlopen(req, timeout=12) as resp:
             raw = resp.read(512_000).decode("utf-8", errors="replace")
         data = json.loads(raw)
         if not isinstance(data, dict) or "version" not in data:
-            return None, "El manifiesto no contiene 'version'."
+            return None, _t("El manifiesto no contiene 'version'.",
+                            "The manifest does not contain 'version'.")
         return data, ""
     except Exception as exc:  # noqa: BLE001
         return None, str(exc)
@@ -3821,11 +4261,12 @@ def _manifest_raw() -> tuple[dict | None, str]:
 
 def _download_zip(url: str, name: str) -> tuple[bool, str, str]:
     if not re.match(r"^https?://", url or "", re.I):
-        return False, "", "URL de descarga no valida."
+        return False, "", _t("URL de descarga no valida.", "Invalid download URL.")
     try:
         os.makedirs(UPDATES_DIR, exist_ok=True)
     except OSError as exc:
-        return False, "", f"No se pudo crear la carpeta de descargas: {exc}"
+        return False, "", _t(f"No se pudo crear la carpeta de descargas: {exc}",
+                             f"Could not create the downloads folder: {exc}")
     dest = os.path.join(UPDATES_DIR, os.path.basename(name))
     part = dest + ".part"
     try:
@@ -3838,7 +4279,7 @@ def _download_zip(url: str, name: str) -> tuple[bool, str, str]:
                     break
                 total += len(chunk)
                 if total > 2_500_000_000:
-                    raise ValueError("archivo demasiado grande")
+                    raise ValueError(_t("archivo demasiado grande", "file too large"))
                 fh.write(chunk)
         os.replace(part, dest)
         return True, dest, ""
@@ -3848,7 +4289,7 @@ def _download_zip(url: str, name: str) -> tuple[bool, str, str]:
                 os.remove(part)
         except OSError:
             pass
-        return False, "", f"No se pudo descargar: {exc}"
+        return False, "", _t(f"No se pudo descargar: {exc}", f"Could not download: {exc}")
 
 
 def update_download(target: object, url: object = None) -> dict:
@@ -3858,14 +4299,21 @@ def update_download(target: object, url: object = None) -> dict:
     if not dl:
         manifest, err = _manifest_raw()
         if manifest is None:
-            return {"ok": False, "error": err or "No se pudo leer el manifiesto."}
+            return {"ok": False, "error": err or _t("No se pudo leer el manifiesto.",
+                                                    "Could not read the manifest.")}
         if target == "vodka":
             v = manifest.get("vodka") if isinstance(manifest.get("vodka"), dict) else {}
             dl = str(v.get("download_url") or "")
         else:
             dl = str(manifest.get("download_url") or "")
     if not dl:
-        return {"ok": False, "error": "El manifiesto no tiene enlace de descarga para " + ("VODKA." if target == "vodka" else "Bease.")}
+        if target == "vodka":
+            err = _t("El manifiesto no tiene enlace de descarga para VODKA.",
+                     "The manifest has no download link for VODKA.")
+        else:
+            err = _t("El manifiesto no tiene enlace de descarga para Bease.",
+                     "The manifest has no download link for Bease.")
+        return {"ok": False, "error": err}
     name = os.path.basename(urlparse(dl).path) or f"{target}-update.zip"
     if not name.lower().endswith(".zip"):
         name += ".zip"
@@ -3881,14 +4329,17 @@ def update_download(target: object, url: object = None) -> dict:
 
 def apply_vodka_update(zip_path: object) -> dict:
     if game_running():
-        return {"ok": False, "error": "Cierra VODKA antes de actualizar."}
+        return {"ok": False, "error": _t("Cierra VODKA antes de actualizar.",
+                                         "Close VODKA before updating.")}
     src = _clean_dir(zip_path)
     if not src or not os.path.isfile(src):
-        return {"ok": False, "error": "Indica la ruta del ZIP de VODKA."}
+        return {"ok": False, "error": _t("Indica la ruta del ZIP de VODKA.",
+                                         "Provide the path to the VODKA ZIP.")}
     try:
         zf = zipfile.ZipFile(src)
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": f"No se pudo abrir el ZIP: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo abrir el ZIP: {exc}",
+                                         f"Could not open the ZIP: {exc}")}
     base = base_dir()
     with zf:
         infos = [i for i in zf.infolist() if not i.is_dir()]
@@ -3897,7 +4348,9 @@ def apply_vodka_update(zip_path: object) -> dict:
         if err:
             return {"ok": False, "error": err}
         # Tope razonable para una actualizacion de VODKA: 4 GB declarados y reales.
-        err = _zip_validate(zf, infos, 4_000_000_000, "El ZIP de VODKA es demasiado grande.")
+        err = _zip_validate(zf, infos, 4_000_000_000,
+                            _t("El ZIP de VODKA es demasiado grande.",
+                               "The VODKA ZIP is too large."))
         if err:
             return {"ok": False, "error": err}
         prefix = ""
@@ -3908,7 +4361,8 @@ def apply_vodka_update(zip_path: object) -> dict:
                 if cand + "vodka.exe" in names:
                     prefix = cand
         if prefix + "vodka.exe" not in names:
-            return {"ok": False, "error": "Ese ZIP no contiene vodka.exe."}
+            return {"ok": False, "error": _t("Ese ZIP no contiene vodka.exe.",
+                                             "That ZIP does not contain vodka.exe.")}
         skip_roots = {"mods", "webview", "menyooStuff", "scripts", "shader-replace-backup"}
         skip_files = {"settings.ini", "launcher-config.json", ".bease-vodka.json"}
         new_version = None
@@ -3950,7 +4404,8 @@ def apply_vodka_update(zip_path: object) -> dict:
                         pass
                 count += 1
         except _ZIP_READ_ERRORS as exc:
-            return {"ok": False, "error": f"No se pudo actualizar VODKA: {exc}"}
+            return {"ok": False, "error": _t(f"No se pudo actualizar VODKA: {exc}",
+                                             f"Could not update VODKA: {exc}")}
     if not new_version:
         new_version = vodka_version()
     try:
@@ -3959,7 +4414,10 @@ def apply_vodka_update(zip_path: object) -> dict:
         })
     except OSError:
         pass
-    return {"ok": True, "message": f"VODKA actualizado a {new_version} ({count} archivos). Se conservan tus mods y ajustes.", "version": new_version, "files": count}
+    return {"ok": True,
+            "message": _t(f"VODKA actualizado a {new_version} ({count} archivos). Se conservan tus mods y ajustes.",
+                          f"VODKA updated to {new_version} ({count} files). Your mods and settings are kept."),
+            "version": new_version, "files": count}
 
 
 def apply_bease_update(zip_path: object) -> dict:
@@ -3967,11 +4425,13 @@ def apply_bease_update(zip_path: object) -> dict:
     sustituye los archivos en cuanto se cierre Bease y lo vuelve a abrir."""
     src = _clean_dir(zip_path)
     if not src or not os.path.isfile(src):
-        return {"ok": False, "error": "Indica la ruta del ZIP de Bease."}
+        return {"ok": False, "error": _t("Indica la ruta del ZIP de Bease.",
+                                         "Provide the path to the Bease ZIP.")}
     try:
         zf = zipfile.ZipFile(src)
     except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": f"No se pudo abrir el ZIP: {exc}"}
+        return {"ok": False, "error": _t(f"No se pudo abrir el ZIP: {exc}",
+                                         f"Could not open the ZIP: {exc}")}
     stage = os.path.join(DATA_DIR, "update", "staging")
     with zf:
         infos = [i for i in zf.infolist() if not i.is_dir()]
@@ -3979,7 +4439,8 @@ def apply_bease_update(zip_path: object) -> dict:
         err = _check_zip_names(names)
         if err:
             return {"ok": False, "error": err}
-        err = _zip_validate(zf, infos, 6_000_000_000, "El ZIP es demasiado grande.")
+        err = _zip_validate(zf, infos, 6_000_000_000,
+                            _t("El ZIP es demasiado grande.", "The ZIP is too large."))
         if err:
             return {"ok": False, "error": err}
         prefix = ""
@@ -3990,7 +4451,8 @@ def apply_bease_update(zip_path: object) -> dict:
                 if cand + "Bease.py" in names:
                     prefix = cand
         if prefix + "Bease.py" not in names or prefix + "bease_server.py" not in names:
-            return {"ok": False, "error": "Ese ZIP no parece una version de Bease (falta Bease.py)."}
+            return {"ok": False, "error": _t("Ese ZIP no parece una version de Bease (falta Bease.py).",
+                                             "That ZIP does not look like a Bease version (Bease.py is missing).")}
         try:
             if os.path.isdir(stage):
                 shutil.rmtree(stage, ignore_errors=True)
@@ -4007,7 +4469,8 @@ def apply_bease_update(zip_path: object) -> dict:
                     shutil.copyfileobj(fin, fout)
         except _ZIP_READ_ERRORS as exc:
             shutil.rmtree(stage, ignore_errors=True)
-            return {"ok": False, "error": f"No se pudo extraer la actualizacion: {exc}"}
+            return {"ok": False, "error": _t(f"No se pudo extraer la actualizacion: {exc}",
+                                             f"Could not extract the update: {exc}")}
     try:
         new_version = open(os.path.join(stage, "VERSION"), "r", encoding="utf-8").read().strip()
     except OSError:
@@ -4019,8 +4482,10 @@ def apply_bease_update(zip_path: object) -> dict:
         "setlocal",
         f'set "STAGE={stage}"',
         f'set "DEST={APP_DIR}"',
-        f"title Bease - actualizando a {new_version}",
-        f"echo Actualizando Bease a {new_version}... No cierres esta ventana.",
+        f"title " + _t(f"Bease - actualizando a {new_version}",
+                       f"Bease - updating to {new_version}"),
+        "echo " + _t(f"Actualizando Bease a {new_version}... No cierres esta ventana.",
+                     f"Updating Bease to {new_version}... Do not close this window."),
         ":wait",
         f'tasklist /FI "PID eq {pid}" 2>nul | find "{pid}" >nul',
         "if not errorlevel 1 (",
@@ -4029,7 +4494,8 @@ def apply_bease_update(zip_path: object) -> dict:
         ")",
         'robocopy "%STAGE%" "%DEST%" /E /R:2 /W:1 >nul',
         "if errorlevel 8 (",
-        "  echo No se pudo copiar la actualizacion. Abre Bease a mano.",
+        "  echo " + _t("No se pudo copiar la actualizacion. Abre Bease a mano.",
+                       "Could not copy the update. Open Bease manually."),
         "  pause",
         "  exit /b 1",
         ")",
@@ -4043,8 +4509,12 @@ def apply_bease_update(zip_path: object) -> dict:
                          creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
     except OSError as exc:
-        return {"ok": False, "error": f"No se pudo lanzar la actualizacion: {exc}"}
-    return {"ok": True, "message": f"Bease se actualizara a {new_version} y se reiniciara en unos segundos.", "version": new_version}
+        return {"ok": False, "error": _t(f"No se pudo lanzar la actualizacion: {exc}",
+                                         f"Could not launch the update: {exc}")}
+    return {"ok": True,
+            "message": _t(f"Bease se actualizara a {new_version} y se reiniciara en unos segundos.",
+                          f"Bease will update to {new_version} and restart in a few seconds."),
+            "version": new_version}
 
 
 # ----------------------------------------------------------------------------- http
@@ -4096,7 +4566,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             port = int(self.server.server_address[1])
         except (AttributeError, IndexError, TypeError, ValueError):
-            return False, 403, "Servidor no válido."
+            return False, 403, _t("Servidor no válido.", "Invalid server.")
         host = (self.headers.get("Host") or "").strip()
         hostname = ""
         host_port: int | None = None
@@ -4115,7 +4585,7 @@ class Handler(BaseHTTPRequestHandler):
         elif host:
             hostname = host.lower()
         if hostname not in ("127.0.0.1", "localhost", "::1") or host_port != port:
-            return False, 403, "Host no permitido."
+            return False, 403, _t("Host no permitido.", "Host not allowed.")
 
         def same_origin(value: str) -> bool:
             try:
@@ -4133,13 +4603,14 @@ class Handler(BaseHTTPRequestHandler):
 
         origin = self.headers.get("Origin")
         if origin is not None and (not origin.strip() or not same_origin(origin)):
-            return False, 403, "Origen no permitido."
+            return False, 403, _t("Origen no permitido.", "Origin not allowed.")
         referer = self.headers.get("Referer")
         if referer is not None and (not referer.strip() or not same_origin(referer)):
-            return False, 403, "Origen no permitido."
+            return False, 403, _t("Origen no permitido.", "Origin not allowed.")
         ctype = (self.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
         if ctype != "application/json":
-            return False, 415, "Content-Type debe ser application/json."
+            return False, 415, _t("Content-Type debe ser application/json.",
+                                  "Content-Type must be application/json.")
         return True, 200, ""
 
     def _shutdown(self):
@@ -4299,7 +4770,9 @@ class Handler(BaseHTTPRequestHandler):
                 raw_url = data.get("manifest_url")
                 url = raw_url.strip() if isinstance(raw_url, str) else ""
                 if not isinstance(raw_url, str) or not re.match(r"^https?://\S+$", url, re.I):
-                    self._json(400, {"ok": False, "error": "Falta manifest_url o no es una URL http(s) válida."})
+                    self._json(400, {"ok": False, "error": _t(
+                        "Falta manifest_url o no es una URL http(s) válida.",
+                        "manifest_url is missing or is not a valid http(s) URL.")})
                 else:
                     cfg = read_update_config()
                     cfg["manifest_url"] = url
@@ -4337,7 +4810,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200 if res.get("ok") else 400, res)
             elif path == "/api/saves/open":
                 ok = open_in_explorer(saves_dir())
-                self._json(200, {"ok": ok, "message": "" if ok else "La carpeta de partidas no existe todavia.", "dir": saves_dir()})
+                self._json(200, {"ok": ok, "dir": saves_dir(),
+                                 "message": "" if ok else _t("La carpeta de partidas no existe todavia.",
+                                                             "The saves folder does not exist yet.")})
             elif path == "/api/mods/toggle":
                 ok, msg = toggle_mod(data.get("name"))
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, **mods_info()})
@@ -4364,7 +4839,9 @@ class Handler(BaseHTTPRequestHandler):
                 except OSError:
                     pass
                 ok = open_in_explorer(mods_dir())
-                self._json(200, {"ok": ok, "message": "" if ok else "No se pudo abrir la carpeta de mods.", "dir": mods_dir()})
+                self._json(200, {"ok": ok, "dir": mods_dir(),
+                                 "message": "" if ok else _t("No se pudo abrir la carpeta de mods.",
+                                                             "Could not open the mods folder.")})
             elif path == "/api/vodka/install":
                 ok, msg, st = install_vodka(data.get("dest"))
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, **st})

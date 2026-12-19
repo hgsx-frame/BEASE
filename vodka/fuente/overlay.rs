@@ -17,6 +17,7 @@
 //! uploaded by its own worker, so a present only records the copy.
 
 pub mod advisor;
+mod bease;
 mod font;
 pub mod perf;
 
@@ -408,32 +409,90 @@ fn palette() -> &'static OverlayPalette {
     PALETTE.get_or_init(palette_from_env)
 }
 
+/// Which overlay is drawn: the frozen classic build-10 path, or overlay 2
+/// ("Bease"), selected once from `LARP_OVERLAY_STYLE`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum OverlayStyle {
+    Classic,
+    Bease,
+}
+
+fn style_from_value(value: Option<&str>) -> OverlayStyle {
+    match value.map(str::trim) {
+        Some(v)
+            if v.eq_ignore_ascii_case("bease")
+                || v.eq_ignore_ascii_case("overlay2")
+                || v == "2" =>
+        {
+            OverlayStyle::Bease
+        }
+        _ => OverlayStyle::Classic,
+    }
+}
+
+pub(crate) fn style() -> OverlayStyle {
+    static STYLE: OnceLock<OverlayStyle> = OnceLock::new();
+    *STYLE.get_or_init(|| style_from_value(std::env::var("LARP_OVERLAY_STYLE").ok().as_deref()))
+}
+
+fn bease_active() -> bool {
+    style() == OverlayStyle::Bease
+}
+
 pub(crate) fn accent_rgb() -> [u8; 3] {
-    palette().accent
+    if bease_active() {
+        bease::config().palette().accent
+    } else {
+        palette().accent
+    }
 }
 
 pub(crate) fn ok_rgb() -> [u8; 3] {
-    palette().ok
+    if bease_active() {
+        bease::config().palette().ok
+    } else {
+        palette().ok
+    }
 }
 
 pub(crate) fn warn_rgb() -> [u8; 3] {
-    palette().warn
+    if bease_active() {
+        bease::config().palette().warn
+    } else {
+        palette().warn
+    }
 }
 
 pub(crate) fn danger_rgb() -> [u8; 3] {
-    palette().danger
+    if bease_active() {
+        bease::config().palette().danger
+    } else {
+        palette().danger
+    }
 }
 
 pub(crate) fn free_rgb() -> [u8; 3] {
-    palette().border_strong
+    if bease_active() {
+        bease::config().palette().border_strong
+    } else {
+        palette().border_strong
+    }
 }
 
 pub(crate) fn other_rgb() -> [u8; 3] {
-    palette().fg_subtle
+    if bease_active() {
+        bease::config().palette().subtle
+    } else {
+        palette().fg_subtle
+    }
 }
 
 pub(crate) fn unnamed_rgb() -> [u8; 3] {
-    palette().surface_hover
+    if bease_active() {
+        bease::config().palette().border
+    } else {
+        palette().surface_hover
+    }
 }
 
 fn tone(t: Tone) -> [u8; 3] {
@@ -473,6 +532,27 @@ fn size(panel: &Panel, look: &Look) -> (u32, u32) {
     (width, height)
 }
 
+/// The Bease settings menu's look and frame in the output: the look, the
+/// picture's top left in the output, and the content origin inside it.
+fn bease_menu_frame(panel: &Panel, width: u32, height: u32) -> Option<(Look, u32, u32, u32, u32)> {
+    bease_menu_frame_with(panel, width, height, bease::config())
+}
+
+fn bease_menu_frame_with(
+    panel: &Panel,
+    width: u32,
+    height: u32,
+    cfg: &bease::BeaseConfig,
+) -> Option<(Look, u32, u32, u32, u32)> {
+    let s = bease::fit_menu(panel, width, height, cfg)?;
+    let look = Look { scale: s, margin: MARGIN, row: ROW_H, border: true };
+    let (pw, ph) = bease::out_size(panel, look);
+    let (px, py) = bease::place_position(pw, ph, width, height, cfg.position)?;
+    let ox = look.px(bease::BEASE_PAD);
+    let oy = ox + look.px(bease::BEASE_HEADER);
+    Some((look, px, py, ox, oy))
+}
+
 /// The largest whole scale at which the menu's panel fits the output, from
 /// one for each 1080 rows of it; 0 if it does not fit at 1.
 fn scale(panel: &Panel, width: u32, height: u32) -> u32 {
@@ -497,19 +577,32 @@ pub fn menu_slider_column(output: (u32, u32), cursor: [f32; 2], dragging: bool) 
 }
 
 fn slider_column(panel: &Panel, (width, height): (u32, u32), [x, y]: [f32; 2], dragging: bool) -> Option<f32> {
-    let s = scale(panel, width, height);
-    if s == 0 {
-        return None;
+    let (look, sc, origin_x, origin_y);
+    if bease_active() {
+        let (l, px, py, ox, oy) = bease_menu_frame(panel, width, height)?;
+        look = l;
+        sc = l.scale;
+        origin_x = (px + ox) as f32;
+        origin_y = (py + oy) as f32;
+    } else {
+        let s = scale(panel, width, height);
+        if s == 0 {
+            return None;
+        }
+        let l = Look::menu(s);
+        let (w, h) = size(panel, &l);
+        look = l;
+        sc = s as f32;
+        origin_x = ((width - w * s) / 2) as f32;
+        origin_y = ((height - h * s) / 2) as f32;
     }
-    let look = Look::menu(s);
-    let (w, h) = size(panel, &look);
-    let local = |v: f32, output, extent| (v * output as f32 - ((output - extent * s) / 2) as f32) / s as f32;
-    let y = local(y, height, h);
+    let local = |v: f32, output, origin: f32| (v * output as f32 - origin) / sc;
+    let y = local(y, height, origin_y);
     let mut at = top(panel, &look);
     for row in &panel.rows {
         let bottom = at + row_height(&row.band, &look);
         if matches!(row.band, Band::Slider { .. }) && (dragging || (at as f32..bottom as f32).contains(&y)) {
-            return Some((local(x, width, w) - look.margin as f32) / CELL_W as f32);
+            return Some((local(x, width, origin_x) - look.margin as f32) / CELL_W as f32);
         }
         at = bottom;
     }
@@ -642,6 +735,16 @@ pub fn menu_hit(output: (u32, u32), cursor: [f32; 2]) -> Option<MenuPointer> {
     }
     let guard = slot.panel.lock().unwrap_or_else(|e| e.into_inner());
     let (_, panel) = guard.as_ref()?;
+    if bease_active() {
+        let (look, px, py, ox, oy) = bease_menu_frame(panel, output.0, output.1)?;
+        let (cw, ch) = size(panel, &Look::menu(1));
+        let x = (cursor[0] * output.0 as f32 - (px + ox) as f32) / look.scale;
+        let y = (cursor[1] * output.1 as f32 - (py + oy) as f32) / look.scale;
+        if !(0.0..cw as f32).contains(&x) || !(0.0..ch as f32).contains(&y) {
+            return None;
+        }
+        return menu_hit_local(panel, x, y);
+    }
     let s = scale(panel, output.0, output.1);
     if s == 0 {
         return None;
@@ -670,6 +773,14 @@ pub(crate) struct Picture {
 /// text keeps its shape at a scale that is not whole; at a whole scale
 /// every pixel is covered wholly or not at all.
 fn raster(panel: &Panel, look: Look) -> Picture {
+    if bease_active() {
+        bease::raster(panel, look)
+    } else {
+        raster_classic(panel, look)
+    }
+}
+
+fn raster_classic(panel: &Panel, look: Look) -> Picture {
     let p = palette();
     let (w, h) = size(panel, &look);
     let px = |v: u32| look.px(v);
@@ -931,7 +1042,7 @@ mod copy {
     use windows::Win32::Graphics::Direct3D12::*;
     use windows::Win32::Graphics::Dxgi::Common::*;
 
-    use super::{Look, PLACES, Panel, Picture, Place, SLOTS, Texel, changed_panel, encode_with_white, perf, raster, scale, size};
+    use super::{Look, PLACES, Panel, Picture, Place, SLOTS, Texel, bease, bease_active, changed_panel, encode_with_white, perf, raster, scale, size};
 
     /// A place's drawn panel: an upload buffer laid out as a texture of the
     /// back buffer's format, for one output, and the number of the panel in
@@ -1027,6 +1138,51 @@ mod copy {
     fn corner_look(panel: &Panel, output: Output) -> Option<Look> {
         let (dpi, client_height) = crate::host::shown_dpi().unwrap_or((96, output.height));
         fit_corner(panel, output, dpi, client_height)
+    }
+
+    /// Overlay 2's corner/F9 look: the classic base size times the Bease
+    /// scale percentage, shrunk in sixteenths to fit its padded picture.
+    fn bease_corner_look(panel: &Panel, output: Output) -> Option<Look> {
+        let (dpi, client_height) = crate::host::shown_dpi().unwrap_or((96, output.height));
+        let cfg = bease::config();
+        let base = scale_for(dpi, client_height, output.height, output.panel_percent.unwrap_or(100));
+        let mut look = Look::corner((base * cfg.scale as f32 / 100.0).clamp(0.5, 4.0));
+        let fits = |look: Look| {
+            let (w, h) = bease::out_size(panel, look);
+            w.saturating_add(2 * bease::EDGE_MARGIN) <= output.width
+                && h.saturating_add(2 * bease::EDGE_MARGIN) <= output.height
+        };
+        if fits(look) {
+            return Some(look);
+        }
+        while look.scale > 0.5 {
+            look.scale = (look.scale - 1.0 / 16.0).max(0.5);
+            if fits(look) {
+                return Some(look);
+            }
+        }
+        None
+    }
+
+    fn bease_alert_look(panel: &Panel, output: Output, room: Room) -> Option<Look> {
+        let (dpi, client_height) = crate::host::shown_dpi().unwrap_or((96, output.height));
+        let cfg = bease::config();
+        let base = scale_for(dpi, client_height, output.height, 100);
+        let start = Look::corner((base * cfg.scale as f32 / 100.0).clamp(0.5, 4.0));
+        for spot in SPOTS {
+            let mut look = start;
+            loop {
+                let (pw, ph) = bease::out_size(panel, look);
+                if place_alert(output.width, output.height, room, spot, pw, ph, bease::EDGE_MARGIN).is_some() {
+                    return Some(look);
+                }
+                if look.scale <= 0.5 {
+                    break;
+                }
+                look.scale = (look.scale - 1.0 / 16.0).max(0.5);
+            }
+        }
+        None
     }
 
     fn fit_corner(panel: &Panel, output: Output, dpi: u32, client_height: u32) -> Option<Look> {
@@ -1164,6 +1320,11 @@ mod copy {
     pub(super) fn prepare_corner(panel: &Panel, output: Output) -> Option<Prepared> {
         let host = crate::host::host()?;
         let format = output.format;
+        if bease_active() {
+            let look = bease_corner_look(panel, output)?;
+            let picture = bease::raster(panel, look);
+            return prepare(host, &picture, output, texel(format)?, bease::EDGE_MARGIN);
+        }
         let look = corner_look(panel, output)?;
         let picture = raster(panel, look);
         prepare(host, &picture, output, texel(format)?, look.px(CORNER_INSET))
@@ -1206,7 +1367,11 @@ mod copy {
                 continue;
             };
             match place {
-                Place::Corner => (room.corner_right, room.corner_bottom) = (x + w, y + h),
+                Place::Corner => {
+                    if !bease_active() {
+                        (room.corner_right, room.corner_bottom) = (x + w, y + h);
+                    }
+                }
                 Place::Top => room.top_bottom = y + h,
                 Place::Middle | Place::Alert => {}
             }
@@ -1238,7 +1403,13 @@ mod copy {
             // next present.
             let look = d.look?;
             let picture = raster(&d.source, look);
-            let inset = if place == Place::Middle { 0 } else { look.px(CORNER_INSET) };
+            let inset = if bease_active() {
+                if place == Place::Middle { 0 } else { bease::EDGE_MARGIN }
+            } else if place == Place::Middle {
+                0
+            } else {
+                look.px(CORNER_INSET)
+            };
             d.panel = Some(prepare(host, &picture, output, texel, inset)?);
         }
         record_prepared(list, back, width, height, place, room, d.panel.as_ref()?)
@@ -1264,13 +1435,28 @@ mod copy {
         let d = drawn.as_mut()?;
         let look = match place {
             Place::Middle => {
-                let s = scale(&d.source, output.width, output.height);
-                (s > 0).then(|| Look::menu(s))
+                if bease_active() {
+                    bease::fit_menu(&d.source, output.width, output.height, bease::config())
+                        .map(|s| Look { scale: s, margin: super::MARGIN, row: super::ROW_H, border: true })
+                } else {
+                    let s = scale(&d.source, output.width, output.height);
+                    (s > 0).then(|| Look::menu(s))
+                }
             }
-            Place::Corner | Place::Top => corner_look(&d.source, output),
+            Place::Corner | Place::Top => {
+                if bease_active() {
+                    bease_corner_look(&d.source, output)
+                } else {
+                    corner_look(&d.source, output)
+                }
+            }
             Place::Alert => {
-                let (dpi, client_height) = crate::host::shown_dpi().unwrap_or((96, output.height));
-                fit_alert(&d.source, output, room, dpi, client_height)
+                if bease_active() {
+                    bease_alert_look(&d.source, output, room)
+                } else {
+                    let (dpi, client_height) = crate::host::shown_dpi().unwrap_or((96, output.height));
+                    fit_alert(&d.source, output, room, dpi, client_height)
+                }
             }
         };
         // Moving an unchanged picture does not require another upload.
@@ -1300,11 +1486,21 @@ mod copy {
         if f.Width + inset > width || f.Height + inset > height {
             return None;
         }
-        let (x, y) = match place {
-            Place::Middle => ((width - f.Width) / 2, (height - f.Height) / 2),
-            Place::Corner => (inset, corner_y(width, height, f.Width, f.Height, inset, room.reserve_alert)),
-            Place::Top => ((width - f.Width) / 2, inset),
-            Place::Alert => alert_at(width, height, room, f.Width, f.Height, inset).map(|(_, x, y)| (x, y))?,
+        let (x, y) = if bease_active() {
+            match place {
+                Place::Middle | Place::Corner => {
+                    bease::place_position(f.Width, f.Height, width, height, bease::config().position)?
+                }
+                Place::Top => ((width - f.Width) / 2, inset),
+                Place::Alert => alert_at(width, height, room, f.Width, f.Height, inset).map(|(_, x, y)| (x, y))?,
+            }
+        } else {
+            match place {
+                Place::Middle => ((width - f.Width) / 2, (height - f.Height) / 2),
+                Place::Corner => (inset, corner_y(width, height, f.Width, f.Height, inset, room.reserve_alert)),
+                Place::Top => ((width - f.Width) / 2, inset),
+                Place::Alert => alert_at(width, height, room, f.Width, f.Height, inset).map(|(_, x, y)| (x, y))?,
+            }
         };
         let from = D3D12_TEXTURE_COPY_LOCATION {
             // SAFETY: a borrowed pointer the location never releases.

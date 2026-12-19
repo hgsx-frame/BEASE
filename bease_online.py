@@ -74,6 +74,41 @@ HOST_INSTRUCTIONS = {
     "register_endpoint": "/api/online/room/register",
 }
 
+HOST_INSTRUCTIONS_EN = {
+    "title": "Create a room from Menyoo",
+    "menu": "F7",
+    "steps": [
+        "Open the game with VODKA.",
+        "In game, press F7 to open Menyoo.",
+        "Go to Online -> Host Session and create the room.",
+        "Copy the 6-character room code shown by the game.",
+        "Paste it in Bease (Online -> Register room code) and press Play again.",
+    ],
+    "register_endpoint": "/api/online/room/register",
+}
+
+
+def _ui_lang():
+    try:
+        path = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")),
+                            "Bease", "prefs.json")
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(data, dict) and data.get("lang") in ("es", "en"):
+            return data["lang"]
+    except Exception:  # noqa: BLE001
+        pass
+    return "es"
+
+
+def _t(es, en):
+    return en if _ui_lang() == "en" else es
+
+
+def _host_instructions():
+    return HOST_INSTRUCTIONS_EN if _ui_lang() == "en" else HOST_INSTRUCTIONS
+
+
 _LOCK = threading.RLock()
 _BOOTED = False
 _SETTINGS = {}
@@ -292,9 +327,9 @@ def _sanitize_display_name(name):
     s = "".join(ch for ch in s if ch.isprintable() and ch not in "\r\n\t").strip()
     s = re.sub(r"\s+", " ", s)
     if not s:
-        s = "Jugador"
+        s = _t("Jugador", "Player")
     s = _truncate_utf8(s, 20)
-    return s or "Jugador"
+    return s or _t("Jugador", "Player")
 
 
 def _normalize_room_code(value):
@@ -373,7 +408,8 @@ def _clean_user(raw):
     username = str(raw.get("username") or "").strip()[:64]
     display = str(raw.get("display_name") or raw.get("global_name") or username).strip()[:64]
     avatar = str(raw.get("avatar") or "").strip()
-    return {"id": uid, "username": username or "usuario", "display_name": display or username or "Usuario",
+    return {"id": uid, "username": username or _t("usuario", "user"),
+            "display_name": display or username or _t("Usuario", "User"),
             "avatar_url": str(raw.get("avatar_url") or _avatar_url(uid, avatar, 128))}
 
 
@@ -490,7 +526,7 @@ def _query_relay(endpoint, timeout=1.8):
         host, port_s = endpoint.rsplit(":", 1)
         port = int(port_s)
     except ValueError:
-        return False, None, [], "endpoint invalido"
+        return False, None, [], _t("endpoint invalido", "invalid endpoint")
     nonce = secrets.randbits(32)
     pkt = _packet(23, struct.pack("<I", nonce))
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -499,7 +535,7 @@ def _query_relay(endpoint, timeout=1.8):
     chunks = {}
     chunk_total = None
     first_rtt = None
-    err = "sin respuesta"
+    err = _t("sin respuesta", "no response")
     try:
         s.sendto(pkt, (host, port))
         while True:
@@ -621,11 +657,13 @@ def _refresh_servers_worker():
                 _SERVERS_UPDATED = time.time()
                 _SERVERS_ERROR = None
             else:
-                _SERVERS_ERROR = "No se pudo contactar con ningun relay de Menyoo Online."
+                _SERVERS_ERROR = _t("No se pudo contactar con ningun relay de Menyoo Online.",
+                                    "Could not contact any Menyoo Online relay.")
             _RELAYS = relays
     except Exception as exc:  # noqa: BLE001
         with _SERVERS_LOCK:
-            _SERVERS_ERROR = f"Error actualizando servidores: {exc}"
+            _SERVERS_ERROR = _t(f"Error actualizando servidores: {exc}",
+                                f"Error updating servers: {exc}")
     finally:
         with _SERVERS_LOCK:
             _SERVERS_REFRESHING = False
@@ -1100,7 +1138,7 @@ def _parse_relationships(items, source):
         if not re.fullmatch(r"[0-9]{5,25}", uid):
             continue
         username = str(user.get("username") or "").strip()
-        display = str(user.get("global_name") or user.get("display_name") or username or "Amigo").strip()
+        display = str(user.get("global_name") or user.get("display_name") or username or _t("Amigo", "Friend")).strip()
         avatar = user.get("avatar")
         presence = rel.get("presence")
         if not isinstance(presence, dict):
@@ -1158,8 +1196,8 @@ def _parse_relationships(items, source):
             break
         card = {
             "id": uid,
-            "username": username or "amigo",
-            "display_name": display or username or "Amigo",
+            "username": username or _t("amigo", "friend"),
+            "display_name": display or username or _t("Amigo", "Friend"),
             "avatar_url": _avatar_url(uid, avatar, 64),
             "status": status,
             "playing": bool(playing),
@@ -1246,8 +1284,8 @@ def _fetch_user_rest(token):
     uid = str(obj.get("id") or "")
     if not re.fullmatch(r"[0-9]{5,25}", uid):
         return None, "bad_user"
-    user = {"id": uid, "username": str(obj.get("username") or "usuario"),
-            "display_name": str(obj.get("global_name") or obj.get("username") or "Usuario"),
+    user = {"id": uid, "username": str(obj.get("username") or _t("usuario", "user")),
+            "display_name": str(obj.get("global_name") or obj.get("username") or _t("Usuario", "User")),
             "avatar": obj.get("avatar")}
     return _clean_user(user), None
 
@@ -1336,7 +1374,7 @@ class _OAuthHandler(BaseHTTPRequestHandler):
         global _SESSION, _FRIENDS_NEXT_POLL
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path != "/callback":
-            self._html(404, "Bease", "Ruta no encontrada.")
+            self._html(404, "Bease", _t("Ruta no encontrada.", "Route not found."))
             return
         qs = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
         state = (qs.get("state") or [""])[0]
@@ -1346,22 +1384,28 @@ class _OAuthHandler(BaseHTTPRequestHandler):
         with _OAUTH_LOCK:
             mgr = _OAUTH
         if not mgr:
-            self._html(400, "Bease", "No hay ninguna conexion en curso.")
+            self._html(400, "Bease", _t("No hay ninguna conexion en curso.",
+                                        "There is no connection in progress."))
             return
         if not isinstance(state, str) or not hmac.compare_digest(state, str(mgr.get("state") or "")):
-            self._html(400, "Bease", "Estado OAuth invalido. Vuelve a pulsar Conectar con Discord.")
+            self._html(400, "Bease", _t(
+                "Estado OAuth invalido. Vuelve a pulsar Conectar con Discord.",
+                "Invalid OAuth state. Press Connect with Discord again."))
             return
         if error:
             _finish_oauth_error(mgr, "oauth_" + re.sub(r"[^a-z0-9_]", "", error.lower())[:40] or "oauth_denied")
             _teardown_oauth(mgr)
-            self._html(400, "Bease", "Acceso denegado en Discord. Puedes cerrar esta pestana.")
+            self._html(400, "Bease", _t("Acceso denegado en Discord. Puedes cerrar esta pestana.",
+                                        "Access denied on Discord. You can close this tab."))
             return
         if not code:
-            self._html(400, "Bease", "Falta el codigo de autorizacion. Puedes cerrar esta pestana.")
+            self._html(400, "Bease", _t("Falta el codigo de autorizacion. Puedes cerrar esta pestana.",
+                                        "The authorization code is missing. You can close this tab."))
             return
         with _OAUTH_LOCK:
             if mgr.get("stage") != "pending":
-                self._html(409, "Bease", "Esta conexion ya se esta procesando.")
+                self._html(409, "Bease", _t("Esta conexion ya se esta procesando.",
+                                            "This connection is already being processed."))
                 return
             mgr["stage"] = "exchanging"
         try:
@@ -1400,10 +1444,14 @@ class _OAuthHandler(BaseHTTPRequestHandler):
         except Exception as exc:  # noqa: BLE001
             _finish_oauth_error(mgr, str(exc).split(":", 1)[0][:60] or "oauth_failed")
             _teardown_oauth(mgr)
-            self._html(502, "Bease", "No se pudo completar la conexion con Discord. Vuelve al launcher y prueba otra vez.")
+            self._html(502, "Bease", _t(
+                "No se pudo completar la conexion con Discord. Vuelve al launcher y prueba otra vez.",
+                "Could not complete the Discord connection. Return to the launcher and try again."))
             return
         _teardown_oauth(mgr)
-        self._html(200, "Bease conectado", "Cuenta de Discord conectada. Ya puedes cerrar esta pestana y volver a Bease.")
+        self._html(200, _t("Bease conectado", "Bease connected"), _t(
+            "Cuenta de Discord conectada. Ya puedes cerrar esta pestana y volver a Bease.",
+            "Discord account connected. You can now close this tab and return to Bease."))
 
 
 def _exchange_oauth_code(mgr, code):
@@ -1533,11 +1581,13 @@ def _discord_config(data):
     cid = data.get("client_id")
     if not isinstance(cid, str):
         return 400, {"ok": False, "error": "invalid_client_id",
-                     "message": "El Client ID de Discord debe ser una cadena de 17 a 20 digitos."}
+                     "message": _t("El Client ID de Discord debe ser una cadena de 17 a 20 digitos.",
+                                   "The Discord Client ID must be a 17 to 20 digit string.")}
     cid = cid.strip()
     if not re.fullmatch(r"[0-9]{17,20}", cid):
         return 400, {"ok": False, "error": "invalid_client_id",
-                     "message": "El Client ID de Discord debe tener entre 17 y 20 digitos."}
+                     "message": _t("El Client ID de Discord debe tener entre 17 y 20 digitos.",
+                                   "The Discord Client ID must be between 17 and 20 digits.")}
     with _LOCK:
         _SETTINGS["client_id"] = cid
         try:
@@ -1566,7 +1616,8 @@ def _discord_login(data):
     cid = _client_id()
     if not cid:
         return 400, {"ok": False, "error": "discord_client_id_required",
-                     "message": "Configura primero el Client ID de tu app de Discord."}
+                     "message": _t("Configura primero el Client ID de tu app de Discord.",
+                                   "First configure the Client ID of your Discord app.")}
     with _OAUTH_LOCK:
         pend = _OAUTH
         if pend is not None and pend.get("stage") == "pending":
@@ -1617,7 +1668,8 @@ def _discord_login(data):
     mgr, err = _start_oauth()
     if mgr is None:
         return 500, {"ok": False, "error": err or "oauth_start_failed",
-                     "message": "No se pudo iniciar el login OAuth de Discord."}
+                     "message": _t("No se pudo iniciar el login OAuth de Discord.",
+                                   "Could not start the Discord OAuth login.")}
     return 200, {"ok": True, "auth_url": mgr["auth_url"], "mode": "oauth",
                  "redirect_uri": mgr["redirect_uri"], "login_pending": True}
 
@@ -1681,7 +1733,8 @@ def _friends_refresh_worker():
             if conn is None:
                 with _LOCK:
                     if _SESSION.get("mode") == "rpc":
-                        _SESSION["error"] = "Discord no responde por RPC local."
+                        _SESSION["error"] = _t("Discord no responde por RPC local.",
+                                   "Discord does not respond over local RPC.")
                         _FRIENDS_NEXT_POLL = time.time() + max(8.0, RPC_RECONNECT_SECS)
                 return
             try:
@@ -1709,7 +1762,8 @@ def _friends_refresh_worker():
                 else:
                     _SESSION["friends_available"] = False
                     _SESSION["friends_source"] = "none"
-                    _SESSION["error"] = "Discord no responde por RPC local."
+                    _SESSION["error"] = _t("Discord no responde por RPC local.",
+                                   "Discord does not respond over local RPC.")
                     _FRIENDS_NEXT_POLL = time.time() + max(8.0, RPC_RECONNECT_SECS)
         elif mode == "oauth":
             token = _refresh_oauth_token_if_needed()
@@ -1760,10 +1814,15 @@ def _build_activity(room_id, name, public, players, max_players, invite_code):
     except (TypeError, ValueError):
         pl = 1
     pl = max(1, min(maxp, pl))
+    if public:
+        es_state = f"Sala p\u00fablica \u00b7 {pl}/{maxp} jugadores"
+        en_state = f"Public room \u00b7 {pl}/{maxp} player{'s' if maxp != 1 else ''}"
+    else:
+        es_state = f"Sala privada \u00b7 {pl}/{maxp} jugadores"
+        en_state = f"Private room \u00b7 {pl}/{maxp} player{'s' if maxp != 1 else ''}"
     act = {
         "details": _truncate_utf8("En partida \u2014 " + str(name or "Online"), 128),
-        "state": _truncate_utf8(
-            ("Sala p\u00fablica" if public else "Sala privada") + f" \u00b7 {pl}/{maxp} jugadores", 128),
+        "state": _truncate_utf8(_t(es_state, en_state), 128),
         "assets": {"large_image": "bease", "large_text": "Bease"},
         "party": {"id": str(room_id or "bease"), "size": [pl, maxp]},
         "instance": True,
@@ -1937,8 +1996,8 @@ def _friend_display_name():
     with _LOCK:
         user = dict(_SESSION.get("user") or {}) if isinstance(_SESSION.get("user"), dict) else {}
     raw = str(user.get("display_name") or user.get("username") or "").strip()
-    nm = _sanitize_display_name(raw or "Jugador")
-    return _truncate_utf8(nm, 32) or "Jugador"
+    nm = _sanitize_display_name(raw or _t("Jugador", "Player"))
+    return _truncate_utf8(nm, 32) or _t("Jugador", "Player")
 
 
 def _friend_card(ident, name):
@@ -1980,9 +2039,9 @@ def _parse_friend_card(text):
         return None
     nm_raw = obj.get("n")
     if nm_raw is None:
-        name = "Jugador"
+        name = _t("Jugador", "Player")
     elif isinstance(nm_raw, str):
-        name = _truncate_utf8(_sanitize_display_name(nm_raw), 32) or "Jugador"
+        name = _truncate_utf8(_sanitize_display_name(nm_raw), 32) or _t("Jugador", "Player")
     else:
         return None
     return {"pub": pub, "secret": sec, "name": name}
@@ -2012,8 +2071,8 @@ def _friends_load():
             continue
         if _friend_pub(sec) != pub or pub in seen:
             continue
-        name = it.get("name") if isinstance(it.get("name"), str) else "Jugador"
-        name = _truncate_utf8(_sanitize_display_name(name), 32) or "Jugador"
+        name = it.get("name") if isinstance(it.get("name"), str) else _t("Jugador", "Player")
+        name = _truncate_utf8(_sanitize_display_name(name), 32) or _t("Jugador", "Player")
         alias = _friend_sanitize_alias(it.get("alias"))
         try:
             added = int(it.get("added_at") or 0)
@@ -2080,7 +2139,7 @@ def _friend_room_view(entry, bp):
     raw_code = _normalize_room_code(entry.get("room_code") or "")
     code_fmt = _format_room_code(raw_code) if raw_code else (entry.get("room_code") or "")
     return {
-        "name": entry.get("name") or "Sala",
+        "name": entry.get("name") or _t("Sala", "Room"),
         "players": players,
         "max_players": maxp,
         "public": bool(entry.get("is_public")),
@@ -2092,9 +2151,9 @@ def _friend_room_view(entry, bp):
 
 
 def _friend_view_item(it, servers):
-    name = it.get("alias") or it.get("name") or "Amigo"
+    name = it.get("alias") or it.get("name") or _t("Amigo", "Friend")
     out = {"pub": it["pub"], "name": name, "alias": it.get("alias") or "",
-           "card_name": it.get("name") or "Amigo", "playing": False, "room": None, "can_join": False}
+           "card_name": it.get("name") or _t("Amigo", "Friend"), "playing": False, "room": None, "can_join": False}
     entry, bp = _find_friend_server(it["pub"], servers)
     if entry is not None:
         room = _friend_room_view(entry, bp)
@@ -2120,12 +2179,13 @@ def _friend_add(data):
     parsed = _parse_friend_card(card) if isinstance(card, str) else None
     if parsed is None:
         return 400, {"ok": False, "error": "invalid_friend_card",
-                     "message": "Tarjeta de amigo no valida."}
+                     "message": _t("Tarjeta de amigo no valida.", "Invalid friend card.")}
     with _FRIENDS_LOCK:
         ident = _friend_identity_load()
         if parsed["pub"] == ident["pub"]:
             return 400, {"ok": False, "error": "friend_is_self",
-                         "message": "Esa tarjeta de amigo es la tuya."}
+                         "message": _t("Esa tarjeta de amigo es la tuya.",
+                                       "That friend card is yours.")}
         items = _friends_load()
         alias_in = data.get("alias")
         has_alias = isinstance(alias_in, str)
@@ -2139,7 +2199,8 @@ def _friend_add(data):
         else:
             if len(items) >= FRIENDS_MAX:
                 return 400, {"ok": False, "error": "too_many_friends",
-                             "message": f"Has alcanzado el limite de {FRIENDS_MAX} amigos."}
+                             "message": _t(f"Has alcanzado el limite de {FRIENDS_MAX} amigos.",
+                                           f"You have reached the limit of {FRIENDS_MAX} friends.")}
             items.append({"pub": parsed["pub"], "secret": parsed["secret"], "name": parsed["name"],
                           "alias": alias_val if has_alias else "", "added_at": int(time.time())})
         _friends_save(items)
@@ -2151,7 +2212,8 @@ def _friend_add(data):
 def _friend_remove(data):
     pub = data.get("pub")
     if not isinstance(pub, str) or not _FRIEND_PUB_RE.fullmatch(pub):
-        return 400, {"ok": False, "error": "invalid_friend_id", "message": "ID de amigo no v\u00e1lido."}
+        return 400, {"ok": False, "error": "invalid_friend_id",
+                     "message": _t("ID de amigo no v\u00e1lido.", "Invalid friend ID.")}
     with _FRIENDS_LOCK:
         items = _friends_load()
         kept = [i for i in items if i["pub"] != pub]
@@ -2164,13 +2226,16 @@ def _friend_remove(data):
 def _friend_rename(data):
     pub = data.get("pub")
     if not isinstance(pub, str) or not _FRIEND_PUB_RE.fullmatch(pub):
-        return 400, {"ok": False, "error": "invalid_friend_id", "message": "ID de amigo no v\u00e1lido."}
+        return 400, {"ok": False, "error": "invalid_friend_id",
+                     "message": _t("ID de amigo no v\u00e1lido.", "Invalid friend ID.")}
     alias = _friend_sanitize_alias(data.get("alias") if isinstance(data.get("alias"), str) else "")
     with _FRIENDS_LOCK:
         items = _friends_load()
         item = next((i for i in items if i["pub"] == pub), None)
         if item is None:
-            return 404, {"ok": False, "error": "friend_not_found", "message": "Ese amigo no est\u00e1 en tu lista."}
+            return 404, {"ok": False, "error": "friend_not_found",
+                         "message": _t("Ese amigo no est\u00e1 en tu lista.",
+                                       "That friend is not in your list.")}
         item["alias"] = alias
         _friends_save(items)
         view = _friends_view()
@@ -2194,12 +2259,15 @@ def _friends_join(data):
         return gate
     pub = data.get("pub")
     if not isinstance(pub, str) or not _FRIEND_PUB_RE.fullmatch(pub):
-        return 400, {"ok": False, "error": "invalid_friend_id", "message": "ID de amigo no v\u00e1lido."}
+        return 400, {"ok": False, "error": "invalid_friend_id",
+                     "message": _t("ID de amigo no v\u00e1lido.", "Invalid friend ID.")}
     with _FRIENDS_LOCK:
         friend = next((dict(i) for i in _friends_load() if i["pub"] == pub), None)
     if friend is None:
-        return 404, {"ok": False, "error": "friend_not_found", "message": "Ese amigo no est\u00e1 en tu lista."}
-    visible = friend.get("alias") or friend.get("name") or "Amigo"
+        return 404, {"ok": False, "error": "friend_not_found",
+                     "message": _t("Ese amigo no est\u00e1 en tu lista.",
+                                   "That friend is not in your list.")}
+    visible = friend.get("alias") or friend.get("name") or _t("Amigo", "Friend")
     with _SERVERS_LOCK:
         servers = [dict(s) for s in _SERVERS]
         refreshing = _SERVERS_REFRESHING
@@ -2213,16 +2281,18 @@ def _friends_join(data):
         entry, bp = _find_friend_server(pub, servers)
     if entry is None:
         return 404, {"ok": False, "error": "friend_not_playing",
-                     "message": f"{visible} no est\u00e1 jugando en una sala de Bease ahora mismo."}
+                     "message": _t(f"{visible} no est\u00e1 jugando en una sala de Bease ahora mismo.",
+                                   f"{visible} is not playing in a Bease room right now.")}
     room = _friend_room_view(entry, bp)
     if room["full"]:
         return 409, {"ok": False, "error": "friend_room_full",
-                     "message": f"La sala de {visible} est\u00e1 llena."}
+                     "message": _t(f"La sala de {visible} est\u00e1 llena.",
+                                   f"{visible}'s room is full.")}
     raw = _normalize_room_code(entry.get("room_code") or "")
     addr = _valid_hostport(entry.get("address") or "") if entry.get("is_dedicated") else None
     if entry.get("is_dedicated") and addr:
         target = {"mode": "dedicated", "address": addr, "room_code": raw or "",
-                  "relay_addr": "", "server_name": entry.get("name") or "Servidor",
+                  "relay_addr": "", "server_name": entry.get("name") or _t("Servidor", "Server"),
                   "password": "", "public": bool(entry.get("is_public")),
                   "players": int(entry.get("players") or 1),
                   "max_players": int(entry.get("max_players") or 8),
@@ -2230,9 +2300,10 @@ def _friends_join(data):
     else:
         if not raw:
             return 502, {"ok": False, "error": "bad_server_entry",
-                         "message": "La sala de ese amigo no tiene codigo de sala utilizable."}
+                         "message": _t("La sala de ese amigo no tiene codigo de sala utilizable.",
+                                       "That friend's room has no usable room code.")}
         target = {"mode": "room_code", "address": "", "room_code": raw,
-                  "relay_addr": entry.get("relay_addr") or "", "server_name": entry.get("name") or "Servidor",
+                  "relay_addr": entry.get("relay_addr") or "", "server_name": entry.get("name") or _t("Servidor", "Server"),
                   "password": "", "public": bool(entry.get("is_public")),
                   "players": int(entry.get("players") or 1),
                   "max_players": int(entry.get("max_players") or 8),
@@ -2240,7 +2311,8 @@ def _friends_join(data):
     if room["password_mode"] == "derived":
         if not raw:
             return 502, {"ok": False, "error": "friend_no_join_code",
-                         "message": "La sala de ese amigo no tiene codigo para derivar la contrasena."}
+                         "message": _t("La sala de ese amigo no tiene codigo para derivar la contrasena.",
+                                       "That friend's room has no code to derive the password.")}
         target["password"] = _friend_derive_password(friend["secret"], raw)
     elif room["password_mode"] == "open":
         target["password"] = ""
@@ -2250,7 +2322,8 @@ def _friends_join(data):
         pw = _truncate_utf8(given, 24)
         if not pw:
             return 409, {"ok": False, "error": "friend_room_password_required",
-                         "message": f"{visible} protegi\u00f3 su sala con contrase\u00f1a. Escribe la contrase\u00f1a para unirte."}
+                         "message": _t(f"{visible} protegi\u00f3 su sala con contrase\u00f1a. Escribe la contrase\u00f1a para unirte.",
+                                       f"{visible} protected their room with a password. Enter the password to join.")}
         target["password"] = pw
     return _do_target_join(target)
 
@@ -2261,7 +2334,8 @@ def _require_discord():
         logged = isinstance(_SESSION.get("user"), dict)
     if not logged:
         return {"ok": False, "error": "discord_required",
-                "message": "Conecta tu cuenta de Discord para jugar online."}
+                "message": _t("Conecta tu cuenta de Discord para jugar online.",
+                              "Connect your Discord account to play online.")}
     return None
 
 
@@ -2326,7 +2400,7 @@ def _build_auto_join(mode, server_name, address="", room_code="", password="", r
         user = dict(_SESSION.get("user") or {}) if isinstance(_SESSION.get("user"), dict) else {}
         uid = _PLAYER_UID
         ch = _CHARACTER_HASH
-    display = _sanitize_display_name(user.get("display_name") or user.get("username") or "Jugador")
+    display = _sanitize_display_name(user.get("display_name") or user.get("username") or _t("Jugador", "Player"))
     return {
         "schema": 1,
         "mode": str(mode),
@@ -2351,11 +2425,14 @@ def _validate_game():
     try:
         game = srv.game_dir()
     except Exception as exc:  # noqa: BLE001
-        return None, f"No se pudo resolver la carpeta del juego: {exc}"
+        return None, _t(f"No se pudo resolver la carpeta del juego: {exc}",
+                        f"Could not resolve the game folder: {exc}")
     if not os.path.isdir(game):
-        return None, f"La carpeta del juego no existe: {game}"
+        return None, _t(f"La carpeta del juego no existe: {game}",
+                        f"The game folder does not exist: {game}")
     if not os.path.isfile(os.path.join(game, srv.GAME_EXE)):
-        return None, f"No se encontro {srv.GAME_EXE} en {game}."
+        return None, _t(f"No se encontro {srv.GAME_EXE} en {game}.",
+                        f"Could not find {srv.GAME_EXE} in {game}.")
     return game, None
 
 
@@ -2375,7 +2452,8 @@ def _start_autojoin(payload, public_target, meta):
     try:
         _write_auto_join(payload)
     except OSError as exc:
-        msg = f"No se pudo escribir auto_join.json: {exc}"
+        msg = _t(f"No se pudo escribir auto_join.json: {exc}",
+                 f"Could not write auto_join.json: {exc}")
         with _LOCK:
             _LAST_ERROR = msg
         return 500, {"ok": False, "error": "auto_join_write_failed", "message": msg}
@@ -2420,8 +2498,10 @@ def _start_autojoin(payload, public_target, meta):
         _LAST_ERROR = None
     _PRESENCE_DIRTY.set()
     name = pending["server_name"]
-    message = (f"El juego ya estaba abierto; uniendo a {name}..." if already
-               else f"Abriendo el juego y uniendo a {name}...")
+    message = (_t(f"El juego ya estaba abierto; uniendo a {name}...",
+                  f"The game was already open; joining {name}...") if already
+               else _t(f"Abriendo el juego y uniendo a {name}...",
+                       f"Opening the game and joining {name}..."))
     return 200, {"ok": True, "target": dict(public_target), "auto_join": _public_auto_join(payload),
                  "launching": launching, "already_running": already, "message": message}
 
@@ -2439,7 +2519,7 @@ def _resolve_code(code_s, password):
     if inv is not None:
         pwd = password if isinstance(password, str) and password else inv.get("password", "")
         t = {"mode": inv["mode"], "address": inv["address"], "room_code": inv.get("room_code") or "",
-             "relay_addr": "", "server_name": inv.get("server_name") or "Sala Bease",
+             "relay_addr": "", "server_name": inv.get("server_name") or _t("Sala Bease", "Bease room"),
              "password": (pwd or "")[:64], "public": bool(inv.get("public")),
              "players": 1, "max_players": int(inv.get("max_players") or 8),
              "invite_code": code_s, "target_kind": "invite", "id": inv.get("id") or "invite"}
@@ -2447,7 +2527,7 @@ def _resolve_code(code_s, password):
     raw = _normalize_room_code(code_s)
     if raw:
         t = {"mode": "room_code", "address": "", "room_code": raw, "relay_addr": "",
-             "server_name": "Sala " + _format_room_code(raw),
+             "server_name": _t("Sala " + _format_room_code(raw), "Room " + _format_room_code(raw)),
              "password": (password if isinstance(password, str) else "")[:64],
              "public": False, "players": 1, "max_players": 8, "invite_code": "",
              "target_kind": "code", "id": raw}
@@ -2460,7 +2540,8 @@ def _resolve_code(code_s, password):
              "target_kind": "code", "id": hp}
         return t, None
     return None, {"ok": False, "error": "invalid_code",
-                  "message": "Codigo no valido: usa invitacion, codigo de sala de 6 caracteres o ip:puerto."}
+                  "message": _t("Codigo no valido: usa invitacion, codigo de sala de 6 caracteres o ip:puerto.",
+                                "Invalid code: use an invite, a 6-character room code, or ip:port.")}
 
 
 def _try_decode_invite(text):
@@ -2480,8 +2561,8 @@ def _try_decode_invite(text):
         return None
     addr_raw = obj.get("a")
     pw_raw = obj.get("p") if isinstance(obj.get("p"), str) else ""
-    name_raw = obj.get("n") if isinstance(obj.get("n"), str) else "Sala Bease"
-    name_raw = "".join(ch for ch in name_raw if ch.isprintable()).strip() or "Sala Bease"
+    name_raw = obj.get("n") if isinstance(obj.get("n"), str) else _t("Sala Bease", "Bease room")
+    name_raw = "".join(ch for ch in name_raw if ch.isprintable()).strip() or _t("Sala Bease", "Bease room")
     if addr_raw is not None:
         addr = _valid_hostport(addr_raw if isinstance(addr_raw, str) else "")
         if not addr:
@@ -2526,7 +2607,8 @@ def _join_request(data):
     if kind == "server":
         sid = str(data.get("id") if data.get("id") is not None else "").strip()
         if not re.fullmatch(r"[0-9]{1,20}", sid):
-            return 400, {"ok": False, "error": "invalid_server_id", "message": "ID de servidor no valido."}
+            return 400, {"ok": False, "error": "invalid_server_id",
+                         "message": _t("ID de servidor no valido.", "Invalid server ID.")}
         with _SERVERS_LOCK:
             entry = next((s for s in _SERVERS if str(s.get("id")) == sid), None)
             refreshing = _SERVERS_REFRESHING
@@ -2544,15 +2626,17 @@ def _join_request(data):
                         _LAST_ERROR = serr
                     return 502, {"ok": False, "error": "relays_unreachable", "message": serr}
                 return 404, {"ok": False, "error": "server_not_found",
-                             "message": "Ese servidor ya no esta en la lista; pulsa refrescar."}
+                             "message": _t("Ese servidor ya no esta en la lista; pulsa refrescar.",
+                                           "That server is no longer in the list; press refresh.")}
         password = data.get("password") if isinstance(data.get("password"), str) else ""
         if entry.get("is_dedicated"):
             addr = _valid_hostport(entry.get("address") or "")
             if not addr:
                 return 502, {"ok": False, "error": "bad_server_address",
-                             "message": "El servidor dedicado no tiene una direccion valida."}
+                             "message": _t("El servidor dedicado no tiene una direccion valida.",
+                                           "The dedicated server does not have a valid address.")}
             target = {"mode": "dedicated", "address": addr, "room_code": entry.get("room_code") or "",
-                      "relay_addr": "", "server_name": entry.get("name") or "Servidor",
+                      "relay_addr": "", "server_name": entry.get("name") or _t("Servidor", "Server"),
                       "password": password[:64], "public": bool(entry.get("is_public")),
                       "players": int(entry.get("players") or 1),
                       "max_players": int(entry.get("max_players") or 8),
@@ -2562,9 +2646,10 @@ def _join_request(data):
             raw = _normalize_room_code(entry.get("room_code") or "")
             if not raw:
                 return 502, {"ok": False, "error": "bad_server_entry",
-                             "message": "El servidor no tiene codigo de sala utilizable."}
+                             "message": _t("El servidor no tiene codigo de sala utilizable.",
+                                           "The server has no usable room code.")}
             target = {"mode": "room_code", "address": "", "room_code": raw,
-                      "relay_addr": entry.get("relay_addr") or "", "server_name": entry.get("name") or "Servidor",
+                      "relay_addr": entry.get("relay_addr") or "", "server_name": entry.get("name") or _t("Servidor", "Server"),
                       "password": password[:64], "public": bool(entry.get("is_public")),
                       "players": int(entry.get("players") or 1),
                       "max_players": int(entry.get("max_players") or 8),
@@ -2574,10 +2659,12 @@ def _join_request(data):
     if kind == "code":
         code_s = data.get("code")
         if not isinstance(code_s, str):
-            return 400, {"ok": False, "error": "invalid_code", "message": "Falta el codigo."}
+            return 400, {"ok": False, "error": "invalid_code",
+                         "message": _t("Falta el codigo.", "The code is missing.")}
         code_s = code_s.strip()
         if not code_s or len(code_s) > 512 or any(ord(c) < 32 for c in code_s):
-            return 400, {"ok": False, "error": "invalid_code", "message": "Codigo no valido."}
+            return 400, {"ok": False, "error": "invalid_code",
+                         "message": _t("Codigo no valido.", "Invalid code.")}
         password = data.get("password") if isinstance(data.get("password"), str) else ""
         target, terr = _resolve_code(code_s, password)
         if terr:
@@ -2586,7 +2673,8 @@ def _join_request(data):
     if kind == "friend":
         uid = str(data.get("user_id") if data.get("user_id") is not None else "").strip()
         if not re.fullmatch(r"[0-9]{5,25}", uid):
-            return 400, {"ok": False, "error": "invalid_user_id", "message": "ID de amigo no v\u00e1lido."}
+            return 400, {"ok": False, "error": "invalid_user_id",
+                         "message": _t("ID de amigo no v\u00e1lido.", "Invalid friend ID.")}
         friend = None
         with _LOCK:
             friend = next((dict(f) for f in (_SESSION.get("friends") or []) if str(f.get("id")) == uid), None)
@@ -2600,10 +2688,13 @@ def _join_request(data):
                 if friend is not None:
                     break
         if friend is None:
-            return 404, {"ok": False, "error": "friend_not_found", "message": "Ese amigo no esta en tu lista de Discord."}
+            return 404, {"ok": False, "error": "friend_not_found",
+                         "message": _t("Ese amigo no esta en tu lista de Discord.",
+                                       "That friend is not in your Discord list.")}
         if not friend.get("playing"):
             return 409, {"ok": False, "error": "friend_not_playing",
-                         "message": "Ese amigo no esta jugando a Bease ahora mismo."}
+                         "message": _t("Ese amigo no esta jugando a Bease ahora mismo.",
+                                       "That friend is not playing Bease right now.")}
         candidates = [str(friend.get("join_code") or "").strip(), str(friend.get("room_code") or "").strip()]
         target = None
         terr = None
@@ -2617,11 +2708,13 @@ def _join_request(data):
                 break
         if target is None:
             return 404, {"ok": False, "error": "friend_no_join_code",
-                         "message": "Ese amigo no comparte un codigo de sala valido."}
+                         "message": _t("Ese amigo no comparte un codigo de sala valido.",
+                                       "That friend is not sharing a valid room code.")}
         target["target_kind"] = "friend"
         target["id"] = uid
         return _do_target_join(target)
-    return 400, {"ok": False, "error": "invalid_kind", "message": "Tipo de union no valido."}
+    return 400, {"ok": False, "error": "invalid_kind",
+                 "message": _t("Tipo de union no valido.", "Invalid join type.")}
 
 
 # --------------------------------------------------------------------------- rooms
@@ -2682,7 +2775,7 @@ def _dedicated_fail(msg, log_tail=""):
     with _LOCK:
         _LAST_ERROR = msg
     out = {"ok": False, "error": "dedicated_start_failed", "message": msg, "room": None,
-           "host_instructions": HOST_INSTRUCTIONS}
+           "host_instructions": _host_instructions()}
     if log_tail:
         out["log_tail"] = log_tail[-600:]
     return 503, out
@@ -2700,7 +2793,7 @@ def _room_create(data):
     with _LOCK:
         user = dict(_SESSION.get("user") or {})
         uid = _PLAYER_UID
-    display = str(user.get("display_name") or user.get("username") or "Jugador")
+    display = str(user.get("display_name") or user.get("username") or _t("Jugador", "Player"))
     nm = data.get("name")
     if not isinstance(nm, str):
         nm = ""
@@ -2712,7 +2805,8 @@ def _room_create(data):
     try:
         max_players = int(data.get("max_players", 8))
     except (TypeError, ValueError):
-        return 400, {"ok": False, "error": "invalid_max_players", "message": "max_players debe ser un numero."}
+        return 400, {"ok": False, "error": "invalid_max_players",
+                     "message": _t("max_players debe ser un numero.", "max_players must be a number.")}
     max_players = max(2, min(16, max_players))
     public = bool(data.get("public", False))
     pw_raw = data.get("password")
@@ -2740,14 +2834,15 @@ def _room_create(data):
     exe = os.path.join(srv.APP_DIR, "online", "menyoo-server.exe")
     res_src = os.path.join(srv.APP_DIR, "online", "resources")
     if not os.path.isfile(exe):
-        return _dedicated_fail(f"No se encontro {exe}.")
+        return _dedicated_fail(_t(f"No se encontro {exe}.", f"Could not find {exe}."))
     if not os.path.isdir(res_src):
-        return _dedicated_fail(f"No se encontro {res_src}.")
+        return _dedicated_fail(_t(f"No se encontro {res_src}.", f"Could not find {res_src}."))
 
     _stop_room_server()
     port = _find_free_udp_port(host, start_port)
     if port is None:
-        return _dedicated_fail(f"No hay ningun puerto UDP libre desde {start_port}.")
+        return _dedicated_fail(_t(f"No hay ningun puerto UDP libre desde {start_port}.",
+                                  f"No free UDP port starting at {start_port}."))
     runtime = os.path.join(srv.DATA_DIR, "online_room")
     data_dir = os.path.join(runtime, "data")
     try:
@@ -2756,13 +2851,16 @@ def _room_create(data):
         os.makedirs(data_dir, exist_ok=True)
         shutil.copytree(res_src, os.path.join(runtime, "resources"))
     except OSError as exc:
-        return _dedicated_fail(f"No se pudo preparar la carpeta runtime de la sala: {exc}")
+        return _dedicated_fail(_t(f"No se pudo preparar la carpeta runtime de la sala: {exc}",
+                                  f"Could not prepare the room runtime folder: {exc}"))
     if "BEASE_MASTER_RELAYS" in os.environ:
         master_relays = [x.strip() for x in os.environ.get("BEASE_MASTER_RELAYS", "").split(",") if x.strip()]
     else:
         master_relays = list(OFFICIAL_MASTER_RELAYS)
+    room_desc = _t(f"Sala {'publica' if public else 'privada'} de Bease",
+                   f"{'Public' if public else 'Private'} Bease room")
     description = _truncate_utf8(
-        f"bease-code:{code} bc:{friend_pub} bp:{bp} \u00b7 Sala {'publica' if public else 'privada'} de Bease", 96)
+        f"bease-code:{code} bc:{friend_pub} bp:{bp} \u00b7 " + room_desc, 96)
     tags = "bease,publica" if public else "bease,privada"
     toml_lines = [
         f"name = {_toml_str(room_name)}",
@@ -2792,7 +2890,8 @@ def _room_create(data):
             fh.write("\n".join(toml_lines))
         fh_log = open(log_path, "wb")
     except OSError as exc:
-        return _dedicated_fail(f"No se pudo escribir la config de la sala: {exc}")
+        return _dedicated_fail(_t(f"No se pudo escribir la config de la sala: {exc}",
+                                  f"Could not write the room config: {exc}"))
     log_tail = ""
     try:
         proc = subprocess.Popen([exe, "--config", toml_path], cwd=runtime,
@@ -2803,7 +2902,8 @@ def _room_create(data):
             fh_log.close()
         except OSError:
             pass
-        return _dedicated_fail(f"No se pudo lanzar menyoo-server.exe: {exc}")
+        return _dedicated_fail(_t(f"No se pudo lanzar menyoo-server.exe: {exc}",
+                                  f"Could not launch menyoo-server.exe: {exc}"))
     started = False
     deadline = time.monotonic() + 4.5
     while time.monotonic() < deadline:
@@ -2838,7 +2938,8 @@ def _room_create(data):
         except OSError:
             pass
         tail = log_tail.strip().splitlines()[-4:] if log_tail.strip() else []
-        return _dedicated_fail(f"menyoo-server.exe no arranco en el puerto {port}.", "\n".join(tail))
+        return _dedicated_fail(_t(f"menyoo-server.exe no arranco en el puerto {port}.",
+                                  f"menyoo-server.exe did not start on port {port}."), "\n".join(tail))
 
     stun_addr = _stun_public_addr()
     pub_ip = _wire_ip(stun_addr) or _local_outbound_ip()
@@ -2888,7 +2989,8 @@ def _room_register(data):
     code = _normalize_room_code(data.get("code") if isinstance(data.get("code"), str) else "")
     if not code:
         return 400, {"ok": False, "error": "invalid_code",
-                     "message": "Codigo de sala no valido (6 caracteres A-Z/2-9 sin 0,1,I,O)."}
+                     "message": _t("Codigo de sala no valido (6 caracteres A-Z/2-9 sin 0,1,I,O).",
+                                   "Invalid room code (6 characters A-Z/2-9 without 0,1,I,O).")}
     pw_raw = data.get("password")
     pw = _truncate_utf8("".join(ch for ch in pw_raw if ch.isprintable()).strip(), 24) if isinstance(pw_raw, str) else ""
     public = bool(data.get("public", False))
@@ -2897,7 +2999,7 @@ def _room_register(data):
     except (TypeError, ValueError):
         max_players = 8
     max_players = max(2, min(16, max_players))
-    name = _truncate_utf8("Sala " + _format_room_code(code), 40)
+    name = _truncate_utf8(_t("Sala " + _format_room_code(code), "Room " + _format_room_code(code)), 40)
     _stop_room_server()
     now = int(time.time())
     room_id = "reg_" + code + "_" + secrets.token_hex(2)
@@ -2944,7 +3046,8 @@ def _room_leave(data):
 def _room_invite(data):
     uid = str(data.get("user_id") if data.get("user_id") is not None else "").strip()
     if not re.fullmatch(r"[0-9]{5,25}", uid):
-        return 400, {"ok": False, "error": "invalid_user_id", "message": "ID de usuario de Discord no valido."}
+        return 400, {"ok": False, "error": "invalid_user_id",
+                     "message": _t("ID de usuario de Discord no valido.", "Invalid Discord user ID.")}
     with _LOCK:
         room = _ROOM
         pend = _PENDING
@@ -2955,7 +3058,8 @@ def _room_invite(data):
         invite = str(pend.get("invite_code") or "")
     if not invite:
         return 400, {"ok": False, "error": "no_room",
-                     "message": "No hay ninguna sala activa que invitar."}
+                     "message": _t("No hay ninguna sala activa que invitar.",
+                                   "There is no active room to invite to.")}
     try:
         _sync_presence(force=True)
     except Exception:  # noqa: BLE001

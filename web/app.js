@@ -92,11 +92,27 @@
     },
   ];
 
-  const DEFAULT_PREFS = { christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light', font_pack: 'snow', sound_pack: 'snow' };
+  const DEFAULT_PREFS = {
+    christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light', font_pack: 'snow', sound_pack: 'snow', lang: 'es',
+    overlay_style: 'classic', overlay_theme: 'auto', overlay_accent: 'auto', overlay_lang: 'auto',
+    overlay_scale: 100, overlay_position: 'center', overlay_logo: true, overlay_radius: 18, overlay_shadow: true,
+  };
   const FONT_LABELS = { snow: 'Snow', modern: 'Moderna', classic: 'Clásica', mono: 'Mono' };
   const SOUND_LABELS = { snow: 'Campanillas de invierno', crystal: 'Cristal', retro: 'Retro 8-bit' };
 
   // ------------------------------------------------------------------ estado global
+  let LANG = 'es';
+  window.LANG = LANG;
+  function t(text) {
+    if (text === null || text === undefined) return '';
+    const src = String(text);
+    try {
+      if (window.BeaseI18n && typeof window.BeaseI18n.translate === 'function') {
+        return window.BeaseI18n.translate(src, LANG);
+      }
+    } catch (_) { /* noop */ }
+    return src;
+  }
   let state = null;
   let catalog = [];
   let catalogAllowed = {};
@@ -147,7 +163,7 @@
       const res = await fetch(path, opts);
       return await res.json();
     } catch (err) {
-      return { ok: false, error: 'Sin conexión con Bease: ' + err };
+      return { ok: false, error: t('Sin conexión con Bease: ') + err };
     }
   }
 
@@ -156,7 +172,7 @@
   function toast(msg, kind = '') {
     const el = $('#toast');
     if (!el) return;
-    el.textContent = msg;
+    el.textContent = t(msg);
     el.classList.remove('bad', 'good');
     if (kind === 'bad') el.classList.add('bad');
     else if (kind === 'good') el.classList.add('good');
@@ -184,7 +200,7 @@
   }
   function fmtInt(n) {
     if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
-    return Math.round(Number(n)).toLocaleString('es-ES');
+    return Math.round(Number(n)).toLocaleString(LANG === 'en' ? 'en-US' : 'es-ES');
   }
   function setVal(target, text) {
     const el = typeof target === 'string' ? $(target) : target;
@@ -604,6 +620,21 @@
     updateF10CollapseLabels();
   }
 
+  function applyCatalogTexts() {
+    if (!f10Built) return;
+    const map = new Map(catalog.map(s => [s.key, s]));
+    $$('#f10List .f10-row').forEach(row => {
+      const s = map.get(row.dataset.key);
+      if (!s) return;
+      row.dataset.search = (s.key + ' ' + s.label + ' ' + s.about + ' ' + (Array.isArray(s.choices) ? s.choices : []).map(c => choiceLabel(s.key, c)).join(' ')).toLowerCase();
+      const strong = row.querySelector('.setting-info > strong');
+      if (strong && strong.firstChild && strong.firstChild.nodeType === 3) strong.firstChild.nodeValue = s.label || '';
+      const about = row.querySelector('.setting-info > span');
+      if (about) about.textContent = s.about || '';
+    });
+    applyF10Filter();
+  }
+
   function updateF10CollapseLabels() {
     const g = $('#f10List .f10-group.untested');
     if (!g) return;
@@ -754,7 +785,28 @@
     syncWizStyle();
   }
 
+  function syncLangSelectors() {
+    const cur = prefs.lang === 'en' ? 'en' : 'es';
+    $$('#langSeg [data-lang]').forEach(b => {
+      const on = b.dataset.lang === cur;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $$('#wizLangGrid [data-wiz-lang]').forEach(b => {
+      const on = b.dataset.wizLang === cur;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
   function applyPrefs() {
+    const nextLang = prefs.lang === 'en' ? 'en' : 'es';
+    prefs.lang = nextLang;
+    LANG = nextLang;
+    window.LANG = LANG;
+    document.documentElement.lang = LANG;
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.3.7' : 'Bease · VODKA Control 0.3.7';
+    if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
     for (const t of ['dark', 'bubblegum', 'lime']) {
@@ -766,6 +818,8 @@
       window.SFX.setEnabled(!!prefs.sounds); window.SFX.setVolume(prefs.volume);
     }
     updateVolUI();
+    syncLangSelectors();
+    syncOverlayUI();
     if (window.BeaseFX) window.BeaseFX.setDust(!!prefs.christmas);
     if (prefs.christmas) buildGarland();
   }
@@ -779,8 +833,8 @@
     window.SFX.unlock();
   }
 
-  async function persistPrefs(changes) {
-    const before = { ...prefs };
+  async function persistPrefs(changes, beforeOverride) {
+    const before = beforeOverride ? { ...beforeOverride } : { ...prefs };
     Object.assign(prefs, changes);
     applyPrefs();
     const r = await api('/api/prefs', 'POST', { changes });
@@ -915,6 +969,302 @@
       if (prefs.sounds) sfx('sparkle');
       persistPrefs({ sound_pack: s });
     }));
+  }
+
+  let langBusy = false;
+  let langRefreshSeq = 0;
+  async function refreshLanguageData() {
+    const seq = ++langRefreshSeq;
+    const want = LANG;
+    const stale = () => seq !== langRefreshSeq || LANG !== want;
+    const [catR, preR, updR, detR] = await Promise.all([
+      api('/api/catalog'), api('/api/presets'), api('/api/updates'), api('/api/detect'),
+    ]);
+    if (stale()) return;
+    if (catR && catR.ok && Array.isArray(catR.settings)) {
+      catalog = catR.settings;
+      catalogAllowed = catR.allowed || catalogAllowed;
+      applyCatalogTexts();
+    }
+    if (preR && preR.ok && Array.isArray(preR.presets)) { presetsList = preR.presets; presetsLoaded = true; }
+    if (detR && detR.ok) hwReport = detR;
+    if (hwReport) { renderHardwareHome(); renderWizHardware(); }
+    renderPresetGrids();
+    if (wizard.open) { renderWizSummary(); renderWizSaves(); }
+    if (updR && updR.ok) {
+      updatesData = { ...(updatesData || {}), ...updR };
+      renderChangelog(updR.changelog || []);
+    }
+    await refreshState(false);
+    if (stale()) return;
+    loadOnline(false);
+    loadVodkaStatus();
+    mwRefreshCatalogLang();
+    refreshMigrateLang();
+  }
+
+  async function setLanguage(next) {
+    next = next === 'en' ? 'en' : 'es';
+    if (prefs.lang === next) { syncLangSelectors(); return; }
+    if (langBusy) return;
+    langBusy = true;
+    try {
+      unlockAudio();
+      sfx('select');
+      const ok = await persistPrefs({ lang: next });
+      if (ok) await refreshLanguageData();
+    } finally {
+      langBusy = false;
+      syncLangSelectors();
+    }
+  }
+
+  function initLangEvents() {
+    const bind = (selector, attr) => {
+      $$(selector).forEach(b => {
+        if (b.dataset.langBound === '1') return;
+        b.dataset.langBound = '1';
+        b.addEventListener('click', () => { setLanguage(b.dataset[attr]); });
+        b.addEventListener('keydown', (ev) => {
+          if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight' && ev.key !== 'ArrowUp' && ev.key !== 'ArrowDown') return;
+          const group = b.closest('[role="radiogroup"]');
+          if (!group) return;
+          const items = $$('[data-lang], [data-wiz-lang]', group);
+          const i = items.indexOf(b);
+          if (i < 0) return;
+          ev.preventDefault();
+          const ni = (i + ((ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') ? -1 : 1) + items.length) % items.length;
+          items[ni].focus();
+          setLanguage(items[ni].dataset.lang || items[ni].dataset.wizLang);
+        });
+      });
+    };
+    bind('#langSeg [data-lang]', 'lang');
+    bind('#wizLangGrid [data-wiz-lang]', 'wizLang');
+  }
+
+  // ------------------------------------------------------------------ overlay del juego (overlay 2)
+  const OV_THEME_KEYS = ['light', 'dark', 'bubblegum', 'lime'];
+  const OV_ACCENT_KEYS = ['auto', 'blue', 'pink', 'green'];
+  const OV_LANG_KEYS = ['auto', 'es', 'en'];
+  const OV_POS_KEYS = ['center', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
+  const OV_PALETTES = {
+    light: { bg: '#f8fbff', elevated: '#ffffff', surface: '#eaf3ff', hover: '#dbe9fc', border: '#d5e3f8', borderStrong: '#bdd3f2', fg: '#0c1f3f', muted: '#3f5273', subtle: '#7387a4', accent: '#1f66ff', ok: '#0f9d74', warn: '#8a6d00', danger: '#e0483d', stage: 'linear-gradient(160deg, #eef5ff, #f8fbff)' },
+    dark: { bg: '#141a23', elevated: '#1b212b', surface: '#232b37', hover: '#2a3341', border: '#3a4557', borderStrong: '#56667e', fg: '#ffffff', muted: '#d3deee', subtle: '#98a9c1', accent: '#4d8dff', ok: '#4ade80', warn: '#e8d44d', danger: '#ff7b70', stage: 'linear-gradient(160deg, #1c2430, #141a23)' },
+    bubblegum: { bg: '#fff2f9', elevated: '#fff7fc', surface: '#ffe6f3', hover: '#ffd8ec', border: '#f2c4dd', borderStrong: '#e7a4c9', fg: '#3b0f2e', muted: '#63224a', subtle: '#7d4162', accent: '#c81e86', ok: '#0b6b47', warn: '#7a5c00', danger: '#b3212f', stage: 'linear-gradient(160deg, #fff0f8, #ffe6f3)' },
+    lime: { bg: '#f5ffe6', elevated: '#fbfff2', surface: '#ecffd2', hover: '#ddffb4', border: '#d6f0a8', borderStrong: '#bfe284', fg: '#1e2e08', muted: '#40571a', subtle: '#55702a', accent: '#3f7300', ok: '#0b6b47', warn: '#6b6b00', danger: '#a8232f', stage: 'linear-gradient(160deg, #f4ffe2, #ecffd2)' },
+  };
+  const OV_ACCENTS_LIGHT = { blue: '#1f66ff', pink: '#c81e86', green: '#3f7300' };
+  const OV_ACCENTS_DARK = { blue: '#4d8dff', pink: '#ec4fb2', green: '#7dc41e' };
+  const OV_CLASSIC_PALETTE = { bg: '#ffffff', elevated: '#ffffff', surface: '#eef3fb', hover: '#e3edfc', border: '#cfdaec', borderStrong: '#a8c0e6', fg: '#141a23', muted: '#475569', subtle: '#64748b', accent: '#1f66ff', ok: '#0f9d74', warn: '#8a6d00', danger: '#e0483d', stage: 'linear-gradient(160deg, #eef2f8, #ffffff)' };
+
+  function overlayPrefsEffective() {
+    const style = prefs.overlay_style === 'bease' ? 'bease' : 'classic';
+    const appTheme = OV_THEME_KEYS.includes(prefs.theme) ? prefs.theme : 'light';
+    const othemePref = ['auto'].concat(OV_THEME_KEYS).includes(prefs.overlay_theme) ? prefs.overlay_theme : 'auto';
+    const theme = othemePref === 'auto' ? appTheme : othemePref;
+    const accentPref = OV_ACCENT_KEYS.includes(prefs.overlay_accent) ? prefs.overlay_accent : 'auto';
+    const accent = accentPref === 'auto' ? (theme === 'bubblegum' ? 'pink' : theme === 'lime' ? 'green' : 'blue') : accentPref;
+    const olangPref = OV_LANG_KEYS.includes(prefs.overlay_lang) ? prefs.overlay_lang : 'auto';
+    const lang = olangPref === 'auto' ? (prefs.lang === 'en' ? 'en' : 'es') : olangPref;
+    let scale = Number(prefs.overlay_scale); if (!Number.isFinite(scale)) scale = 100; scale = Math.max(75, Math.min(150, Math.round(scale)));
+    const pos = OV_POS_KEYS.includes(prefs.overlay_position) ? prefs.overlay_position : 'center';
+    const logo = prefs.overlay_logo !== false;
+    let radius = Number(prefs.overlay_radius); if (!Number.isFinite(radius)) radius = 18; radius = Math.max(0, Math.min(24, Math.round(radius)));
+    const shadow = prefs.overlay_shadow !== false;
+    return { style, appTheme, othemePref, theme, accentPref, accent, olangPref, lang, scale, pos, logo, radius, shadow };
+  }
+
+  function renderOverlayPreview(ov) {
+    const stage = $('#ovStage'), card = $('#ovPreviewCard');
+    if (!stage || !card) return;
+    const vars = (pal, radius, scale, shadow) => {
+      card.style.setProperty('--ov-bg', pal.bg);
+      card.style.setProperty('--ov-elevated', pal.elevated);
+      card.style.setProperty('--ov-surface', pal.surface);
+      card.style.setProperty('--ov-hover', pal.hover);
+      card.style.setProperty('--ov-border', pal.border);
+      card.style.setProperty('--ov-border-strong', pal.borderStrong);
+      card.style.setProperty('--ov-fg', pal.fg);
+      card.style.setProperty('--ov-muted', pal.muted);
+      card.style.setProperty('--ov-subtle', pal.subtle);
+      card.style.setProperty('--ov-accent', pal.accent);
+      card.style.setProperty('--ov-ok', pal.ok);
+      card.style.setProperty('--ov-warn', pal.warn);
+      card.style.setProperty('--ov-danger', pal.danger);
+      card.style.setProperty('--ov-radius', radius + 'px');
+      card.style.setProperty('--ov-scale', String(scale / 100));
+      card.style.setProperty('--ov-shadow', shadow ? '0 8px 20px -10px rgba(0, 0, 0, .45)' : 'none');
+      stage.style.setProperty('--ov-stage-bg', pal.stage);
+    };
+    if (ov.style === 'classic') {
+      stage.dataset.style = 'classic';
+      stage.dataset.pos = 'center';
+      stage.dataset.shadow = '1';
+      vars(OV_CLASSIC_PALETTE, 8, 100, true);
+      const es = LANG !== 'en';
+      const tabs = es ? ['Ajustes', 'Pantalla'] : ['Settings', 'Display'];
+      const rows = es
+        ? [['Calidad', 'Alta'], ['DLSS', 'Sí'], ['Límite FPS', '60']]
+        : [['Quality', 'High'], ['DLSS', 'On'], ['FPS limit', '60']];
+      card.innerHTML = '<div class="ovp">' +
+        '<div class="ovp-head"><span class="ovp-logo">VODKA</span><span class="ovp-title">' + (es ? 'Overlay 1' : 'Overlay 1') + '</span></div>' +
+        '<div class="ovp-tabs"><span class="ovp-tab active">' + tabs[0] + '</span><span class="ovp-tab">' + tabs[1] + '</span></div>' +
+        '<div class="ovp-rows">' + rows.map((r, i) => '<div class="ovp-row' + (i === 0 ? ' selected' : '') + '"><span class="ovp-label">' + r[0] + '</span><span class="ovp-val">' + r[1] + '</span></div>').join('') + '</div>' +
+        '<div class="ovp-foot"><span>' + (es ? 'Blanco · negro · azul' : 'White · black · blue') + '</span><span>F10</span></div></div>';
+      stage.setAttribute('aria-label', t('Vista previa del overlay 1'));
+      return;
+    }
+    const base = OV_PALETTES[ov.theme] || OV_PALETTES.light;
+    const accentMap = ov.theme === 'dark' ? OV_ACCENTS_DARK : OV_ACCENTS_LIGHT;
+    const pal = Object.assign({}, base, { accent: accentMap[ov.accent] || base.accent });
+    stage.dataset.style = 'bease';
+    stage.dataset.pos = ov.pos;
+    stage.dataset.shadow = ov.shadow ? '1' : '0';
+    vars(pal, ov.radius, ov.scale, ov.shadow);
+    const es = ov.lang === 'es';
+    const tabs = es ? ['Gráficos', 'Pantalla'] : ['Graphics', 'Display'];
+    const rows = es
+      ? [['Trazado de rayos', 'Sí', 'chip'], ['Escalado', 'DLSS 5', ''], ['Generación de fotogramas', '3x', '']]
+      : [['Ray tracing', 'On', 'chip'], ['Upscaling', 'DLSS 5', ''], ['Frame generation', '3x', '']];
+    const logo = ov.logo ? '<span class="ovp-logo">BEASE</span>' : '<span></span>';
+    card.innerHTML = '<div class="ovp">' +
+      '<div class="ovp-head">' + logo + '<span class="ovp-title">' + (es ? 'Ajustes de juego' : 'Game settings') + '</span></div>' +
+      '<div class="ovp-accent"></div>' +
+      '<div class="ovp-tabs"><span class="ovp-tab active">' + tabs[0] + '</span><span class="ovp-tab">' + tabs[1] + '</span></div>' +
+      '<div class="ovp-rows">' + rows.map((r, i) => '<div class="ovp-row' + (i === 0 ? ' selected' : '') + '"><span class="ovp-label">' + r[0] + '</span>' + (r[2] === 'chip' ? '<span class="ovp-chip ok">' + r[1] + '</span>' : '<span class="ovp-val">' + r[1] + '</span>') + '</div>').join('') + '</div>' +
+      '<div class="ovp-foot"><span>F10 · ' + (es ? 'cerrar' : 'close') + '</span><span>' + (es ? 'Overlay 2' : 'Overlay 2') + '</span></div></div>';
+    stage.setAttribute('aria-label', t('Vista previa del overlay 2'));
+  }
+
+  function syncOverlayUI() {
+    const ov = overlayPrefsEffective();
+    $$('#ovStyleGrid [data-overlay-style]').forEach(b => {
+      const on = b.dataset.overlayStyle === ov.style;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $$('#ovThemeSeg [data-ov-theme]').forEach(b => {
+      const on = b.dataset.ovTheme === ov.othemePref;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $$('#ovAccentSeg [data-ov-accent]').forEach(b => {
+      const on = b.dataset.ovAccent === ov.accentPref;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $$('#ovLangSeg [data-ov-lang]').forEach(b => {
+      const on = b.dataset.ovLang === ov.olangPref;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $$('#ovPosSeg [data-ov-pos]').forEach(b => {
+      const on = b.dataset.ovPos === ov.pos;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $$('#wizOverlayGrid [data-wiz-overlay]').forEach(b => {
+      const on = b.dataset.wizOverlay === ov.style;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    const controls = $('#ovControls'), note = $('#ovClassicNote');
+    if (controls) controls.hidden = ov.style !== 'bease';
+    if (note) note.hidden = ov.style === 'bease';
+    const sc = $('#ovScale');
+    if (sc) {
+      sc.value = String(ov.scale);
+      sc.style.setProperty('--fill', Math.round((ov.scale - 75) / 75 * 100) + '%');
+      sc.setAttribute('aria-valuetext', ov.scale + '%');
+    }
+    const scv = $('#ovScaleVal'); if (scv) scv.textContent = ov.scale + '%';
+    const rd = $('#ovRadius');
+    if (rd) {
+      rd.value = String(ov.radius);
+      rd.style.setProperty('--fill', Math.round(ov.radius / 24 * 100) + '%');
+      rd.setAttribute('aria-valuetext', ov.radius + ' px');
+    }
+    const rdv = $('#ovRadiusVal'); if (rdv) rdv.textContent = ov.radius + ' px';
+    const lg = $('#ovLogo'); if (lg) { lg.checked = ov.logo; lg.setAttribute('aria-checked', ov.logo ? 'true' : 'false'); }
+    const sh = $('#ovShadow'); if (sh) { sh.checked = ov.shadow; sh.setAttribute('aria-checked', ov.shadow ? 'true' : 'false'); }
+    renderOverlayPreview(ov);
+  }
+
+  function initOverlayEvents() {
+    const bindRadioGroup = (sel, attr, onPick) => {
+      const btns = $$(sel);
+      btns.forEach(b => {
+        if (b.dataset.ovBound === '1') return;
+        b.dataset.ovBound = '1';
+        b.addEventListener('click', () => onPick(b.dataset[attr]));
+        b.addEventListener('keydown', (ev) => {
+          if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].indexOf(ev.key) < 0) return;
+          ev.preventDefault();
+          const i = btns.indexOf(b);
+          let ni = i;
+          if (ev.key === 'Home') ni = 0;
+          else if (ev.key === 'End') ni = btns.length - 1;
+          else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') ni = (i - 1 + btns.length) % btns.length;
+          else ni = (i + 1) % btns.length;
+          btns[ni].focus();
+          onPick(btns[ni].dataset[attr]);
+        });
+      });
+    };
+    const setOv = (key, val) => {
+      if ((prefs[key] || '') === val) { syncOverlayUI(); return; }
+      unlockAudio();
+      sfx('select');
+      persistPrefs({ [key]: val });
+    };
+    bindRadioGroup('#ovStyleGrid [data-overlay-style]', 'overlayStyle', (v) => setOv('overlay_style', v === 'bease' ? 'bease' : 'classic'));
+    bindRadioGroup('#wizOverlayGrid [data-wiz-overlay]', 'wizOverlay', (v) => setOv('overlay_style', v === 'bease' ? 'bease' : 'classic'));
+    bindRadioGroup('#ovThemeSeg [data-ov-theme]', 'ovTheme', (v) => setOv('overlay_theme', v));
+    bindRadioGroup('#ovAccentSeg [data-ov-accent]', 'ovAccent', (v) => setOv('overlay_accent', v));
+    bindRadioGroup('#ovLangSeg [data-ov-lang]', 'ovLang', (v) => setOv('overlay_lang', v));
+    bindRadioGroup('#ovPosSeg [data-ov-pos]', 'ovPos', (v) => setOv('overlay_position', v));
+    const lg = $('#ovLogo');
+    if (lg && lg.dataset.ovBound !== '1') {
+      lg.dataset.ovBound = '1';
+      lg.addEventListener('change', () => {
+        sfx(lg.checked ? 'toggleOn' : 'toggleOff');
+        persistPrefs({ overlay_logo: !!lg.checked });
+      });
+    }
+    const sh = $('#ovShadow');
+    if (sh && sh.dataset.ovBound !== '1') {
+      sh.dataset.ovBound = '1';
+      sh.addEventListener('change', () => {
+        sfx(sh.checked ? 'toggleOn' : 'toggleOff');
+        persistPrefs({ overlay_shadow: !!sh.checked });
+      });
+    }
+    const bindRange = (sel, key, lo, hi, labelSel, fmt) => {
+      const el = $(sel);
+      if (!el || el.dataset.ovBound === '1') return;
+      el.dataset.ovBound = '1';
+      let before = null;
+      const norm = (raw) => Math.max(lo, Math.min(hi, Math.round(Number(raw))));
+      el.addEventListener('input', () => {
+        if (!before) before = { ...prefs };
+        const v = norm(el.value);
+        prefs[key] = v;
+        el.style.setProperty('--fill', Math.round((v - lo) / (hi - lo) * 100) + '%');
+        el.setAttribute('aria-valuetext', fmt(v));
+        const lab = $(labelSel); if (lab) lab.textContent = fmt(v);
+        renderOverlayPreview(overlayPrefsEffective());
+      });
+      el.addEventListener('change', () => {
+        const snap = before; before = null;
+        const v = norm(el.value);
+        sfx('tick');
+        if (snap) { prefs[key] = v; persistPrefs({ [key]: v }, snap); }
+        else persistPrefs({ [key]: v });
+      });
+    };
+    bindRange('#ovScale', 'overlay_scale', 75, 150, '#ovScaleVal', (v) => v + '%');
+    bindRange('#ovRadius', 'overlay_radius', 0, 24, '#ovRadiusVal', (v) => v + ' px');
   }
 
   // ------------------------------------------------------------------ guirnalda y bolas navideñas
@@ -1090,11 +1440,12 @@
   function openModal(opts) {
     const m = $('#modal');
     if (!m) return;
+    const t0 = (s0) => (typeof window.BeaseI18n === 'object' && window.BeaseI18n ? window.BeaseI18n.translate(String(s0), LANG) : String(s0));
     const t = $('#modalTitle'), x = $('#modalText'), ok = $('#modalConfirm'), cancel = $('#modalCancel');
-    if (t) t.textContent = opts.title || '¿Seguro?';
+    if (t) t.textContent = t0(opts.title || '¿Seguro?');
     if (x) x.textContent = opts.text || '';
-    if (ok) ok.textContent = opts.confirm || 'Confirmar';
-    if (cancel) cancel.textContent = opts.cancel || 'Cancelar';
+    if (ok) ok.textContent = t0(opts.confirm || 'Confirmar');
+    if (cancel) cancel.textContent = t0(opts.cancel || 'Cancelar');
     modalAction = typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
     m.classList.add('show');
     m.setAttribute('aria-hidden', 'false');
@@ -2049,7 +2400,7 @@
 
     html += '<section class="migrate-section"><h4>¿Está en otra carpeta?</h4>' +
       '<div class="migrate-find-row">' +
-      '<input id="configMigratePath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta de VODKA, MioLauncherVI o perfil (ej. C:\\...\\data\\7952987A)" value="' + escapeHtml(migrate.path || '') + '">' +
+      '<input id="configMigratePath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta de VODKA, MioLauncherVI o perfil (ej. C:\\...\\data\\PROFILE)" value="' + escapeHtml(migrate.path || '') + '">' +
       '<button class="btn btn-ghost btn-mini" id="btnConfigMigratePick" type="button" data-sfx="click">Buscar carpeta…</button>' +
       '<button class="btn btn-primary btn-mini" id="btnConfigMigrateScan" type="button" data-sfx="click"' + (migrate.scanning ? ' disabled' : '') + '>' + (migrate.scanning ? '<span class="spin"></span> Analizando…' : 'Analizar') + '</button>' +
       '</div>';
@@ -2110,6 +2461,39 @@
     m.setAttribute('aria-hidden', 'true');
     migrate = migrateBlank();
     if (!silent) sfx('close');
+  }
+
+  async function refreshMigrateLang() {
+    if (!migrate.open || migrate.loading || migrate.applying || migrate.loadingPreview) return;
+    const pathInp = $('#configMigratePath');
+    if (pathInp && pathInp.value !== migrate.path) migrate.path = pathInp.value;
+    const want = LANG;
+    const selKey = migrate.selected ? migrateKey(migrate.selected) : '';
+    const scanProfs = migrate.profiles.filter(p => p && p.source === 'scan');
+    const r = await api('/api/config/migrate/sources');
+    if (LANG !== want || !migrate.open || migrate.loading || migrate.applying) return;
+    if (r && r.ok) {
+      migrate.sources = Array.isArray(r.sources) ? r.sources : [];
+      const list = [];
+      migrate.sources.forEach(src => {
+        if (!src) return;
+        (Array.isArray(src.profiles) ? src.profiles : []).forEach(p => {
+          if (p && typeof p === 'object') list.push(Object.assign({ source: src.id }, p));
+        });
+      });
+      migrate.profiles = list.concat(scanProfs);
+      migrate.error = '';
+    }
+    const sel = selKey ? migrate.profiles.find(p => migrateKey(p) === selKey) : null;
+    if (sel) {
+      migrate.selected = sel;
+      const payload = sel.source && sel.source !== 'scan' && sel.profile != null ? { source: sel.source, profile: sel.profile } : { path: sel.path };
+      const pr = await api('/api/config/migrate', 'POST', payload);
+      if (LANG !== want || !migrate.open || migrate.selected !== sel) return;
+      if (pr && pr.ok) { migrate.preview = pr; migrate.previewError = ''; }
+      else { migrate.preview = null; migrate.previewError = (pr && (pr.message || pr.error)) || migrate.previewError; }
+    }
+    if (migrate.open) renderMigrate();
   }
 
   async function scanMigrateFolder() {
@@ -3220,6 +3604,74 @@
     mwUpdateMore(); mwUpdateRetry(); mwUpdateSourceButtons();
   }
 
+  async function mwRefreshCatalogLang() {
+    if (!mwState.loaded) return;
+    const want = LANG;
+    const pages = Math.max(1, Math.min(10, Number(mwState.page) || 1));
+    const seq = ++mwState.catalogSeq;
+    mwState.loading = true;
+    mwUpdateMore(); mwUpdateRetry(); mwUpdateSourceButtons();
+    let merged = [];
+    let last = null;
+    for (let p = 1; p <= pages; p++) {
+      const params = new URLSearchParams();
+      params.set('source', mwState.source);
+      params.set('q', mwState.q || '');
+      params.set('cat', mwState.cat || '');
+      params.set('sort', mwState.sort || 'relevance');
+      params.set('page', String(p));
+      const r = await api('/api/modwebs/catalog?' + params.toString());
+      if (seq !== mwState.catalogSeq || LANG !== want) return;
+      last = r;
+      if (!r || !r.ok) { merged = []; break; }
+      merged = merged.concat(Array.isArray(r.items) ? r.items : []);
+      if (!r.has_more) break;
+    }
+    mwState.loading = false;
+    if (last && last.ok) {
+      mwState.items = merged;
+      mwState.hasMore = !!last.has_more;
+      mwState.total = (typeof last.total === 'number' && !Number.isNaN(last.total)) ? last.total : null;
+      mwState.stale = !!last.stale;
+      mwState.offline = !!last.offline;
+      mwState.error = '';
+      mwState.retryAppend = false;
+      mwApplyCatalogOptions(last);
+      if (mwState.stale || mwState.offline) {
+        mwSetCatalogStatus('Sin conexion: mostrando catalogo guardado.' + (mwState.items.length ? '' : ' · 0 resultados'), 'warn');
+      } else if (!mwState.items.length) {
+        mwSetCatalogStatus('0 resultados', '');
+      } else {
+        const n = mwState.total !== null ? mwState.total : mwState.items.length;
+        mwSetCatalogStatus(String(n) + (n === 1 ? ' resultado' : ' resultados'), '');
+      }
+    } else {
+      mwState.error = (last && (last.message || last.error)) || 'No se pudo cargar el catalogo.';
+      mwSetCatalogStatus(mwState.error, 'bad');
+    }
+    mwRenderCards();
+    mwUpdateMore(); mwUpdateRetry(); mwUpdateSourceButtons();
+    if (mwState.modalOpen && mwState.detailItem && mwState.detail && !mwState.preview) await mwRefreshDetailLang();
+  }
+
+  async function mwRefreshDetailLang() {
+    const item = mwState.detailItem;
+    if (!item) return;
+    const want = LANG;
+    const keepFile = mwState.selectedFileId;
+    const params = new URLSearchParams();
+    params.set('source', String(item.source || mwState.source));
+    params.set('id', String(item.id || ''));
+    const r = await api('/api/modwebs/detail?' + params.toString());
+    if (LANG !== want || !mwState.modalOpen || mwState.detailItem !== item) return;
+    if (!r || !r.ok) return;
+    mwState.detail = r;
+    const files = (Array.isArray(r.files) ? r.files : []).filter(f => f && f.auto_install === true);
+    if (keepFile && files.some(f => String(f.file_id || '') === keepFile)) mwState.selectedFileId = keepFile;
+    else mwState.selectedFileId = files.length ? String(files[0].file_id || '') : '';
+    if (!mwState.preview) mwRenderModal();
+  }
+
   function mwEnsureFocusInside() {
     const modal = $('#modwebsModal');
     if (!modal || !mwState.modalOpen) return;
@@ -3926,6 +4378,8 @@
     if (sub) sub.textContent = first ? 'Primera apertura · todo se puede cambiar después' : 'Asistente de configuración · todo se puede cambiar después';
     const sk = $('#wizSkip'); if (sk) sk.textContent = first ? 'Saltar por ahora' : 'Cerrar';
     w.classList.add('show'); w.setAttribute('aria-hidden', 'false');
+    syncLangSelectors();
+    syncOverlayUI();
     fillWizardFromCfg();
     syncWizStyle();
     wizGoto(0);
@@ -4712,7 +5166,7 @@
     const err = st.servers_error;
     if (meta) {
       const upd = numOrNull(st.servers_updated);
-      const when = upd ? new Date(upd * 1000).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '—';
+      const when = upd ? new Date(upd * 1000).toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'es-ES', { hour: '2-digit', minute: '2-digit' }) : '—';
       meta.textContent = st.servers_refreshing ? 'Actualizando lista de servidores…' : (servers.length + (servers.length === 1 ? ' servidor disponible' : ' servidores disponibles') + ' · actualizado ' + when);
     }
     if (errEl) {
@@ -5847,8 +6301,9 @@
     const el = $('#clock');
     if (!el) return;
     const d = new Date();
-    const date = d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
-    const time = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    const loc = LANG === 'en' ? 'en-GB' : 'es-ES';
+    const date = d.toLocaleDateString(loc, { day: '2-digit', month: '2-digit' });
+    const time = d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
     el.textContent = date + ' · ' + time;
   }
 
@@ -5940,6 +6395,8 @@
     initF10Events();
     initRawEvents();
     initAmbienceEvents();
+    initLangEvents();
+    initOverlayEvents();
     initUpdatesEvents();
     initConfigEvents();
     initFeedbackEvents();

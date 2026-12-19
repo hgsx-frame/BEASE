@@ -86,6 +86,48 @@ SORT_OPTIONS = [
     {"id": "likes", "label": "Mas gustados"},
 ]
 _SORT_IDS = {s["id"] for s in SORT_OPTIONS}
+
+_SORT_LABELS_EN = {
+    "relevance": "Relevance", "popular": "Popular", "newest": "Newest",
+    "updated": "Updated", "downloads": "Most downloaded", "likes": "Most liked",
+}
+
+_SOURCES_EN = {
+    "vicemods": {
+        "note": "HTML mod catalog for the game.",
+        "categories": {
+            "vehicles": "Vehicles", "scripts": "Scripts", "maps": "Maps",
+            "player-models": "Player models", "weapons": "Weapons",
+            "graphics": "Graphics", "sound": "Sound", "tools": "Tools",
+            "misc": "Misc",
+        },
+    },
+    "portwatch": {
+        "note": "PortWatch JSON catalog.",
+        "categories": {
+            "menus": "Menus", "launchers": "Launchers", "multiplayer": "Multiplayer",
+            "hooks": "Hooks", "fixes": "Fixes", "graphics": "Graphics",
+            "fun": "Fun", "other": "Other",
+        },
+    },
+}
+
+
+def _ui_lang():
+    try:
+        path = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")),
+                            "Bease", "prefs.json")
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        if isinstance(data, dict) and data.get("lang") in ("es", "en"):
+            return data["lang"]
+    except Exception:  # noqa: BLE001
+        pass
+    return "es"
+
+
+def _t(es, en):
+    return en if _ui_lang() == "en" else es
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$")
 _TOKEN_RE = re.compile(r"^[0-9a-f]{32}$")
 _FILE_ID_RE = re.compile(r"^[0-9a-f]{32}$")
@@ -191,29 +233,29 @@ def _rewrite_url(url: str) -> str:
     try:
         p = urllib.parse.urlsplit(str(url))
     except ValueError:
-        raise _err("not_allowed", "La direccion no es valida.", 502)
+        raise _err("not_allowed", _t("La direccion no es valida.", "The address is not valid."), 502)
     host = (p.hostname or "").lower()
     if not host or p.username or p.password:
-        raise _err("not_allowed", "La direccion no esta permitida.", 502)
+        raise _err("not_allowed", _t("La direccion no esta permitida.", "The address is not allowed."), 502)
     tm = _test_map()
     if tm is not None:
         if host not in tm:
-            raise _err("not_allowed", "La direccion no esta permitida.", 502)
+            raise _err("not_allowed", _t("La direccion no esta permitida.", "The address is not allowed."), 502)
         origin = urllib.parse.urlsplit(tm[host])
         path = p.path or "/"
         return urllib.parse.urlunsplit((origin.scheme, origin.netloc, path, p.query, ""))
     if p.scheme != "https":
-        raise _err("not_allowed", "Solo se permite HTTPS.", 502)
+        raise _err("not_allowed", _t("Solo se permite HTTPS.", "Only HTTPS is allowed."), 502)
     try:
         port = p.port
     except ValueError:
-        raise _err("not_allowed", "El puerto no es valido.", 502)
+        raise _err("not_allowed", _t("El puerto no es valido.", "The port is not valid."), 502)
     if port not in (None, 443):
-        raise _err("not_allowed", "Solo se permite el puerto 443.", 502)
+        raise _err("not_allowed", _t("Solo se permite el puerto 443.", "Only port 443 is allowed."), 502)
     if host not in ALLOWED_HOSTS:
-        raise _err("not_allowed", "La direccion no esta permitida.", 502)
+        raise _err("not_allowed", _t("La direccion no esta permitida.", "The address is not allowed."), 502)
     if _is_ip(host):
-        raise _err("not_allowed", "No se permiten direcciones IP.", 502)
+        raise _err("not_allowed", _t("No se permiten direcciones IP.", "IP addresses are not allowed."), 502)
     return urllib.parse.urlunsplit(("https", p.netloc, p.path or "/", p.query, ""))
 
 
@@ -231,7 +273,7 @@ def _read_limited(resp, max_bytes: int) -> bytes:
     if length:
         try:
             if int(length) > max_bytes:
-                raise _err("too_big", "La respuesta es demasiado grande.", 413)
+                raise _err("too_big", _t("La respuesta es demasiado grande.", "The response is too large."), 413)
         except ValueError:
             pass
     chunks: list[bytes] = []
@@ -242,7 +284,7 @@ def _read_limited(resp, max_bytes: int) -> bytes:
             break
         total += len(chunk)
         if total > max_bytes:
-            raise _err("too_big", "La respuesta es demasiado grande.", 413)
+            raise _err("too_big", _t("La respuesta es demasiado grande.", "The response is too large."), 413)
         chunks.append(chunk)
     return b"".join(chunks)
 
@@ -250,10 +292,11 @@ def _read_limited(resp, max_bytes: int) -> bytes:
 def _http_error(exc: urllib.error.HTTPError, host: str) -> ModWebError:
     status = int(getattr(exc, "code", 0) or 0)
     if host == "api.github.com" and status in (403, 429):
-        return _err("rate_limit", "GitHub no responde ahora (limite temporal); abre la ficha original.", 429)
+        return _err("rate_limit", _t("GitHub no responde ahora (limite temporal); abre la ficha original.",
+                                     "GitHub is not responding right now (temporary limit); open the original page."), 429)
     if status == 404:
-        return _err("upstream_error", "El recurso ya no existe en la web de origen.", 502)
-    return _err("upstream_error", "La web de origen no respondio correctamente.", 502)
+        return _err("upstream_error", _t("El recurso ya no existe en la web de origen.", "The resource no longer exists on the source site."), 502)
+    return _err("upstream_error", _t("La web de origen no respondio correctamente.", "The source site did not respond correctly."), 502)
 
 
 def fetch(url: str, max_bytes: int = MAX_CATALOG_BYTES, timeout: int = CATALOG_TIMEOUT,
@@ -277,7 +320,7 @@ def fetch(url: str, max_bytes: int = MAX_CATALOG_BYTES, timeout: int = CATALOG_T
                 if not follow:
                     return {"status": status, "headers": dict(exc.headers or {}), "body": b"", "url": current}
                 if not loc:
-                    raise _err("bad_upstream", "La redireccion no tiene destino.", 502)
+                    raise _err("bad_upstream", _t("La redireccion no tiene destino.", "The redirect has no destination."), 502)
                 current = urllib.parse.urljoin(current, loc)
                 continue
             err = _http_error(exc, host)
@@ -287,14 +330,14 @@ def fetch(url: str, max_bytes: int = MAX_CATALOG_BYTES, timeout: int = CATALOG_T
                 pass
             raise err
         except (socket.timeout, TimeoutError):
-            raise _err("timeout", "La web de origen tardo demasiado en responder.", 504)
+            raise _err("timeout", _t("La web de origen tardo demasiado en responder.", "The source site took too long to respond."), 504)
         except urllib.error.URLError as exc:
             reason = getattr(exc, "reason", exc)
             if isinstance(reason, (socket.timeout, TimeoutError)):
-                raise _err("timeout", "La web de origen tardo demasiado en responder.", 504)
-            raise _err("offline", "No se pudo conectar con la web de origen. Comprueba tu conexion.", 502)
+                raise _err("timeout", _t("La web de origen tardo demasiado en responder.", "The source site took too long to respond."), 504)
+            raise _err("offline", _t("No se pudo conectar con la web de origen. Comprueba tu conexion.", "Could not connect to the source site. Check your connection."), 502)
         except OSError:
-            raise _err("offline", "No se pudo conectar con la web de origen. Comprueba tu conexion.", 502)
+            raise _err("offline", _t("No se pudo conectar con la web de origen. Comprueba tu conexion.", "Could not connect to the source site. Check your connection."), 502)
         with resp:
             status = int(getattr(resp, "status", 200) or 200)
             if 300 <= status < 400:
@@ -302,14 +345,14 @@ def fetch(url: str, max_bytes: int = MAX_CATALOG_BYTES, timeout: int = CATALOG_T
                 if not follow:
                     return {"status": status, "headers": dict(resp.headers or {}), "body": b"", "url": current}
                 if not loc:
-                    raise _err("bad_upstream", "La redireccion no tiene destino.", 502)
+                    raise _err("bad_upstream", _t("La redireccion no tiene destino.", "The redirect has no destination."), 502)
                 current = urllib.parse.urljoin(current, loc)
                 continue
             if status >= 400:
                 raise _http_error(resp, host)  # type: ignore[arg-type]
             body = _read_limited(resp, max_bytes)
             return {"status": status, "headers": dict(resp.headers or {}), "body": body, "url": current}
-    raise _err("bad_upstream", "Demasiadas redirecciones.", 502)
+    raise _err("bad_upstream", _t("Demasiadas redirecciones.", "Too many redirects."), 502)
 
 
 def _fetch_text(url: str, max_bytes: int = MAX_CATALOG_BYTES, timeout: int = CATALOG_TIMEOUT,
@@ -328,7 +371,7 @@ def _fetch_json(url: str, max_bytes: int = MAX_CATALOG_BYTES, timeout: int = CAT
     try:
         return json.loads(res["body"].decode("utf-8"))
     except Exception:  # noqa: BLE001
-        raise _err("bad_upstream", "La web de origen devolvio datos no validos.", 502)
+        raise _err("bad_upstream", _t("La web de origen devolvio datos no validos.", "The source site returned invalid data."), 502)
 
 
 def _download_to(url: str, dest: str, max_bytes: int = MAX_DOWNLOAD_BYTES,
@@ -339,7 +382,8 @@ def _download_to(url: str, dest: str, max_bytes: int = MAX_DOWNLOAD_BYTES,
     try:
         os.makedirs(os.path.dirname(dest), exist_ok=True)
     except OSError as exc:
-        raise _err("install_failed", f"No se pudo preparar la descarga: {exc}", 500)
+        raise _err("install_failed", _t(f"No se pudo preparar la descarga: {exc}",
+                                        f"Could not prepare the download: {exc}"), 500)
     h = hashlib.sha256()
     total = 0
     try:
@@ -347,7 +391,7 @@ def _download_to(url: str, dest: str, max_bytes: int = MAX_DOWNLOAD_BYTES,
             target = _rewrite_url(current)
             logical_host = (urllib.parse.urlsplit(current).hostname or "").lower()
             if hop == 0 and not (urllib.parse.urlsplit(target).path or "").lower().endswith(".zip"):
-                raise _err("not_auto", "Solo se pueden instalar archivos .zip.", 422)
+                raise _err("not_auto", _t("Solo se pueden instalar archivos .zip.", "Only .zip files can be installed."), 422)
             req = urllib.request.Request(target, headers={"User-Agent": _ua(), "Accept": "application/octet-stream"}, method="GET")
             try:
                 resp = _opener().open(req, timeout=timeout)
@@ -357,7 +401,7 @@ def _download_to(url: str, dest: str, max_bytes: int = MAX_DOWNLOAD_BYTES,
                     loc = exc.headers.get("Location") if exc.headers else None
                     exc.close()
                     if not loc:
-                        raise _err("bad_upstream", "La redireccion no tiene destino.", 502)
+                        raise _err("bad_upstream", _t("La redireccion no tiene destino.", "The redirect has no destination."), 502)
                     current = urllib.parse.urljoin(current, loc)
                     continue
                 err = _http_error(exc, logical_host)
@@ -367,20 +411,20 @@ def _download_to(url: str, dest: str, max_bytes: int = MAX_DOWNLOAD_BYTES,
                     pass
                 raise err
             except (socket.timeout, TimeoutError):
-                raise _err("timeout", "La descarga tardo demasiado.", 504)
+                raise _err("timeout", _t("La descarga tardo demasiado.", "The download took too long."), 504)
             except urllib.error.URLError as exc:
                 reason = getattr(exc, "reason", exc)
                 if isinstance(reason, (socket.timeout, TimeoutError)):
-                    raise _err("timeout", "La descarga tardo demasiado.", 504)
-                raise _err("offline", "No se pudo descargar el archivo. Comprueba tu conexion.", 502)
+                    raise _err("timeout", _t("La descarga tardo demasiado.", "The download took too long."), 504)
+                raise _err("offline", _t("No se pudo descargar el archivo. Comprueba tu conexion.", "Could not download the file. Check your connection."), 502)
             except OSError:
-                raise _err("offline", "No se pudo descargar el archivo. Comprueba tu conexion.", 502)
+                raise _err("offline", _t("No se pudo descargar el archivo. Comprueba tu conexion.", "Could not download the file. Check your connection."), 502)
             with resp:
                 status = int(getattr(resp, "status", 200) or 200)
                 if 300 <= status < 400:
                     loc = resp.headers.get("Location")
                     if not loc:
-                        raise _err("bad_upstream", "La redireccion no tiene destino.", 502)
+                        raise _err("bad_upstream", _t("La redireccion no tiene destino.", "The redirect has no destination."), 502)
                     current = urllib.parse.urljoin(current, loc)
                     continue
                 if status >= 400:
@@ -389,7 +433,7 @@ def _download_to(url: str, dest: str, max_bytes: int = MAX_DOWNLOAD_BYTES,
                 if length:
                     try:
                         if int(length) > max_bytes:
-                            raise _err("too_big", "El archivo supera el limite de 512 MiB.", 413)
+                            raise _err("too_big", _t("El archivo supera el limite de 512 MiB.", "The file exceeds the 512 MiB limit."), 413)
                     except ValueError:
                         pass
                 with open(part, "wb") as fh:
@@ -399,17 +443,17 @@ def _download_to(url: str, dest: str, max_bytes: int = MAX_DOWNLOAD_BYTES,
                             break
                         total += len(chunk)
                         if total > max_bytes:
-                            raise _err("too_big", "El archivo supera el limite de 512 MiB.", 413)
+                            raise _err("too_big", _t("El archivo supera el limite de 512 MiB.", "The file exceeds the 512 MiB limit."), 413)
                         h.update(chunk)
                         fh.write(chunk)
                 break
         else:
-            raise _err("bad_upstream", "Demasiadas redirecciones.", 502)
+            raise _err("bad_upstream", _t("Demasiadas redirecciones.", "Too many redirects."), 502)
         if total <= 0:
-            raise _err("bad_upstream", "El archivo descargado esta vacio.", 502)
+            raise _err("bad_upstream", _t("El archivo descargado esta vacio.", "The downloaded file is empty."), 502)
         digest = h.hexdigest()
         if expected_sha and digest.lower() != expected_sha.lower():
-            raise _err("checksum_mismatch", "El archivo no coincide con el SHA-256 esperado.", 400)
+            raise _err("checksum_mismatch", _t("El archivo no coincide con el SHA-256 esperado.", "The file does not match the expected SHA-256."), 400)
         os.replace(part, dest)
         return digest, total, current
     finally:
@@ -652,6 +696,9 @@ def _parse_total(text: str, per_page: int) -> int | None:
         except ValueError:
             pass
     for m in re.finditer(r"([0-9][0-9.,]*)\s+(?:mods|resultados|results)\b", vis, re.I):
+        before = vis[max(0, m.start() - 6):m.start()].lower()
+        if re.search(r"game\s+$", before):
+            continue
         try:
             return int(re.sub(r"[.,]", "", m.group(1)))
         except ValueError:
@@ -685,14 +732,22 @@ def _parse_size_text(text: str) -> int | None:
 def _category_label(source: str, cat: str) -> str:
     for cid, label in SOURCES.get(source, {}).get("categories", []):
         if cid == cat:
-            return label
+            en = _SOURCES_EN.get(source, {}).get("categories", {}).get(cid)
+            return _t(label, en) if en else label
     return cat
 
 
 def _categories_payload(source: str) -> list[dict[str, str]]:
-    return [{"id": "all", "label": "Todo"}] + [
-        {"id": cid, "label": label} for cid, label in SOURCES[source]["categories"]
+    return [{"id": "all", "label": _t("Todo", "All")}] + [
+        {"id": cid, "label": _category_label(source, cid)}
+        for cid, _label in SOURCES[source]["categories"]
     ]
+
+
+def _sorts_payload() -> list[dict[str, str]]:
+    return [{"id": item["id"],
+             "label": _t(item["label"], _SORT_LABELS_EN[item["id"]])}
+            for item in SORT_OPTIONS]
 
 
 def _absolute(base: str, href: str) -> str:
@@ -837,14 +892,14 @@ def _fresh(entry: dict[str, Any] | None, ttl: int) -> bool:
 def _validate_source(source: object) -> str:
     s = str(source or "").strip().lower()
     if s not in SOURCES:
-        raise _err("bad_source", "Fuente de mods no valida.", 400)
+        raise _err("bad_source", _t("Fuente de mods no valida.", "Invalid mod source."), 400)
     return s
 
 
 def _validate_id(value: object) -> str:
     s = str(value or "").strip()
     if not _ID_RE.fullmatch(s):
-        raise _err("bad_id", "Identificador de mod no valido.", 400)
+        raise _err("bad_id", _t("Identificador de mod no valido.", "Invalid mod ID."), 400)
     return s
 
 
@@ -852,21 +907,21 @@ def _validate_catalog_params(query: dict[str, Any]) -> tuple[str, str, str, str,
     source = _validate_source(_q1(query, "source"))
     q = _q1(query, "q").strip()
     if len(q) > 80:
-        raise _err("bad_request", "La busqueda es demasiado larga.", 400)
+        raise _err("bad_request", _t("La busqueda es demasiado larga.", "The search is too long."), 400)
     cat = _q1(query, "cat").strip().lower()
     if cat in ("", "all"):
         cat = ""
     elif cat not in {c[0] for c in SOURCES[source]["categories"]}:
-        raise _err("bad_request", "Categoria no valida.", 400)
+        raise _err("bad_request", _t("Categoria no valida.", "Invalid category."), 400)
     sort = _q1(query, "sort").strip().lower() or "relevance"
     if sort not in _SORT_IDS:
-        raise _err("bad_request", "Orden no valido.", 400)
+        raise _err("bad_request", _t("Orden no valido.", "Invalid sort order."), 400)
     try:
         page = int(_q1(query, "page") or "1")
     except (TypeError, ValueError):
-        raise _err("bad_request", "Pagina no valida.", 400)
+        raise _err("bad_request", _t("Pagina no valida.", "Invalid page."), 400)
     if page < 1 or page > 50:
-        raise _err("bad_request", "Pagina fuera de rango.", 400)
+        raise _err("bad_request", _t("Pagina fuera de rango.", "Page out of range."), 400)
     return source, q, cat, sort, page
 
 
@@ -917,7 +972,7 @@ def _catalog_response(source: str, items: list[dict[str, Any]], page: int, total
         "ok": True, "source": source, "source_name": SOURCES[source]["name"],
         "home": SOURCES[source]["home"], "items": items,
         "total": total, "page": page, "has_more": bool(has_more),
-        "categories": _categories_payload(source), "sorts": SORT_OPTIONS,
+        "categories": _categories_payload(source), "sorts": _sorts_payload(),
         "fetched_at": int(fetched_at or _now_ms()), "stale": bool(stale),
         "offline": bool(offline), "message": message or "",
     }
@@ -1013,7 +1068,7 @@ def _vice_catalog(query: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     except ModWebError:
         if cached:
             data = dict(cached["data"])
-            data.update({"stale": True, "offline": True, "message": "Sin conexion: mostrando catalogo guardado."})
+            data.update({"stale": True, "offline": True, "message": _t("Sin conexion: mostrando catalogo guardado.", "Offline: showing saved catalog.")})
             return data, True
         raise
     _cache_put("catalogs", key, {"data": data})
@@ -1086,7 +1141,7 @@ def _portwatch_raw() -> tuple[list[dict[str, Any]], bool]:
         raw = _fetch_json(_portwatch_url(), max_bytes=MAX_CATALOG_BYTES)
         mods = raw.get("mods") if isinstance(raw, dict) else None
         if not isinstance(mods, list):
-            raise _err("bad_upstream", "PortWatch devolvio un catalogo no valido.", 502)
+            raise _err("bad_upstream", _t("PortWatch devolvio un catalogo no valido.", "PortWatch returned an invalid catalog."), 502)
         clean = [m for m in mods if isinstance(m, dict)]
         _cache_put("catalogs", key, {"mods": clean})
         return clean, False
@@ -1130,7 +1185,7 @@ def _portwatch_catalog(query: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     chunk, more = _paginate(items, page, SOURCES[source]["per_page"])
     data = _catalog_response(source, chunk, page, len(items), more, stale=stale,
                              offline=stale,
-                             message="Sin conexion: mostrando catalogo guardado." if stale else "")
+                             message=_t("Sin conexion: mostrando catalogo guardado.", "Offline: showing saved catalog.") if stale else "")
     return data, stale
 
 
@@ -1200,7 +1255,7 @@ def _github_release(owner: str, repo: str, tag: str | None) -> list[dict[str, An
     except ModWebError as exc:
         if exc.code == "rate_limit":
             raise
-        if exc.status == 502 and "ya no existe" in exc.message:
+        if exc.status == 502 and ("ya no existe" in exc.message or "no longer exists" in exc.message):
             return []
         raise
     assets = data.get("assets") if isinstance(data, dict) else None
@@ -1221,16 +1276,19 @@ def _github_files_from_url(url: str, label: str = "", sha256: str = "",
                            size: int | None = None) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
     parsed = _parse_github_url(url)
     if parsed is None:
-        opt, internal = _external_option(url, f"Enlace externo ({urllib.parse.urlsplit(url).hostname or 'externo'}): se abre en el navegador.")
+        host = urllib.parse.urlsplit(url).hostname or _t("externo", "external")
+        opt, internal = _external_option(url, _t(
+            f"Enlace externo ({host}): se abre en el navegador.",
+            f"External link ({host}): opens in the browser."))
         return [opt], [internal], ""
     if parsed["kind"] == "asset":
         if not parsed["asset"].lower().endswith(".zip"):
-            opt, internal = _external_option(url, "El archivo no es un ZIP instalable.")
+            opt, internal = _external_option(url, _t("El archivo no es un ZIP instalable.", "The file is not an installable ZIP."))
             return [opt], [internal], ""
         try:
             _rewrite_url(url)
         except ModWebError:
-            opt, internal = _external_option(url, "El enlace de descarga no esta permitido.")
+            opt, internal = _external_option(url, _t("El enlace de descarga no esta permitido.", "The download link is not allowed."))
             return [opt], [internal], ""
         opt, internal = _file_option("github", f"{parsed['owner']}/{parsed['repo']}", "", label or parsed["asset"],
                                      url, filename=parsed["asset"], size=size, sha256=sha256, auto=True)
@@ -1239,13 +1297,13 @@ def _github_files_from_url(url: str, label: str = "", sha256: str = "",
         files = _github_release(parsed["owner"], parsed["repo"], parsed.get("tag"))
     except ModWebError as exc:
         if exc.code == "rate_limit":
-            opt, internal = _external_option(url, "GitHub no responde ahora (limite temporal); abre la ficha original.")
+            opt, internal = _external_option(url, _t("GitHub no responde ahora (limite temporal); abre la ficha original.", "GitHub is not responding right now (temporary limit); open the original page."))
             return [opt], [internal], "rate_limit"
-        opt, internal = _external_option(url, "No se pudo consultar GitHub para este mod.")
+        opt, internal = _external_option(url, _t("No se pudo consultar GitHub para este mod.", "Could not query GitHub for this mod."))
         return [opt], [internal], ""
     if files:
         return [x[0] for x in files], [x[1] for x in files], ""
-    opt, internal = _external_option(url, "La release de GitHub no tiene assets .zip.")
+    opt, internal = _external_option(url, _t("La release de GitHub no tiene assets .zip.", "The GitHub release has no .zip assets."))
     return [opt], [internal], ""
 
 
@@ -1262,7 +1320,7 @@ def _file_option(source: str, mod_id: str, version: str, label: str, url: str,
     fn = os.path.basename(filename or urllib.parse.urlsplit(url).path or "")
     fid = _file_id(source, mod_id, version, url, fn)
     opt = {
-        "file_id": fid, "label": label or fn or "Archivo",
+        "file_id": fid, "label": label or fn or _t("Archivo", "File"),
         "filename": fn, "fmt": "zip" if auto else "",
         "size": size if isinstance(size, int) else None,
         "size_text": _size_text(size if isinstance(size, int) else None),
@@ -1279,8 +1337,9 @@ def _file_option(source: str, mod_id: str, version: str, label: str, url: str,
     return opt, internal
 
 
-def _external_option(url: str, reason: str, label: str = "Version externa") -> tuple[dict[str, Any], dict[str, Any]]:
-    return _file_option("external", "", "", label, url, auto=False, reason=reason, external_url=url)
+def _external_option(url: str, reason: str, label: str = "") -> tuple[dict[str, Any], dict[str, Any]]:
+    return _file_option("external", "", "", label or _t("Version externa", "External version"),
+                        url, auto=False, reason=reason, external_url=url)
 
 
 def _classify_url(source: str, mod_id: str, version: str, url: str, label: str = "",
@@ -1293,13 +1352,17 @@ def _classify_url(source: str, mod_id: str, version: str, url: str, label: str =
         p = urllib.parse.urlsplit(url)
         _rewrite_url(url)
     except (ModWebError, ValueError):
-        host = urllib.parse.urlsplit(url).hostname or "externo"
-        opt, internal = _external_option(url, f"Enlace externo ({host}): se abre en el navegador.")
+        host = urllib.parse.urlsplit(url).hostname or _t("externo", "external")
+        opt, internal = _external_option(url, _t(
+            f"Enlace externo ({host}): se abre en el navegador.",
+            f"External link ({host}): opens in the browser."))
         return [opt], [internal], ""
     path = (p.path or "").lower()
     if not path.endswith(".zip"):
-        ext = os.path.splitext(path)[1].lower().lstrip(".") or "desconocido"
-        opt, internal = _external_option(url, f"Formato no instalable ({ext}): se abre en el navegador.")
+        ext = os.path.splitext(path)[1].lower().lstrip(".") or _t("desconocido", "unknown")
+        opt, internal = _external_option(url, _t(
+            f"Formato no instalable ({ext}): se abre en el navegador.",
+            f"Non-installable format ({ext}): opens in the browser."))
         return [opt], [internal], ""
     opt, internal = _file_option(source, mod_id, version, label, url, filename=filename or os.path.basename(p.path),
                                  size=size, sha256=sha256, auto=True)
@@ -1432,7 +1495,7 @@ def _resolve_vice_link(link: str, slug: str, version: str) -> tuple[list[dict[st
         try:
             page = _fetch_text(link)
         except ModWebError as exc:
-            opt, internal = _external_option(link, "No se pudo resolver el enlace de descarga.")
+            opt, internal = _external_option(link, _t("No se pudo resolver el enlace de descarga.", "Could not resolve the download link."))
             return [opt], [internal], ""
         tree = _tree(page["text"])
         to = ""
@@ -1445,15 +1508,15 @@ def _resolve_vice_link(link: str, slug: str, version: str) -> tuple[list[dict[st
                     to = urllib.parse.unquote(vals[0])
                     break
         if to:
-            return _classify_url("vicemods", slug, version, to, "Descarga")
+            return _classify_url("vicemods", slug, version, to, _t("Descarga", "Download"))
         # fallback: enlace .zip directo en la pagina intermedia
         for a in _find_all(tree, tag="a"):
             href = _absolute(link, a.attrs.get("href") or "")
             if href.lower().endswith(".zip"):
-                return _classify_url("vicemods", slug, version, href, "Descarga")
-        opt, internal = _external_option(link, "Enlace externo: se abre en el navegador.")
+                return _classify_url("vicemods", slug, version, href, _t("Descarga", "Download"))
+        opt, internal = _external_option(link, _t("Enlace externo: se abre en el navegador.", "External link: opens in the browser."))
         return [opt], [internal], ""
-    return _classify_url("vicemods", slug, version, link, "Descarga")
+    return _classify_url("vicemods", slug, version, link, _t("Descarga", "Download"))
 
 
 def _vice_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
@@ -1469,7 +1532,7 @@ def _vice_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, 
     except ModWebError:
         if cached:
             data = dict(cached["data"])
-            data.update({"stale": True, "offline": True, "message": "Sin conexion: mostrando ficha guardada."})
+            data.update({"stale": True, "offline": True, "message": _t("Sin conexion: mostrando ficha guardada.", "Offline: showing saved details.")})
             return data, list(cached.get("internal") or []), True
         raise
     files: list[dict[str, Any]] = []
@@ -1496,7 +1559,7 @@ def _portwatch_files(mod: dict[str, Any], mod_id: str, version: str) -> tuple[li
         sha = str(rel.get("sha256") or "").lower()
         if ext:
             files, internals, rate = _classify_url("portwatch", mod_id, version, ext,
-                                                   str(rel.get("version") or "Descarga"), sha256=sha)
+                                                   str(rel.get("version") or _t("Descarga", "Download")), sha256=sha)
             if files:
                 return files, internals, rate
     repo_url = str(mod.get("repoUrl") or mod.get("repo_url") or "")
@@ -1509,7 +1572,7 @@ def _portwatch_files(mod: dict[str, Any], mod_id: str, version: str) -> tuple[li
         except ModWebError as exc:
             if exc.code == "rate_limit":
                 opt, internal = _external_option(repo_url or SOURCES["portwatch"]["home"],
-                                                 "GitHub no responde ahora (limite temporal); abre la ficha original.")
+                                                 _t("GitHub no responde ahora (limite temporal); abre la ficha original.", "GitHub is not responding right now (temporary limit); open the original page."))
                 return [opt], [internal], "rate_limit"
     return [], [], ""
 
@@ -1532,13 +1595,13 @@ def _portwatch_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[
     except ModWebError:
         if cached:
             data = dict(cached["data"])
-            data.update({"stale": True, "offline": True, "message": "Sin conexion: mostrando ficha guardada."})
+            data.update({"stale": True, "offline": True, "message": _t("Sin conexion: mostrando ficha guardada.", "Offline: showing saved details.")})
             return data, list(cached.get("internal") or []), True
         raise
     if mod is None:
         if cached:
             return dict(cached["data"]), list(cached.get("internal") or []), stale
-        raise _err("not_found", "Ese mod ya no esta en PortWatch.", 404)
+        raise _err("not_found", _t("Ese mod ya no esta en PortWatch.", "That mod is no longer on PortWatch."), 404)
     item = _portwatch_item(mod) or {}
     version = str(item.get("version") or "")
     files, internals, _rate = _portwatch_files(mod, mod_id, version)
@@ -1571,7 +1634,8 @@ def _get_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, A
 
 def sources_payload() -> dict[str, Any]:
     return {"ok": True, "sources": [
-        {"id": sid, "name": SOURCES[sid]["name"], "home": SOURCES[sid]["home"], "note": SOURCES[sid]["note"]}
+        {"id": sid, "name": SOURCES[sid]["name"], "home": SOURCES[sid]["home"],
+         "note": _t(SOURCES[sid]["note"], _SOURCES_EN[sid]["note"])}
         for sid in ("vicemods", "portwatch")
     ]}
 
@@ -1635,14 +1699,15 @@ def _zip_plan(archive: str, mods_dir: str) -> tuple[zipfile.ZipFile, list[zipfil
     infos = [i for i in zf.infolist() if not i.is_dir()]
     if not infos:
         zf.close()
-        raise _err("bad_request", "El ZIP esta vacio.", 400)
+        raise _err("bad_request", _t("El ZIP esta vacio.", "The ZIP is empty."), 400)
     names = [i.filename.replace("\\", "/") for i in infos]
     srv = _srv()
     err = srv._check_zip_names(names)
     if err:
         zf.close()
         raise _err("bad_request", err, 400)
-    err = srv._zip_validate(zf, infos, MAX_UNCOMPRESSED_BYTES, "El ZIP es demasiado grande.")
+    err = srv._zip_validate(zf, infos, MAX_UNCOMPRESSED_BYTES,
+                            _t("El ZIP es demasiado grande.", "The ZIP is too large."))
     if err:
         zf.close()
         raise _err("bad_request", err, 400)
@@ -1658,11 +1723,11 @@ def _zip_plan(archive: str, mods_dir: str) -> tuple[zipfile.ZipFile, list[zipfil
         parts = rel.split("/")
         if any(p in ("", ".", "..") for p in parts):
             zf.close()
-            raise _err("bad_request", "El ZIP contiene rutas no seguras.", 400)
+            raise _err("bad_request", _t("El ZIP contiene rutas no seguras.", "The ZIP contains unsafe paths."), 400)
         dest = os.path.abspath(os.path.join(root, *parts))
         if not dest.startswith(root + os.sep):
             zf.close()
-            raise _err("bad_request", "El ZIP contiene rutas no seguras.", 400)
+            raise _err("bad_request", _t("El ZIP contiene rutas no seguras.", "The ZIP contains unsafe paths."), 400)
         size = int(info.file_size or 0)
         total_bytes += size
         conflict = bool(os.path.exists(dest))
@@ -1696,19 +1761,19 @@ def prepare(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     mod_id = _validate_id(data.get("id"))
     file_id = str(data.get("file_id") or "").strip()
     if not _FILE_ID_RE.fullmatch(file_id):
-        raise _err("bad_id", "Archivo de descarga no valido.", 400)
+        raise _err("bad_id", _t("Archivo de descarga no valido.", "Invalid download file."), 400)
     detail, internals, _stale = _get_detail({"source": source, "id": mod_id})
     file_opt = next((f for f in (detail.get("files") or []) if str(f.get("file_id")) == file_id), None)
     if file_opt is None:
-        raise _err("not_found", "Ese archivo ya no esta disponible. Vuelve a abrir la ficha.", 404)
+        raise _err("not_found", _t("Ese archivo ya no esta disponible. Vuelve a abrir la ficha.", "That file is no longer available. Reopen the details page."), 404)
     if not file_opt.get("auto_install"):
         ext = file_opt.get("external_url") or detail.get("external_url") or ""
-        raise _err("not_auto", file_opt.get("reason") or "Ese archivo solo esta disponible en la web original.", 422, ext)
+        raise _err("not_auto", file_opt.get("reason") or _t("Ese archivo solo esta disponible en la web original.", "That file is only available on the original website."), 422, ext)
     internal = next((x for x in internals if str(x.get("file_id")) == file_id), None)
     if internal is None:
         internal = _cache_get_file(file_id)
     if not internal or not internal.get("url"):
-        raise _err("not_found", "No se pudo resolver el archivo. Vuelve a abrir la ficha.", 404)
+        raise _err("not_found", _t("No se pudo resolver el archivo. Vuelve a abrir la ficha.", "Could not resolve the file. Reopen the details page."), 404)
     _cleanup_staging()
     token = secrets.token_hex(16)
     sdir = _staging_dir(token)
@@ -1725,9 +1790,9 @@ def prepare(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
             pass
         warnings: list[str] = []
         if _game_running():
-            warnings.append("Cierra VODKA antes de instalar: el commit se bloqueara.")
+            warnings.append(_t("Cierra VODKA antes de instalar: el commit se bloqueara.", "Close VODKA before installing: the commit will be blocked."))
         if conflicts:
-            warnings.append("Sustituye archivos existentes: se guardara copia en mods-backups.")
+            warnings.append(_t("Sustituye archivos existentes: se guardara copia en mods-backups.", "Existing files will be replaced: a copy will be saved in mods-backups."))
         meta = {
             "token": token, "source": source, "id": mod_id, "name": detail.get("name") or mod_id,
             "version": detail.get("version") or "", "author": detail.get("author") or "",
@@ -1757,7 +1822,8 @@ def _backup_conflicts(root: str, conflicts: list[str], mod_id: str) -> tuple[str
     try:
         os.makedirs(bkdir, exist_ok=True)
     except OSError as exc:
-        raise _err("install_failed", f"No se pudo crear la carpeta de backups: {exc}", 500)
+        raise _err("install_failed", _t(f"No se pudo crear la carpeta de backups: {exc}",
+                                        f"Could not create the backups folder: {exc}"), 500)
     stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     base = os.path.join(bkdir, f"modwebs-{stamp}-{_safe_id_for_backup(mod_id)}.zip")
     dest = base
@@ -1795,39 +1861,40 @@ def _backup_conflicts(root: str, conflicts: list[str], mod_id: str) -> tuple[str
                 os.remove(dest)
         except OSError:
             pass
-        raise _err("install_failed", f"No se pudo crear el backup de mods: {exc}", 500)
+        raise _err("install_failed", _t(f"No se pudo crear el backup de mods: {exc}",
+                                        f"Could not create the mods backup: {exc}"), 500)
 
 
 def commit(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     token = str(data.get("token") or "").strip()
     if not _TOKEN_RE.fullmatch(token):
-        raise _err("bad_request", "Token de instalacion no valido.", 400)
+        raise _err("bad_request", _t("Token de instalacion no valido.", "Invalid install token."), 400)
     sdir = _staging_dir(token)
     mp = os.path.join(sdir, "meta.json")
     if not os.path.isdir(sdir) or not os.path.isfile(mp):
-        raise _err("staging_missing", "La descarga temporal ya no esta disponible. Vuelve a intentarlo.", 404)
+        raise _err("staging_missing", _t("La descarga temporal ya no esta disponible. Vuelve a intentarlo.", "The temporary download is no longer available. Try again."), 404)
     try:
         with open(mp, "r", encoding="utf-8") as fh:
             meta = json.load(fh)
     except Exception:  # noqa: BLE001
         shutil.rmtree(sdir, ignore_errors=True)
-        raise _err("staging_missing", "La descarga temporal ya no esta disponible. Vuelve a intentarlo.", 404)
+        raise _err("staging_missing", _t("La descarga temporal ya no esta disponible. Vuelve a intentarlo.", "The temporary download is no longer available. Try again."), 404)
     if not isinstance(meta, dict):
         shutil.rmtree(sdir, ignore_errors=True)
-        raise _err("staging_missing", "La descarga temporal ya no esta disponible. Vuelve a intentarlo.", 404)
+        raise _err("staging_missing", _t("La descarga temporal ya no esta disponible. Vuelve a intentarlo.", "The temporary download is no longer available. Try again."), 404)
     try:
         created = float(meta.get("created_at") or 0)
     except (TypeError, ValueError):
         created = 0
     if not created or time.time() - created > STAGING_TTL_SEC:
         shutil.rmtree(sdir, ignore_errors=True)
-        raise _err("staging_missing", "La descarga temporal ya no esta disponible. Vuelve a intentarlo.", 404)
+        raise _err("staging_missing", _t("La descarga temporal ya no esta disponible. Vuelve a intentarlo.", "The temporary download is no longer available. Try again."), 404)
     if _game_running():
-        raise _err("game_running", "Cierra VODKA antes de instalar mods.", 409)
+        raise _err("game_running", _t("Cierra VODKA antes de instalar mods.", "Close VODKA before installing mods."), 409)
     archive = os.path.join(sdir, "archive.zip")
     if not os.path.isfile(archive):
         shutil.rmtree(sdir, ignore_errors=True)
-        raise _err("staging_missing", "La descarga temporal ya no esta disponible. Vuelve a intentarlo.", 404)
+        raise _err("staging_missing", _t("La descarga temporal ya no esta disponible. Vuelve a intentarlo.", "The temporary download is no longer available. Try again."), 404)
     root = _mods_dir()
     try:
         zf, infos, names, plan, conflicts, _plugins, _total_files, _total_bytes = _zip_plan(archive, root)
@@ -1835,7 +1902,8 @@ def commit(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         raise
     except Exception as exc:  # noqa: BLE001
         shutil.rmtree(sdir, ignore_errors=True)
-        raise _err("install_failed", f"No se pudo leer el ZIP descargado: {exc}", 500)
+        raise _err("install_failed", _t(f"No se pudo leer el ZIP descargado: {exc}",
+                                        f"Could not read the downloaded ZIP: {exc}"), 500)
     with zf:
         backup, backed = _backup_conflicts(root, conflicts, str(meta.get("id") or "mod"))
         written = 0
@@ -1848,10 +1916,10 @@ def commit(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
                     continue
                 parts = rel.split("/")
                 if any(p in ("", ".", "..") for p in parts):
-                    raise _err("install_failed", "El ZIP contiene rutas no seguras.", 500)
+                    raise _err("install_failed", _t("El ZIP contiene rutas no seguras.", "The ZIP contains unsafe paths."), 500)
                 dest = os.path.abspath(os.path.join(root_abs, *parts))
                 if not dest.startswith(root_abs + os.sep):
-                    raise _err("install_failed", "El ZIP contiene rutas no seguras.", 500)
+                    raise _err("install_failed", _t("El ZIP contiene rutas no seguras.", "The ZIP contains unsafe paths."), 500)
                 os.makedirs(os.path.dirname(dest), exist_ok=True)
                 tmp = dest + ".tmp"
                 try:
@@ -1868,10 +1936,12 @@ def commit(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         except ModWebError:
             raise
         except Exception as exc:  # noqa: BLE001
-            raise _err("install_failed", f"No se pudo instalar el mod: {exc}", 500)
+            raise _err("install_failed", _t(f"No se pudo instalar el mod: {exc}",
+                                            f"Could not install the mod: {exc}"), 500)
     shutil.rmtree(sdir, ignore_errors=True)
     name = str(meta.get("name") or meta.get("id") or "Mod")
-    msg = f"{name} instalado en mods ({written} archivos). Cierra y vuelve a abrir VODKA para cargarlo."
+    msg = _t(f"{name} instalado en mods ({written} archivos). Cierra y vuelve a abrir VODKA para cargarlo.",
+             f"{name} installed in mods ({written} files). Close and reopen VODKA to load it.")
     return 200, {
         "ok": True, "message": msg, "files_written": written,
         "conflicts_backed_up": backed, "backup": backup, "mods": _mods_info(),
@@ -1881,9 +1951,9 @@ def commit(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
 def cancel(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     token = str(data.get("token") or "").strip()
     if not _TOKEN_RE.fullmatch(token):
-        raise _err("bad_request", "Token de instalacion no valido.", 400)
+        raise _err("bad_request", _t("Token de instalacion no valido.", "Invalid install token."), 400)
     shutil.rmtree(_staging_dir(token), ignore_errors=True)
-    return 200, {"ok": True, "message": "Preparacion cancelada."}
+    return 200, {"ok": True, "message": _t("Preparacion cancelada.", "Preparation cancelled.")}
 
 
 # --------------------------------------------------------------------------- dispatch
@@ -1902,7 +1972,7 @@ def dispatch(method: str, path: str, query: dict[str, Any] | None = None,
                 return get_catalog(q)
             if p == "/api/modwebs/detail":
                 return get_detail(q)
-            return 404, {"ok": False, "error": "not_found", "message": "Ruta de mods no encontrada."}
+            return 404, {"ok": False, "error": "not_found", "message": _t("Ruta de mods no encontrada.", "Mods route not found.")}
         if m == "POST":
             if p == "/api/modwebs/prepare":
                 return prepare(d)
@@ -1910,12 +1980,12 @@ def dispatch(method: str, path: str, query: dict[str, Any] | None = None,
                 return commit(d)
             if p == "/api/modwebs/cancel":
                 return cancel(d)
-            return 404, {"ok": False, "error": "not_found", "message": "Ruta de mods no encontrada."}
-        return 405, {"ok": False, "error": "bad_request", "message": "Metodo no permitido."}
+            return 404, {"ok": False, "error": "not_found", "message": _t("Ruta de mods no encontrada.", "Mods route not found.")}
+        return 405, {"ok": False, "error": "bad_request", "message": _t("Metodo no permitido.", "Method not allowed.")}
     except ModWebError as exc:
         out: dict[str, Any] = {"ok": False, "error": exc.code, "message": exc.message}
         if exc.external_url:
             out["external_url"] = exc.external_url
         return exc.status, out
     except Exception:  # noqa: BLE001
-        return 500, {"ok": False, "error": "internal", "message": "No se pudo procesar la solicitud de mods."}
+        return 500, {"ok": False, "error": "internal", "message": _t("No se pudo procesar la solicitud de mods.", "Could not process the mods request.")}

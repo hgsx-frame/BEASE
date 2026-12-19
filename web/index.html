@@ -247,7 +247,7 @@
               <svg viewBox="0 0 24 24" class="k-stars"><path d="m12 3 2.2 5.4 5.8.5-4.4 3.8 1.3 5.7L12 15.2 7.1 18.4l1.3-5.7L4 8.9l5.8-.5z"/></svg>
             </div>
             <h2 id="heroTitle"><span class="t-line">Bienvenido a</span> <span class="t-grad grad">Bease</span></h2>
-            <p class="lead">Un mando limpio, futurista y minimalista para tu VODKA. Lanza el juego, ajusta la imagen como quieras y vigila la VRAM sin tocar archivos a mano.</p>
+            <p class="lead">El launcher definitivo: todo incluido, t? solo disfruta. Lanza tu juego con perfiles listos, ajusta la imagen, gestiona mods, juega online y vigila la VRAM desde un solo sitio.</p>
 
             <div class="profile-block">
               <span class="field-label">Perfil de lanzamiento</span>
@@ -926,6 +926,13 @@
       <span class="gold-text pop-title">AMBIENTE</span>
       <button class="pop-close" id="ambClose" type="button" title="Cerrar" data-sfx="close">✕</button>
     </div>
+    <div class="pop-row col" id="langRow">
+      <div class="pop-info"><strong>Idioma</strong><span>Elige el idioma de la interfaz de Bease.</span></div>
+      <div class="segmented pop-seg" id="langSeg" role="radiogroup" aria-label="Idioma">
+        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-lang="es" data-sfx="select"><strong>Español</strong></button>
+        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-lang="en" data-sfx="select"><strong>English</strong></button>
+      </div>
+    </div>
     <div class="pop-row col">
       <div class="pop-info"><strong>Tema de Bease</strong><span>Claro, Oscuro, Rosa chicle o Verde lima. Solo cambia la interfaz de Bease; el overlay de VODKA mantiene sus 2 temas (azul, blanco y negro).</span></div>
       <div class="segmented pop-seg" id="themeSeg" role="group" aria-label="Tema">
@@ -933,6 +940,81 @@
         <button class="seg-btn" type="button" data-theme="dark" data-sfx="select"><strong>Oscuro</strong></button>
         <button class="seg-btn" type="button" data-theme="bubblegum" data-sfx="select"><strong>Rosa chicle</strong></button>
         <button class="seg-btn" type="button" data-theme="lime" data-sfx="select"><strong>Verde lima</strong></button>
+      </div>
+    </div>
+    <div class="pop-row col ov-section" id="overlaySection">
+      <div class="pop-info"><strong>Overlay del juego</strong><span>Elige entre el overlay clásico de VODKA o el nuevo overlay de Bease.</span></div>
+      <div class="ov-style-grid" id="ovStyleGrid" role="radiogroup" aria-label="Overlay del juego">
+        <button class="ov-style-card" type="button" role="radio" aria-checked="false" data-overlay-style="classic" data-sfx="select">
+          <strong>1 · VODKA clásico</strong>
+          <small>El overlay de siempre: blanco/negro con acentos azules.</small>
+        </button>
+        <button class="ov-style-card" type="button" role="radio" aria-checked="false" data-overlay-style="bease" data-sfx="select">
+          <strong>2 · Bease</strong>
+          <small>Nuevo overlay con la identidad de Bease, temas, escala y español/inglés.</small>
+        </button>
+      </div>
+    </div>
+    <div class="pop-row col ov-controls" id="ovControls" hidden>
+      <div class="pop-info"><strong>Personalización del overlay 2</strong><span>Se aplica al relanzar VODKA.</span></div>
+      <div class="ov-field">
+        <label id="ovThemeLabel">Tema</label>
+        <div class="pop-chips ov-chips" id="ovThemeSeg" role="radiogroup" aria-label="Tema del overlay">
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-theme="auto" data-sfx="select">Auto</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-theme="light" data-sfx="select">Claro</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-theme="dark" data-sfx="select">Oscuro</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-theme="bubblegum" data-sfx="select">Rosa chicle</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-theme="lime" data-sfx="select">Verde lima</button>
+        </div>
+      </div>
+      <div class="ov-field">
+        <label>Acento</label>
+        <div class="pop-chips ov-chips" id="ovAccentSeg" role="radiogroup" aria-label="Acento del overlay">
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-accent="auto" data-sfx="select">Auto</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-accent="blue" data-sfx="select">Azul</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-accent="pink" data-sfx="select">Rosa</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-accent="green" data-sfx="select">Verde</button>
+        </div>
+      </div>
+      <div class="ov-field">
+        <label>Idioma</label>
+        <div class="pop-chips ov-chips" id="ovLangSeg" role="radiogroup" aria-label="Idioma del overlay">
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-lang="auto" data-sfx="select">Auto</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-lang="es" data-sfx="select">Español</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-lang="en" data-sfx="select">English</button>
+        </div>
+      </div>
+      <div class="ov-field ov-range-field">
+        <div class="ov-range-head"><label for="ovScale">Escala</label><span class="ov-range-val" id="ovScaleVal">100%</span></div>
+        <input type="range" id="ovScale" class="range ov-range" min="75" max="150" step="1" value="100" aria-label="Escala del overlay">
+      </div>
+      <div class="ov-field">
+        <label>Posición</label>
+        <div class="pop-chips ov-chips" id="ovPosSeg" role="radiogroup" aria-label="Posición del overlay">
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-pos="center" data-sfx="select">Centro</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-pos="top-left" data-sfx="select">Arriba izquierda</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-pos="top-right" data-sfx="select">Arriba derecha</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-pos="bottom-left" data-sfx="select">Abajo izquierda</button>
+          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-pos="bottom-right" data-sfx="select">Abajo derecha</button>
+        </div>
+      </div>
+      <div class="ov-field ov-range-field">
+        <div class="ov-range-head"><label for="ovRadius">Radio</label><span class="ov-range-val" id="ovRadiusVal">18 px</span></div>
+        <input type="range" id="ovRadius" class="range ov-range" min="0" max="24" step="1" value="18" aria-label="Radio de las esquinas del overlay">
+      </div>
+      <div class="ov-switch-row">
+        <div class="pop-info"><strong>Logo Bease</strong><span>Muestra el wordmark BEASE en la cabecera.</span></div>
+        <label class="switch"><input type="checkbox" id="ovLogo" role="switch" aria-checked="true" aria-label="Logo Bease"><span class="slider"></span></label>
+      </div>
+      <div class="ov-switch-row">
+        <div class="pop-info"><strong>Sombra</strong><span>Sombra suave en las tarjetas del overlay.</span></div>
+        <label class="switch"><input type="checkbox" id="ovShadow" role="switch" aria-checked="true" aria-label="Sombra del overlay"><span class="slider"></span></label>
+      </div>
+    </div>
+    <div class="pop-row col ov-preview-row">
+      <div class="pop-info"><strong>Vista previa del overlay</strong><span id="ovClassicNote" hidden>El overlay 1 es el clásico y no se modifica.</span></div>
+      <div class="ov-stage" id="ovStage" data-pos="center" data-shadow="1" data-style="classic" data-no-i18n aria-label="Vista previa del overlay 1">
+        <div class="ov-preview-card" id="ovPreviewCard"></div>
       </div>
     </div>
     <div class="pop-row col">
@@ -998,10 +1080,17 @@
       <div class="wiz-body">
         <!-- Paso 1: carpetas -->
         <div class="wiz-pane" data-pane="0">
+          <div class="wiz-field wiz-lang-field">
+            <label id="wizLangLabel">Idioma</label>
+            <div class="wiz-choice-grid wiz-lang-grid" id="wizLangGrid" role="radiogroup" aria-label="Idioma" aria-labelledby="wizLangLabel">
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-lang="es" data-sfx="select"><strong>Español</strong></button>
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-lang="en" data-sfx="select"><strong>English</strong></button>
+            </div>
+          </div>
           <h3>¿Dónde están el juego y VODKA?</h3>
           <p>Bease usa estas dos carpetas para lanzar el juego, editar los ajustes y gestionar los mods. Se detectan solas; cámbialas si las tienes en otro disco.</p>
           <div class="wiz-field">
-            <label for="wizGameDir">Carpeta del juego (donde está el ejecutable del juego)</label>
+            <label for="wizGameDir">Carpeta del juego (donde está <code>game_scarlett_master.exe</code>)</label>
             <div class="wiz-input-row">
               <input class="wiz-input" id="wizGameDir" type="text" spellcheck="false" autocomplete="off" placeholder="C:\Games\YourGame">
               <button class="btn btn-ghost btn-mini" type="button" data-browse="game" data-sfx="click">Examinar…</button>
@@ -1060,6 +1149,19 @@
         <div class="wiz-pane" data-pane="2">
           <h3>Ponle tu estilo</h3>
           <p>Elige tema, fuentes y sonido. Puedes cambiarlo cuando quieras desde el botón de <strong>Ambiente</strong> de la barra superior.</p>
+          <div class="wiz-field">
+            <label>Overlay del juego</label>
+            <div class="wiz-choice-grid" id="wizOverlayGrid" role="radiogroup" aria-label="Overlay del juego">
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-overlay="classic" data-sfx="select">
+                <strong>1 · VODKA clásico</strong>
+                <small>El overlay de siempre: blanco/negro con acentos azules.</small>
+              </button>
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-overlay="bease" data-sfx="select">
+                <strong>2 · Bease</strong>
+                <small>Nuevo overlay con la identidad de Bease, temas, escala y español/inglés.</small>
+              </button>
+            </div>
+          </div>
           <div class="wiz-field">
             <label>Tema</label>
             <div class="wiz-choice-grid" id="wizThemeGrid">
@@ -1199,6 +1301,7 @@
 
   <script src="fx.js"></script>
   <script src="snow.js"></script>
+  <script src="i18n.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

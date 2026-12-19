@@ -1,0 +1,66 @@
+[
+  {
+    "version": "0.3.7",
+    "date": "2026-12-18",
+    "title": "VODKA included with Bease overlay, Mods, assistant, dark theme and performance",
+    "changes": [
+      "VODKA included in Bease: install it all in one go (vodka.exe rebuilt with Bease-style overlay, runtimes and Series X / Series S launchers) from the assistant or from What's New.",
+      "Bease-style VODKA overlay (option 2, embedded in vodka.exe): intro/splash when opening the F10 menu, “BEASE | Settings” window, rounded corners, pill-style selection band and slate dark theme with relief, white letters with bloom and bright gold.",
+      "New Mods tab: .asi/.dll plugins and folders from VODKA's mods folder; enable/disable, install ZIP and delete with backup. Locked while VODKA is open.",
+      "Saved games in Backups: export to ZIP, import with automatic backup of the current ones and open the folder.",
+      "First-run assistant in 5 steps: game and VODKA folders, saves, theme/fonts/sound, PC components with estimated performance and recommended profile. Can be reopened from Settings.",
+      "Slate dark theme with relief and bloom, 4 font packs (Snow, Modern, Classic, Mono) and 3 sound packs (Snow, Crystal, Retro 8-bit) in Environment and in the assistant.",
+      "Estimated performance based on your real hardware (GPU, VRAM, CPU and RAM) for Series X and Series S at 1080p, 1440p and 4K.",
+      "Recommended Series X profile (the stable one used, stream budget 2600) and Series S profile (the one used before, stream budget 3200), applicable with one click and a settings.ini backup.",
+      "Bease and VODKA updates from the same manifest: Bease downloads, applies when closed and reopens; VODKA updates while keeping mods, settings and saves.",
+      "Launchers no longer carry LARP_OVERLAY_THEME: Bease passes the overlay theme (bease or bease-dark) when launching.",
+      "“Bease · VODKA Control 0.3.7” window. Online mode is left for later."
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-12-18",
+    "title": "Final portable edition (superseded by 0.3.7)",
+    "changes": [
+      "Portable package: includes embedded Python and everything needed; opens with a double click on any Windows 10/11 without installing anything.",
+      "Taskbar icon fixed: custom icon at all sizes (16 to 256 px) and direct application to the window.",
+      "VODKA folder detected and configurable in Settings: works even if VODKA is in another path.",
+      "Rating popup on the 4th or 5th launch: “Are you enjoying Bease?” with Yes / No and a shared anonymous counter.",
+      "Cleaner interface: removed unnecessary cards and texts; simpler What's New.",
+      "Built-in updates against the official repository and log export for support."
+    ]
+  },
+  {
+    "version": "0.2.0",
+    "date": "2026-12-18",
+    "title": "Snow Edition: the window dresses for winter",
+    "changes": [
+      "Custom title bar with native drag, minimize, maximize/restore and close; the window no longer uses the Windows frame.",
+      "Bease custom icon (white snowflake on a blue square) in the window, taskbar and tab.",
+      "Animated intro on open: spinning snowflake, BEASE letters, SNOW EDITION in animated gold and loading bar; can be skipped with one click.",
+      "Full Christmas mode: garland with bulbs and baubles, Santa hat, tree in the bar, gifts, shooting star and golden sparkles; can be disabled.",
+      "Different synthesized sounds for hover, click, tabs, switches, dropdowns, save, error, launch and stop; volume and sound test in the Environment popover.",
+      "Snow with depth, wind and golden flakes at Christmas, with an option to turn it off.",
+      "Launch animation: veil with rings, steps (prepare, start, wait for process), progress bar, confetti and success or error result.",
+      "New Free config tab with the 126 settings from VODKA's F10 menu, search, filters (All, F10 menu, Untested, Modified) and collapsible group.",
+      "Full settings.ini text editor with validation, warnings for unknown keys or odd values and automatic backup.",
+      "Custom dropdown menus with glass, 3D relief, keyboard, letter search and sound; native selects are gone.",
+      "Export logs to a ZIP in Documents\\Bease exportaciones with logs, settings.ini, launchers, preferences, version, state and system summary.",
+      "Visual settings: thicker title lettering, SNOW EDITION in animated gold, 3D buttons, tabs with sliding indicator, cards with light and gentle tilt.",
+      "Updates against the hgsx-frame/BEASE repository with a version.json manifest and download button."
+    ]
+  },
+  {
+    "version": "0.1.0",
+    "date": "2026-12-18",
+    "title": "Bease's first snowfall",
+    "changes": [
+      "Snow-themed interface: white, gray and strong blue, 3D buttons, animated tabs and moving snowflakes.",
+      "Home: launch VODKA on Series X or Series S, stop the game and see live status (base fps, presented, VRAM and reflections).",
+      "Settings: edit settings.ini with validation and automatic backup; locked while VODKA is open.",
+      "Monitor: fps graph, VRAM vs budget, headroom, pressure level, DLSS, water reflections and errors.",
+      "Backups: history of settings.ini backups with one-click restore.",
+      "What's New: changelog and update checks against a version.json manifest in a git repo."
+    ]
+  }
+]
