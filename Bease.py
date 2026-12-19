@@ -1,0 +1,394 @@
+"""Bease - ventana nativa sin marco (WebView2 via pywebview) con respaldo Edge --app.
+
+La barra de titulo es la nuestra (HTML). Arrastrar/minimizar/maximizar/cerrar y redimensionar
+desde los bordes se resuelven con la API nativa de Win32 a traves de pywebview.
+"""
+from __future__ import annotations
+
+import ctypes
+import datetime as _dt
+import os
+import subprocess
+import sys
+import threading
+import time
+import traceback
+from http.server import ThreadingHTTPServer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+VENDOR = os.path.join(HERE, "vendor")
+if os.path.isdir(VENDOR) and VENDOR not in sys.path:
+    sys.path.insert(0, VENDOR)
+
+# Flags de WebView2: menos red/caché/procesos sin desactivar la GPU. Si el usuario ya
+# define la variable, se respeta su valor.
+WEBVIEW2_ARGS = (
+    "--disable-background-networking --disable-component-update --disable-sync "
+    "--disable-default-apps --disable-extensions --disable-breakpad --no-first-run "
+    "--disable-domain-reliability --disable-client-side-phishing-detection "
+    "--disable-features=msEdgeTranslate,msSmartScreenProtection,msEdgeFluentOverlayScrollbar "
+    "--renderer-process-limit=1 --disk-cache-size=52428800 --js-flags=--max-old-space-size=128"
+)
+os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", WEBVIEW2_ARGS)
+
+import bease_server as srv  # noqa: E402
+
+ICON_FILE = os.path.join(HERE, "assets", "bease.ico")
+LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
+APP_TITLE = "Bease · VODKA Control 0.3.7"
+
+
+def log(msg: str) -> None:
+    try:
+        os.makedirs(srv.DATA_DIR, exist_ok=True)
+        with open(LOG_FILE, "a", encoding="utf-8") as fh:
+            fh.write(_dt.datetime.now().strftime("%Y-%m-%d %H:%M:%S ") + msg.rstrip() + "\n")
+    except OSError:
+        pass
+
+
+_ICON_HANDLES: list[int] = []
+
+
+def apply_window_icon(form, hwnd: int) -> bool:
+    """Icono propio para la barra de tareas y Alt+Tab (Form.Icon + WM_SETICON con tamanos reales)."""
+    ok = False
+    try:
+        from System.Drawing import Icon
+        if os.path.isfile(ICON_FILE):
+            form.Icon = Icon(ICON_FILE)
+            form.ShowIcon = True
+            ok = True
+    except Exception as exc:  # noqa: BLE001
+        log("form.Icon error: " + repr(exc))
+    if not os.path.isfile(ICON_FILE):
+        return ok
+    try:
+        u = ctypes.WinDLL("user32", use_last_error=True)
+        u.LoadImageW.restype = ctypes.c_void_p
+        u.LoadImageW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        u.SendMessageW.restype = ctypes.c_void_p
+        u.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_void_p]
+        u.GetSystemMetrics.restype = ctypes.c_int
+        u.GetSystemMetrics.argtypes = [ctypes.c_int]
+        WM_SETICON, IMAGE_ICON, LR_LOADFROMFILE = 0x0080, 1, 0x0010
+        big = (int(u.GetSystemMetrics(11)) or 32, int(u.GetSystemMetrics(12)) or 32)
+        small = (int(u.GetSystemMetrics(49)) or 16, int(u.GetSystemMetrics(50)) or 16)
+        for which, (cx, cy) in ((1, big), (0, small), (2, small)):  # ICON_BIG, ICON_SMALL, ICON_SMALL2
+            h = u.LoadImageW(None, ICON_FILE, IMAGE_ICON, cx, cy, LR_LOADFROMFILE)
+            if h:
+                u.SendMessageW(hwnd, WM_SETICON, which, h)
+                _ICON_HANDLES.append(int(h))
+                ok = True
+        log(f"icono aplicado ({big[0]}x{big[1]} / {small[0]}x{small[1]})")
+    except Exception as exc:  # noqa: BLE001
+        log("WM_SETICON error: " + repr(exc))
+    return ok
+
+
+def single_instance() -> bool:
+    mutex = os.environ.get("BEASE_MUTEX_NAME") or "Local\\BeaseAppMutex_1"
+    k32 = ctypes.windll.kernel32
+    k32.CreateMutexW(None, False, mutex)
+    return k32.GetLastError() != 183  # ERROR_ALREADY_EXISTS
+
+
+# ----------------------------------------------------------------------------- fallback Edge
+def find_browser() -> str | None:
+    candidates = [
+        os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), r"Microsoft\Edge\Application\msedge.exe"),
+        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), r"Microsoft\Edge\Application\msedge.exe"),
+        os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), r"Google\Chrome\Application\chrome.exe"),
+        os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), r"Google\Chrome\Application\chrome.exe"),
+    ]
+    for c in candidates:
+        if os.path.isfile(c):
+            return c
+    return None
+
+
+def run_edge_fallback(port: int) -> None:
+    browser = find_browser()
+    if not browser:
+        try:
+            ctypes.windll.user32.MessageBoxW(0, "No se encontró WebView2, Edge ni Chrome para dibujar la interfaz de Bease.", "Bease", 0x10)
+        except Exception:  # noqa: BLE001
+            pass
+        return
+    profile_dir = os.path.join(srv.DATA_DIR, "edge-profile")
+    os.makedirs(profile_dir, exist_ok=True)
+    flags = [
+        f"--app=http://127.0.0.1:{port}/",
+        f"--user-data-dir={profile_dir}",
+        "--window-size=1270,850",
+        "--window-position=90,40",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-background-mode",
+        "--disable-component-update",
+        "--disable-sync",
+        "--no-service-autorun",
+        "--hide-crash-restore-bubble",
+        "--disable-features=Translate,msEdgeSplitScreen,msEdgeFirstRunExperience",
+        "--disable-background-timer-throttling",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-renderer-backgrounding",
+    ]
+    proc = subprocess.Popen([browser, *flags], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    srv.EDGE_PROC = proc
+    log("ventana de respaldo Edge/Chrome lanzada (sin barra personalizada)")
+    try:
+        while proc.poll() is None:
+            if srv.SHUTDOWN_FLAG.is_set():
+                break
+            time.sleep(0.2)
+        if proc.poll() is None:
+            srv._run(["taskkill", "/PID", str(proc.pid), "/T", "/F"], timeout=10)
+    except KeyboardInterrupt:
+        pass
+
+
+# ----------------------------------------------------------------------------- nativa (pywebview)
+def run_native(port: int) -> None:
+    import webview
+
+    user32 = ctypes.windll.user32
+    WM_NCLBUTTONDOWN = 0xA1
+    HTCAPTION = 2
+    HT = {"left": 10, "right": 11, "top": 12, "topleft": 13, "topright": 14,
+          "bottom": 15, "bottomleft": 16, "bottomright": 17}
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Bease.SnowEdition.1")
+    except Exception:  # noqa: BLE001
+        pass
+
+    class Api:
+        """Puente JS -> host de ventana."""
+
+        def _window(self):
+            wins = webview.windows
+            if wins:
+                return wins[0]
+            return None
+
+        def _invoke(self, fn) -> bool:
+            """Ejecuta fn(form, hwnd) en el hilo de UI de WinForms."""
+            from System import Action
+            win = self._window()
+            if win is None or win.native is None:
+                return False
+            form = win.native
+
+            def runner():
+                fn(form, int(form.Handle.ToInt32()))
+
+            if form.InvokeRequired:
+                form.Invoke(Action(runner))
+            else:
+                runner()
+            return True
+
+        # -- arrastrar / redimensionar (nativo, con Aero Snap)
+        def start_drag(self):
+            try:
+                def go(form, hwnd):
+                    user32.ReleaseCapture()
+                    user32.SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)
+                return self._invoke(go)
+            except Exception as exc:  # noqa: BLE001
+                log("start_drag error: " + repr(exc))
+                return False
+
+        def start_resize(self, edge):
+            code = HT.get(str(edge or "").lower())
+            if not code:
+                return False
+            try:
+                def go(form, hwnd):
+                    if user32.IsZoomed(hwnd):
+                        return
+                    user32.ReleaseCapture()
+                    user32.SendMessageW(hwnd, WM_NCLBUTTONDOWN, code, 0)
+                return self._invoke(go)
+            except Exception as exc:  # noqa: BLE001
+                log("start_resize error: " + repr(exc))
+                return False
+
+        # -- botones de ventana
+        def minimize(self):
+            try:
+                win = self._window()
+                if win is not None:
+                    win.minimize()
+                return True
+            except Exception:  # noqa: BLE001
+                return False
+
+        def toggle_maximize(self):
+            win = self._window()
+            if win is None:
+                return False
+            try:
+                hwnd = int(win.native.Handle.ToInt32())
+                if user32.IsZoomed(hwnd):
+                    win.restore()
+                    return False
+                win.maximize()
+                return True
+            except Exception as exc:  # noqa: BLE001
+                log("toggle_maximize error: " + repr(exc))
+                return False
+
+        def is_maximized(self):
+            try:
+                win = self._window()
+                return bool(user32.IsZoomed(int(win.native.Handle.ToInt32())))
+            except Exception:  # noqa: BLE001
+                return False
+
+        def close(self):
+            srv.SHUTDOWN_FLAG.set()
+            try:
+                win = self._window()
+                if win is not None:
+                    win.destroy()
+            except Exception:  # noqa: BLE001
+                pass
+            return True
+
+        def ping(self):
+            return True
+
+        # -- diálogos nativos de archivo/carpeta (con vuelta a la entrada de texto si fallan)
+        def _pick(self, folder: bool, start="", title="", kinds: str = "zip"):
+            try:
+                import webview as _wv
+                win = self._window()
+                if win is None or not hasattr(win, "create_file_dialog"):
+                    return None
+                if folder:
+                    kind = getattr(_wv, "FOLDER_DIALOG", None)
+                    if kind is None:
+                        kind = getattr(getattr(_wv, "FileDialog", None), "FOLDER", 20)
+                    args = {}
+                else:
+                    kind = getattr(_wv, "OPEN_DIALOG", None)
+                    if kind is None:
+                        kind = getattr(getattr(_wv, "FileDialog", None), "OPEN", 10)
+                    k = str(kinds or "zip").lower()
+                    if k == "archive":
+                        args = {"file_types": ("ZIP o mods (*.zip;*.asi;*.dll)", "Todos los archivos (*.*)")}
+                    elif k == "all":
+                        args = {"file_types": ("Todos los archivos (*.*)",)}
+                    else:
+                        args = {"file_types": ("Archivos ZIP (*.zip)", "Todos los archivos (*.*)")}
+                d = ""
+                try:
+                    cand = srv._clean_dir(start)
+                    if cand and os.path.isdir(cand):
+                        d = cand
+                    elif cand and os.path.isfile(os.path.dirname(cand)):
+                        d = os.path.dirname(cand)
+                except Exception:  # noqa: BLE001
+                    d = ""
+                res = win.create_file_dialog(kind, directory=d, allow_multiple=False, **args)
+                if not res:
+                    return None
+                first = res[0] if isinstance(res, (list, tuple)) else res
+                return str(first) if first else None
+            except Exception as exc:  # noqa: BLE001
+                log("picker error: " + repr(exc))
+                return None
+
+        def pick_folder(self, start="", title=""):
+            return self._pick(True, start, title)
+
+        def pick_file(self, start="", title="", kinds="zip"):
+            return self._pick(False, start, title, kinds)
+
+    api = Api()
+    url = f"http://127.0.0.1:{port}/?host=1"
+    win = webview.create_window(
+        APP_TITLE, url, js_api=api, frameless=True, easy_drag=False,
+        width=1270, height=850, min_size=(1020, 690), background_color="#eaf2ff",
+        resizable=True, shadow=True, text_select=True, zoomable=False,
+    )
+    srv.WINDOW = win
+
+    def on_shown(*_args):
+        try:
+            from System import Action
+            from System.Windows.Forms import Screen
+            form = win.native
+
+            def go():
+                # La ventana sin marco debe maximizarse al area de trabajo (no tapar la barra de tareas)
+                try:
+                    form.MaximizedBounds = Screen.FromControl(form).WorkingArea
+                except Exception:  # noqa: BLE001
+                    pass
+                apply_window_icon(form, int(form.Handle.ToInt32()))
+
+            if form.InvokeRequired:
+                form.Invoke(Action(go))
+            else:
+                go()
+        except Exception as exc:  # noqa: BLE001
+            log("on_shown error: " + repr(exc))
+
+    try:
+        win.events.shown += on_shown
+        win.events.loaded += on_shown
+    except Exception as exc:  # noqa: BLE001
+        log("no se pudieron enganchar eventos: " + repr(exc))
+
+    log("iniciando pywebview (WebView2)…")
+    webview.start(private_mode=False, storage_path=os.path.join(srv.DATA_DIR, "webview"),
+                  gui="edgechromium", debug=False)
+    log("pywebview terminado")
+
+
+# ----------------------------------------------------------------------------- main
+def main() -> int:
+    if not single_instance():
+        return 0
+    try:
+        srv.register_launch()
+    except Exception:  # noqa: BLE001
+        pass
+    httpd = ThreadingHTTPServer(("127.0.0.1", 0), srv.Handler)
+    srv.HTTPD = httpd
+    port = httpd.server_address[1]
+    threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    log(f"Bease v{srv.read_version()} arrancando en http://127.0.0.1:{port}")
+    try:
+        import webview  # noqa: F401
+        native = True
+    except Exception as exc:  # noqa: BLE001
+        log("pywebview no disponible: " + repr(exc))
+        native = False
+    try:
+        if native:
+            try:
+                run_native(port)
+            except Exception:  # noqa: BLE001
+                log("ERROR en ventana nativa:\n" + traceback.format_exc())
+                srv.SHUTDOWN_FLAG.clear()
+                run_edge_fallback(port)
+        else:
+            run_edge_fallback(port)
+    finally:
+        srv.SHUTDOWN_FLAG.set()
+        try:
+            httpd.shutdown()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            httpd.server_close()
+        except Exception:  # noqa: BLE001
+            pass
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

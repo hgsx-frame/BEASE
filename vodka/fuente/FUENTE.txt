@@ -1,0 +1,60 @@
+VODKA 0.7.7 (GPL-3.0-or-later) recompilado para Bease 0.3.7.
+
+Origen del proyecto VODKA/LARP: https://github.com/larpcity/larp (crates larp-gpu y larp-hle).
+Build 10: overlay original de VODKA 0.7.7 con exactamente dos temas (blanco y negro), letras y
+acentos azules, sin naranja en ninguna parte; VRAM debug multicolor en F9.
+
+Overlay VODKA original:
+  - crates/larp-gpu/src/overlay.rs : layout, fuente pixelada y colores de VODKA 0.7.7; menu F10
+    de 952x663 con titulo "Settings", pestanas [Picture] [HDR & FX] [Untested] [Controls],
+    fila Limiter, 14 filas visibles, descripcion, efecto, estado y pistas; slider de FOV con
+    Reset. Sin splash ni icono de Bease y sin bloom.
+  - crates/larp-gpu/src/overlay/perf.rs : panel F9 (simple y completo) con grafica de frames,
+    1% low, 0.1% low, longest, GPU, CPU, RAM, VRAM/DXGI budget, memoria por pools del layer
+    (14 filas) y pipelines. Colores de los 14 pools multicolor, todos distintos, sin naranja:
+    Streamed cian #22d3ee (antes #f97316), Textures ambar #fbbf24, Copies verde #4ade80,
+    FedHeap celeste #38bdf8, Geometry violeta #c084fc, RayTracing coral #f87171, Bind turquesa
+    #2dd4bf, FrameGen rosa #f472b6, Sharpen menta #86efac, RayReconstruction periwinkle #818cf8,
+    Upload lima #a3e635, ReadBack arena #d6b28a, Diagnostics piedra #a89f96, AliasPool oro #fde047.
+    El espacio libre, lo no nombrado y el resto salen de la paleta activa (border_strong,
+    fg_subtle, surface_hover), nunca naranja.
+  - crates/larp-gpu/src/overlay/font.rs : fuente pixelada original de 0.7.7 (glifos propios
+    5x9 escalados a 10x18); sin font_atlas.bin ni bease_icon.bin incrustados.
+  - crates/larp-hle/src/settings/menu.rs : aspecto, orden, textos y titulo originales de 0.7.7.
+    Se conserva el control con raton y rueda: el cursor resalta filas, el clic selecciona/edita,
+    las mitades del valor ajustan, clic en pestana cambia de pagina, clic derecho cancela/cierra,
+    el slider de FOV se arrastra o se pulsa [Reset] y la rueda recorre filas o ajusta el valor.
+  - crates/larp-hle/src/modules/gameinput/mnk.rs : la rueda del raton alimenta el menu F10
+    mientras el overlay esta abierto.
+
+Temas (variable LARP_OVERLAY_THEME): solo dos paletas, ambas con letras/acento azules.
+  - VODKA_NEGRO (por defecto: sin variable, vacia, desconocida o cualquier otro nombre, y
+    "bease-dark", "vodka-oscuro", "negro", "ember", "obsidian", "zinc", "ink"; alias BEASE_DARK):
+    fondo #0c0b0a, bg_elevated #141210, surface #1c1917, surface_hover #26221f, border #2a2522,
+    border_strong #433b35, fg #a9cbff, fg_muted #7aa7f5, fg_subtle #5b82d6, accent #60a5fa,
+    ok #93c5fd, warn #bfdbfe, danger #3b82f6.
+  - VODKA_BLANCO ("bease", "bease-light", "vodka-blanco", "blanco", "paper", "chalk"; alias
+    BEASE): fondo #f7f6f3, bg_elevated #fdfdfc, surface #efede8, surface_hover #e5e2db,
+    border #dedbd4, border_strong #b5b0a6, fg #1d4ed8, fg_muted #2563eb, fg_subtle #3b82f6,
+    accent #2563eb, ok #1d4ed8, warn #1e40af, danger #1e3a8a.
+  - Se retiran las paletas EMBER, OBSIDIAN, PAPER, ZINC, CHALK, INK y VODKA_OSCURO. Los
+    overrides "preset=...;fg=...;accent=...;bg=..." siguen funcionando sobre las dos paletas.
+
+Cambios de la build 10 respecto a la build 9:
+  - Exactamente dos temas (VODKA_BLANCO y VODKA_NEGRO) con letras, acentos, ok/warn/danger en
+    azul; cero naranja #f97316 en overlay, menu y HUD. La unica excepcion de color es el
+    multicolor de los 14 pools del panel VRAM de F9 (sin naranja).
+  - Paleta por defecto sin variable: VODKA_NEGRO. Nombres antiguos ("ember", "obsidian", etc.)
+    mapean a una de las dos paletas; nunca dejan colores fuera de paleta.
+  - Tests: overlay::theme_tests (mapeos de nombres, alias BEASE != BEASE_DARK, hex exactos,
+    todos los acentos con B > R y distintos del naranja, defaults, overrides, parse_hex_rgb
+    sin panico con no ASCII) y overlay::perf::sampler::tests::vram_pool_colours_are_distinct_and_never_orange.
+
+Fixes conservados de la build 8:
+  - parse_hex_rgb valida exactamente 6 bytes ASCII hexadecimales y devuelve None sin panico
+    ante tokens no ASCII o malformados.
+  - La rueda del raton en edicion emite acciones limpias LEFT (anterior) / RIGHT (siguiente) y
+    el FOV avanza/retrocede sin saltar a Game default (el reset con tecla DOWN fisica sigue).
+
+Los archivos modificados se incluyen en esta misma carpeta (overlay.rs, font.rs, perf.rs,
+menu.rs, mouse.rs, fov.rs, mnk.rs) para cumplir la licencia GPL.

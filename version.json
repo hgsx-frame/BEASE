@@ -1,0 +1,77 @@
+{
+  "version": "0.3.7",
+  "date": "2026-12-18",
+  "notes": "VODKA incluido (instalación todo de una) con overlay Bease recompilado: tema claro/oscuro, intro y menú redondeado. Pestaña Mods, partidas exportar/importar, asistente de primera apertura, tema oscuro pizarra con bloom, fuentes y sonidos, rendimiento estimado y perfiles Series X / Series S. Actualizaciones de Bease y VODKA.",
+  "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
+  "changelog": [
+    {
+      "version": "0.3.7",
+      "date": "2026-12-18",
+      "title": "VODKA incluido con overlay Bease, Mods, asistente, tema oscuro y rendimiento",
+      "changes": [
+        "VODKA incluido en Bease: instálalo todo de una (vodka.exe recompilado con overlay estilo Bease, runtimes y lanzadores Series X / Series S) desde el asistente o desde Novedades.",
+        "Overlay de VODKA estilo Bease (opción 2, embebido en vodka.exe): intro/splash al abrir el menú F10, ventana «BEASE | Settings», esquinas redondeadas, banda de selección tipo píldora y tema oscuro pizarra con relieve, letras blancas con bloom y dorados brillantes.",
+        "Nueva pestaña Mods: plugins .asi/.dll y carpetas de la carpeta mods de VODKA; activar/desactivar, instalar ZIP y borrar guardando copia. Bloqueado mientras VODKA está abierto.",
+        "Partidas guardadas en Copias: exportar a ZIP, importar con copia automática de las actuales y abrir la carpeta.",
+        "Asistente de primera apertura en 5 pasos: carpetas del juego y de VODKA, partidas, tema/fuentes/sonido, componentes del PC con rendimiento estimado y perfil recomendado. Se puede reabrir desde Ajustes.",
+        "Tema oscuro pizarra con relieve y bloom, 4 paquetes de fuentes (Snow, Moderna, Clásica, Mono) y 3 paquetes de sonido (Snow, Cristal, Retro 8-bit) en Ambiente y en el asistente.",
+        "Rendimiento estimado según tu hardware real (GPU, VRAM, CPU y RAM) para Series X y Series S en 1080p, 1440p y 4K.",
+        "Perfiles recomendados Series X (el estable usado, stream budget 2600) y Series S (el usado antes, stream budget 3200), aplicables con un clic y copia de settings.ini.",
+        "Actualización de Bease y de VODKA desde el mismo manifiesto: Bease se descarga, se aplica al cerrarse y se vuelve a abrir; VODKA se actualiza conservando mods, ajustes y partidas.",
+        "Los lanzadores ya no llevan LARP_OVERLAY_THEME: el tema del overlay (bease o bease-dark) lo pasa Bease al lanzar.",
+        "Ventana «Bease · VODKA Control 0.3.7». El modo online queda para más adelante."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-18",
+      "title": "Edición final portable (sustituida por la 0.3.7)",
+      "changes": [
+        "Paquete portable: incluye Python embebido y todo lo necesario; se abre con doble clic en cualquier Windows 10/11 sin instalar nada.",
+        "Icono de la barra de tareas corregido: icono propio en todos los tamaños (16 a 256 px) y aplicación directa sobre la ventana.",
+        "Carpeta de VODKA detectada y configurable en Ajustes: funciona aunque VODKA esté en otra ruta.",
+        "Popup de valoración en el 4.º o 5.º arranque: «¿Te está gustando Bease?» con Sí / No y contador anónimo compartido.",
+        "Interfaz más limpia: fuera tarjetas y textos innecesarios; Novedades más simple.",
+        "Actualizaciones integradas contra el repositorio oficial y exportación de logs para soporte."
+      ]
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-12-18",
+      "title": "Snow Edition: la ventana se viste de invierno",
+      "changes": [
+        "Barra de título propia con arrastre nativo, minimizar, maximizar/restaurar y cerrar; la ventana ya no usa el marco de Windows.",
+        "Icono propio de Bease (copo blanco sobre cuadrado azul) en la ventana, la barra de tareas y la pestaña.",
+        "Intro animada al abrir: copo girando, letras BEASE, SNOW EDITION en oro animado y barra de carga; se puede saltar con un clic.",
+        "Modo navideño completo: guirnalda con bombillas y bolas, gorro de Papá Noel, árbol en la barra, regalos, estrella fugaz y destellos dorados; se puede desactivar.",
+        "Sonidos sintetizados distintos para hover, clic, pestañas, interruptores, desplegables, guardar, error, lanzar y detener; volumen y prueba de sonido en el popover Ambiente.",
+        "Nieve con profundidad, viento y copos dorados en Navidad, con opción de apagarla.",
+        "Animación de lanzamiento: velo con anillos, pasos (preparar, arrancar, esperar proceso), barra de progreso, confeti y resultado correcto o de error.",
+        "Nueva pestaña Config libre con los 126 ajustes del menú F10 de VODKA, buscador, filtros (Todos, Menú F10, Sin probar, Modificados) y grupo plegable.",
+        "Editor de texto completo de settings.ini con validación, avisos de claves desconocidas o valores raros y copia de seguridad automática.",
+        "Menús desplegables propios con cristal, relieve 3D, teclado, búsqueda por letra y sonido; fuera los select nativos.",
+        "Exportar logs a un ZIP en Documentos\\Bease exportaciones con logs, settings.ini, lanzadores, preferencias, versión, estado y resumen del sistema.",
+        "Ajustes visuales: letra del título más gruesa, SNOW EDITION en oro animado, botones 3D, pestañas con indicador deslizante, tarjetas con luz e inclinación suave.",
+        "Actualizaciones contra el repositorio hgsx-frame/BEASE con manifiesto version.json y botón de descarga."
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-18",
+      "title": "Primera nevada de Bease",
+      "changes": [
+        "Interfaz con tema de nieve: blanco, gris y azul fuerte, botones 3D, pestañas animadas y copos en movimiento.",
+        "Inicio: lanzar VODKA en Series X o Series S, detener el juego y ver estado en vivo (fps base, presentados, VRAM y reflejos).",
+        "Ajustes: edita settings.ini con validación y copia de seguridad automática; bloqueado mientras VODKA está abierto.",
+        "Monitor: gráfica de fps, VRAM frente a presupuesto, margen, nivel de presión, DLSS, reflejos de agua y errores.",
+        "Copias: historial de backups de settings.ini con restauración en un clic.",
+        "Novedades: historial de cambios y comprobación de actualizaciones contra un manifiesto version.json en un repo git."
+      ]
+    }
+  ],
+  "vodka": {
+    "version": "0.7.7",
+    "notes": "VODKA 0.7.7 con overlay Bease recompilado (tema claro/oscuro, intro, menú BEASE | Settings).",
+    "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v0.3.7/VODKA-0.7.7-overlay-Bease.zip"
+  }
+}

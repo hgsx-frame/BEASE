@@ -1,0 +1,16 @@
+{
+  "version": "0.7.7",
+  "base": "VODKA 0.7.7 (build 1.0.2.1) + overlay VODKA original con 2 temas (VODKA_BLANCO y VODKA_NEGRO), letras y acentos azules sin naranja (build 10)",
+  "notes": "Overlay VODKA 0.7.7 original (build 10): exactamente dos temas con letras y acentos azules y cero naranja #f97316. VODKA_NEGRO es el tema por defecto (sin variable, vacia o desconocida): fondo #0c0b0a, superficies #141210/#1c1917/#26221f, bordes #2a2522/#433b35, letras #a9cbff/#7aa7f5/#5b82d6, acento #60a5fa, ok #93c5fd, warn #bfdbfe, danger #3b82f6. VODKA_BLANCO (bease, bease-light, vodka-blanco, blanco, paper, chalk): fondo #f7f6f3, superficies #fdfdfc/#efede8/#e5e2db, bordes #dedbd4/#b5b0a6, letras #1d4ed8/#2563eb/#3b82f6, acento #2563eb, ok #1d4ed8, warn #1e40af, danger #1e3a8a. Alias BEASE=VODKA_BLANCO y BEASE_DARK=VODKA_NEGRO; nombres antiguos (ember, obsidian, zinc, ink, vodka-oscuro, etc.) mapean a una de las dos paletas y los overrides preset=...;fg=...;accent=... siguen funcionando. En F9 el desglose de VRAM por pools es multicolor sin naranja: Streamed cian #22d3ee en lugar del naranja #f97316, 14 colores distintos. Se conservan el titulo Settings, la fuente pixelada original, el control con raton y rueda, el slider de FOV, el arreglo de parse_hex_rgb (6 bytes ASCII hexadecimales, None sin panico ante tokens no ASCII o malformados) y la rueda en edicion con LEFT/RIGHT limpios para el FOV.",
+  "license": "GPL-3.0-or-later",
+  "source": "https://github.com/larpcity/larp",
+  "overlay_files": [
+    "fuente/overlay.rs",
+    "fuente/font.rs",
+    "fuente/perf.rs",
+    "fuente/menu.rs",
+    "fuente/mouse.rs",
+    "fuente/fov.rs",
+    "fuente/mnk.rs"
+  ]
+}

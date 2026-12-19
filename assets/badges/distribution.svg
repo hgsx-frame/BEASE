@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="20" role="img" aria-label="distribution: single unsigned .exe (coming soon)">
+  <title>distribution: single unsigned .exe (coming soon)</title>
+  <g shape-rendering="crispEdges">
+    <rect width="93" height="20" fill="#555"/>
+    <rect x="93" width="237" height="20" fill="#6b7280"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" font-weight="700">
+    <text x="46.5" y="14">distribution</text>
+    <text x="211.5" y="14">single unsigned .exe (coming soon)</text>
+  </g>
+</svg>

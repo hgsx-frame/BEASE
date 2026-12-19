@@ -1,0 +1,45 @@
+name: 🐞 Bug report
+description: Something in Bease is not working as it should
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping! Before submitting, check that a similar issue does not already exist.
+        For ideas or quick help: https://discord.gg/uRyqwdjZH
+        You can write in **English or Spanish**. Do not include tokens, passwords or personal data.
+  - type: input
+    id: version
+    attributes:
+      label: Bease version
+      placeholder: "0.3.7"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation format
+      options:
+        - Portable ZIP (Abrir Bease.cmd)
+        - Single .exe (unsigned)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens?
+      description: Steps to reproduce and expected result.
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: Your PC
+      placeholder: "Windows, CPU, GPU, VRAM, RAM, driver version"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: You can attach the ZIP from "Export logs" (check first that it contains no personal data).

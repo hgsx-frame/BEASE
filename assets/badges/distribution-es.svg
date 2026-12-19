@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="343" height="20" role="img" aria-label="Distribución: .exe único sin firmar (próximamente)">
+  <title>Distribución: .exe único sin firmar (próximamente)</title>
+  <g shape-rendering="crispEdges">
+    <rect width="93" height="20" fill="#555"/>
+    <rect x="93" width="250" height="20" fill="#6b7280"/>
+  </g>
+  <g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" font-weight="700">
+    <text x="46.5" y="14">Distribución</text>
+    <text x="218.0" y="14">.exe único sin firmar (próximamente)</text>
+  </g>
+</svg>

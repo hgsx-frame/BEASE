@@ -1,0 +1,6003 @@
+/* Bease · interfaz v0.2.0 (Snow Edition) */
+(() => {
+  'use strict';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const wait = (ms) => new Promise(res => setTimeout(res, ms));
+
+  // ------------------------------------------------------------------ etiquetas
+  const QUALITY_LABELS = { low: 'Bajo', medium: 'Medio', high: 'Alto', ultra: 'Ultra' };
+  const DLSS_LABELS = {
+    'default': 'Automático', native: 'Nativo (DLAA)', 'ultra quality': 'Ultra calidad', quality: 'Calidad',
+    balanced: 'Equilibrado', performance: 'Rendimiento', 'ultra performance': 'Ultra rendimiento',
+  };
+  const FG_LABELS = { off: 'Desactivado', '2x': '2x', '3x': '3x', '4x': '4x' };
+  const TEX_LABELS = { full: 'Completo', '1 level down': '1 nivel menos', '2 levels down': '2 niveles menos' };
+  const SHARP_LABELS = { off: 'Desactivado' };
+  const REFLEX_LABELS = { off: 'Desactivado', on: 'On', boost: 'Boost' };
+  const EXTRA_LABELS = {
+    borderless: 'Sin bordes (pantalla completa)', windowed: 'Ventana', auto: 'Automático', always: 'Siempre',
+    linear: 'Lineal', quadratic: 'Cuadrática', dlss: 'DLSS', fsr: 'FSR', xess: 'XeSS', rcas: 'RCAS', cas: 'CAS',
+    performance: 'Rendimiento', balanced: 'Equilibrado', quality: 'Calidad',
+  };
+  const QUALITY_KEYS = new Set(['global_illumination_quality', 'reflection_quality', 'mirror_quality', 'volumetrics_quality',
+    'volumetrics_lighting_quality', 'water_quality', 'water_lighting_quality', 'water_simulation_quality',
+    'water_surface_wave_sim_quality', 'water_tessellation_quality', 'directional_shadow_quality', 'lighting_quality',
+    'local_shadow_quality', 'particle_quality', 'subsurface_scatter_quality', 'texture_quality', 'bvh_quality',
+    'decal_quality', 'deepsurface_quality', 'fur_display_quality', 'hair_simulation_quality', 'texture_streaming_quality',
+    'pom_quality', 'shadow_alpha_shadow_quality', 'tree_quality', 'imposter_quality', 'timecycle_quality']);
+
+  function labelFor(key, value) {
+    const map = {
+      upscaler_mode: DLSS_LABELS, frame_generation: FG_LABELS, texture_detail: TEX_LABELS,
+      upscaler_sharpening: SHARP_LABELS, reflex: REFLEX_LABELS,
+    }[key];
+    if (map && map[value] !== undefined) return map[value];
+    if (value === 'on') return 'Activado';
+    if (value === 'off') return 'Desactivado';
+    if (QUALITY_KEYS.has(key) && QUALITY_LABELS[value]) return QUALITY_LABELS[value];
+    if (EXTRA_LABELS[value] !== undefined && !(key === 'display_mode' && value === 'windowed')) return EXTRA_LABELS[value];
+    return value ?? '—';
+  }
+  // etiqueta de una opción concreta de un desplegable
+  function choiceLabel(key, value) {
+    if (key === 'display_mode') return value === 'borderless' ? 'Sin bordes (pantalla completa)' : 'Ventana';
+    if (key === 'resolution') return value;
+    if (key === 'upscaler') return value === 'off' ? 'Desactivado (nativo)' : ({ dlss: 'DLSS', fsr: 'FSR', xess: 'XeSS' }[value] || value);
+    if (key === 'frame_generator') return ({ dlss: 'DLSS', fsr: 'FSR' }[value] || value);
+    return labelFor(key, value);
+  }
+
+  const ICONS = {
+    image: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m4.5 17 4.7-4.3 3.3 3 2.8-2.4 4.2 3.7"/></svg>',
+    light: '<svg viewBox="0 0 24 24"><path d="M12 3v2.4M5.2 6.2l1.7 1.7M18.8 6.2l-1.7 1.7M3 13h2.4M18.6 13H21"/><circle cx="12" cy="13" r="4.2"/><path d="M9.5 20h5"/></svg>',
+    speed: '<svg viewBox="0 0 24 24"><path d="M4.5 17a8.5 8.5 0 1 1 15 0"/><path d="m12 13 4-3.5"/><circle cx="12" cy="13" r="1.4"/></svg>',
+    sliders: '<svg viewBox="0 0 24 24"><path d="M4 7h8M16 7h4M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="14" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="13" cy="17" r="2"/></svg>',
+    flask: '<svg viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-4.6 8.2A2 2 0 0 0 7.1 20h9.8a2 2 0 0 0 1.7-2.8L14 9V3"/><path d="M8.5 15h7"/></svg>',
+  };
+
+  const SCHEMA = [
+    {
+      title: 'Imagen y escalado', icon: 'image',
+      items: [
+        { key: 'upscaler_mode', label: 'Escalado (DLSS)', hint: 'Resolución interna antes de reescalar a 1920x1080. Equilibrado = 1120x624.', type: 'dropdown' },
+        { key: 'frame_generation', label: 'Generación de fotogramas', hint: 'Fotogramas intermedios (no suben los fps base, sí los presentados).', type: 'dropdown' },
+        { key: 'upscaler_sharpening', label: 'Nitidez (RCAS)', hint: 'Filtro de nitidez posterior al escalado.', type: 'dropdown' },
+        { key: 'texture_detail', label: 'Detalle de texturas', hint: 'Baja niveles de mip para liberar VRAM; clave en tarjetas de 8 GB.', type: 'dropdown' },
+      ],
+    },
+    {
+      title: 'Luz, reflejos y agua', icon: 'light',
+      items: [
+        { key: 'global_illumination_quality', label: 'Iluminación global (GI)', hint: 'En Ultra los reflejos se trazan a resolución completa del render.', type: 'dropdown' },
+        { key: 'reflection_quality', label: 'Calidad de reflejos', hint: 'Reflejos de coches, cristales y superficies.', type: 'dropdown' },
+        { key: 'volumetrics_quality', label: 'Volumétricos', hint: 'Niebla, lluvia y haces de luz.', type: 'dropdown' },
+        { key: 'volumetrics_lighting_quality', label: 'Luz volumétrica', hint: 'Calidad de la iluminación de niebla y faros.', type: 'dropdown' },
+        { key: 'volumetrics_raymarch_resolution_unclamped', label: 'Raymarch a resolución completa', hint: 'Volumétricos sin recorte de resolución; más definición y más coste.', type: 'toggle' },
+        { key: 'ray_reconstruction', label: 'Ray Reconstruction', hint: 'Desruidado DLSS de reflejos/sombras RT. No mejora reflejos de baja resolución.', type: 'toggle' },
+        { key: 'water_quality', label: 'Calidad del agua', hint: 'Superficie y simulación del agua.', type: 'dropdown' },
+        { key: 'water_reflection_ssr', label: 'Reflejos SSR en agua', hint: 'Reflejos por trazado de pantalla sobre el agua.', type: 'toggle' },
+      ],
+    },
+    {
+      title: 'Respuesta y rendimiento', icon: 'speed',
+      items: [
+        { key: 'reflex', label: 'NVIDIA Reflex', hint: 'Reduce la latencia; Boost mantiene el reloj alto.', type: 'dropdown' },
+        { key: 'frame_warp', label: 'Reflex 2 · Frame Warp', hint: 'Corrige la vista según tu cámara antes de presentar.', type: 'toggle' },
+        { key: 'motion_blur', label: 'Motion blur', hint: 'Desenfoque de movimiento del motor.', type: 'toggle' },
+        { key: 'rain_fix', label: 'Rain Fix', hint: 'Arreglo oficial de lluvia de VODKA 0.7.7.', type: 'toggle' },
+        { key: '__stream_budget', label: 'Stream budget (Series X)', hint: 'Presupuesto de streaming en el lanzador de Series X; menor = menos VRAM.', type: 'number' },
+      ],
+    },
+  ];
+
+  const DEFAULT_PREFS = { christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light', font_pack: 'snow', sound_pack: 'snow' };
+  const FONT_LABELS = { snow: 'Snow', modern: 'Moderna', classic: 'Clásica', mono: 'Mono' };
+  const SOUND_LABELS = { snow: 'Campanillas de invierno', crystal: 'Cristal', retro: 'Retro 8-bit' };
+
+  // ------------------------------------------------------------------ estado global
+  let state = null;
+  let catalog = [];
+  let catalogAllowed = {};
+  let prefs = { ...DEFAULT_PREFS };
+  let draft = {};
+  let draftStream = null;
+  let profile = 'x';
+  let activeTab = 'home';
+  let backups = [];
+  let backupsLoaded = false;
+  let updatesData = null;
+  let updateCheck = null;
+  let modalAction = null;
+  let settingsBuilt = false;
+  let f10Built = false;
+  let f10Filter = 'all';
+  let f10Query = '';
+  let rawLoaded = false;
+  let rawDirty = false;
+  let rawStale = false;
+  let toastTimer = 0;
+  let introTimer = 0;
+  let introFinished = false;
+  let launching = false;
+  let volumeTimer = 0;
+  // v0.3.7: hardware, presets, partidas, mods, VODKA incluido y asistente
+  let cfgInfo = null;
+  let hwReport = null;
+  let hwLoading = false;
+  let presetsList = [];
+  let presetsLoaded = false;
+  let savesState = null;
+  let savesLoaded = false;
+  let modsState = null;
+  let modsLoaded = false;
+  let vodkaStatus = null;
+  let wizard = { open: false, step: 0, first: false, theme: 'light', font: 'snow', sound: 'snow', preset: null, origGame: '', origVodka: '', origSaves: '', savesTouched: false, hw: null };
+  let wizInited = false;
+
+  // ------------------------------------------------------------------ utilidades
+  async function api(path, method = 'GET', body) {
+    try {
+      const opts = { method, headers: {} };
+      if (body !== undefined) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(body);
+      }
+      const res = await fetch(path, opts);
+      return await res.json();
+    } catch (err) {
+      return { ok: false, error: 'Sin conexión con Bease: ' + err };
+    }
+  }
+
+  function sfx(kind) { try { if (window.SFX) window.SFX.play(kind); } catch (_) { /* noop */ } }
+
+  function toast(msg, kind = '') {
+    const el = $('#toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove('bad', 'good');
+    if (kind === 'bad') el.classList.add('bad');
+    else if (kind === 'good') el.classList.add('good');
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
+  }
+
+  function parseVersion(v) {
+    const parts = String(v == null ? '' : v).match(/\d+/g) || [];
+    return parts.slice(0, 4).map(n => parseInt(n, 10));
+  }
+  function versionAtLeast(a, b) {
+    const pa = parseVersion(a), pb = parseVersion(b);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const x = pa[i] || 0, y = pb[i] || 0;
+      if (x !== y) return x > y;
+    }
+    return true;
+  }
+  function fmt(n, digits = 1) {
+    if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
+    return Number(n).toFixed(digits);
+  }
+  function fmtInt(n) {
+    if (n === null || n === undefined || Number.isNaN(Number(n))) return '—';
+    return Math.round(Number(n)).toLocaleString('es-ES');
+  }
+  function setVal(target, text) {
+    const el = typeof target === 'string' ? $(target) : target;
+    if (!el) return;
+    const s = String(text);
+    if (el.textContent !== s) {
+      el.textContent = s;
+      el.classList.remove('bump');
+      void el.offsetWidth;
+      el.classList.add('bump');
+      setTimeout(() => el.classList.remove('bump'), 560);
+    }
+  }
+  function escapeHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+  function showToast(msg, kind) { toast(msg, kind); }
+
+  // ------------------------------------------------------------------ desplegable personalizado
+  const dropdowns = new Map();
+  const DD_CHEV = '<svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>';
+  const DD_CHECK = '<svg class="dd-check" viewBox="0 0 24 24"><path d="m5 12.5 4.4 4.4L19 7.3"/></svg>';
+  let openDD = null; // { inst, items, active }
+
+  function registerDropdown(inst) {
+    if (!dropdowns.has(inst.key)) dropdowns.set(inst.key, []);
+    dropdowns.get(inst.key).push(inst);
+  }
+
+  function createDropdown(key) {
+    const el = document.createElement('div');
+    el.className = 'dropdown';
+    el.tabIndex = 0;
+    el.setAttribute('role', 'combobox');
+    el.setAttribute('aria-haspopup', 'listbox');
+    el.setAttribute('aria-expanded', 'false');
+    el.dataset.key = key;
+    el.innerHTML = '<span class="dd-value"></span><span class="dd-chev">' + DD_CHEV + '</span>';
+    const valueEl = el.querySelector('.dd-value');
+    const allowed = (state && state.allowed && state.allowed[key]) || catalogAllowed[key] || [];
+    const inst = {
+      el, key,
+      options: allowed.map(v => ({ value: v, label: choiceLabel(key, v) })),
+      value: undefined,
+      setValue(v) {
+        inst.value = v;
+        const found = inst.options.find(o => o.value === v);
+        valueEl.textContent = found ? found.label : 'Sin definir';
+        el.classList.toggle('empty', !found);
+      },
+      setDisabled(d) {
+        el.classList.toggle('disabled', d);
+        el.tabIndex = d ? -1 : 0;
+        el.setAttribute('aria-disabled', d ? 'true' : 'false');
+        if (d && openDD && openDD.inst === inst) closeDropdown(true);
+      },
+    };
+    el.addEventListener('pointerdown', (ev) => {
+      if (el.classList.contains('disabled')) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (openDD && openDD.inst === inst) { closeDropdown(); return; }
+      openDropdown(inst);
+    });
+    el.addEventListener('keydown', (ev) => {
+      if (el.classList.contains('disabled')) return;
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (openDD && openDD.inst === inst) return;
+        openDropdown(inst);
+        if (ev.key === 'ArrowUp' && openDD) setDDActive(openDD.items.length - 1, true, true);
+      }
+    });
+    registerDropdown(inst);
+    return inst;
+  }
+
+  function setDDActive(idx, scroll, quiet = false) {
+    if (!openDD) return;
+    const n = openDD.items.length;
+    if (!n) return;
+    idx = ((idx % n) + n) % n;
+    openDD.active = idx;
+    openDD.items.forEach((it, i) => it.classList.toggle('active', i === idx));
+    const it = openDD.items[idx];
+    if (scroll && it) { try { it.scrollIntoView({ block: 'nearest' }); } catch (_) { /* noop */ } }
+    if (!quiet) sfx('hover');
+  }
+
+  function openDropdown(inst) {
+    const menu = $('#ddMenu');
+    if (!menu) return;
+    closeDropdown(true);
+    menu.innerHTML = '';
+    inst.options.forEach((o, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'dd-opt';
+      btn.tabIndex = -1;
+      btn.setAttribute('role', 'option');
+      btn.dataset.value = o.value;
+      const lab = document.createElement('span');
+      lab.className = 'dd-opt-label';
+      lab.textContent = o.label;
+      btn.appendChild(lab);
+      btn.insertAdjacentHTML('beforeend', DD_CHECK);
+      if (o.value === inst.value) { btn.classList.add('selected'); btn.setAttribute('aria-selected', 'true'); }
+      btn.addEventListener('pointerenter', () => { if (openDD) setDDActive(idx, false); });
+      btn.addEventListener('pointerdown', (ev) => { ev.preventDefault(); ev.stopPropagation(); });
+      btn.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); chooseDD(idx); });
+      menu.appendChild(btn);
+    });
+    const selIdx = Math.max(0, inst.options.findIndex(o => o.value === inst.value));
+    // medir y colocar (fixed) sin recortes
+    const r = inst.el.getBoundingClientRect();
+    const gap = 7;
+    const maxW = Math.min(440, Math.max(180, window.innerWidth - 16));
+    menu.style.display = 'block';
+    menu.style.visibility = 'hidden';
+    menu.style.left = '0px';
+    menu.style.top = '0px';
+    menu.style.bottom = 'auto';
+    menu.style.minWidth = Math.min(r.width, maxW) + 'px';
+    menu.style.width = 'max-content';
+    menu.style.maxWidth = maxW + 'px';
+    menu.style.maxHeight = 'none';
+    menu.classList.remove('open', 'up');
+    const natural = Math.min(maxW, Math.max(menu.offsetWidth, 180));
+    menu.style.width = natural + 'px';
+    const below = window.innerHeight - r.bottom - gap - 10;
+    const above = r.top - gap - 10;
+    const placeUp = below < 210 && above > below;
+    const maxH = Math.max(120, Math.min(370, placeUp ? above : below));
+    menu.style.maxHeight = maxH + 'px';
+    const left = Math.max(8, Math.min(window.innerWidth - natural - 8, r.left));
+    menu.style.left = left + 'px';
+    if (placeUp) {
+      menu.classList.add('up');
+      menu.style.top = 'auto';
+      menu.style.bottom = (window.innerHeight - r.top + gap) + 'px';
+    } else {
+      menu.style.bottom = 'auto';
+      menu.style.top = (r.bottom + gap) + 'px';
+    }
+    menu.style.visibility = '';
+    menu.style.display = '';
+    void menu.offsetWidth;
+    menu.classList.add('open');
+    menu.setAttribute('aria-hidden', 'false');
+    inst.el.classList.add('open');
+    inst.el.setAttribute('aria-expanded', 'true');
+    openDD = { inst, items: Array.from(menu.children), active: selIdx };
+    setDDActive(selIdx, true, true);
+    sfx('open');
+  }
+
+  function closeDropdown(silent = false) {
+    if (!openDD) return;
+    const inst = openDD.inst;
+    openDD = null;
+    const menu = $('#ddMenu');
+    if (menu) {
+      menu.classList.remove('open', 'up');
+      menu.setAttribute('aria-hidden', 'true');
+    }
+    inst.el.classList.remove('open');
+    inst.el.setAttribute('aria-expanded', 'false');
+    if (!silent) sfx('close');
+  }
+
+  function chooseDD(idx) {
+    if (!openDD) return;
+    const { inst, items } = openDD;
+    const val = items[idx] ? items[idx].dataset.value : undefined;
+    closeDropdown(true);
+    try { inst.el.focus({ preventScroll: true }); } catch (_) { /* noop */ }
+    if (val === undefined) return;
+    if ((draft[inst.key] ?? '') === val) { sfx('tick'); return; }
+    draft[inst.key] = val;
+    syncDropdownKey(inst.key);
+    sfx('select');
+    updateDirtyUI();
+  }
+
+  function syncDropdownKey(key) {
+    const list = dropdowns.get(key);
+    if (!list) return;
+    for (const inst of list) inst.setValue(draft[key]);
+  }
+
+  // ------------------------------------------------------------------ ajustes (borrador común)
+  function isDirty() {
+    if (!state) return false;
+    for (const key of Object.keys(state.allowed || {})) {
+      if ((draft[key] ?? '') !== (state.settings[key] ?? '')) return true;
+    }
+    return draftStream !== state.stream_budget;
+  }
+
+  function diffChanges() {
+    const changes = {};
+    if (!state) return changes;
+    for (const key of Object.keys(state.allowed || {})) {
+      if ((draft[key] ?? '') !== (state.settings[key] ?? '')) changes[key] = draft[key];
+    }
+    return changes;
+  }
+
+  function updateDirtyUI() {
+    if (!state) return;
+    const running = !!state.game_running;
+    const dirty = isDirty() && !running;
+    for (const id of ['#btnSave', '#btnDiscard', '#btnSaveF10', '#btnDiscardF10']) {
+      const b = $(id);
+      if (b) b.disabled = !dirty;
+    }
+    const n1 = $('#dirtyNote'), n2 = $('#dirtyNoteF10');
+    if (n1) n1.classList.toggle('show', dirty);
+    if (n2) n2.classList.toggle('show', dirty);
+    $$('.setting-row[data-key]').forEach(row => {
+      const key = row.dataset.key;
+      if (key === '__stream_budget') return;
+      row.classList.toggle('modified', (draft[key] ?? '') !== (state.settings[key] ?? ''));
+    });
+    if (f10Built && activeTab === 'freedom') applyF10Filter();
+    else if (f10Built) updateF10CountOnly();
+  }
+
+  function updateF10CountOnly() {
+    if (!state) return;
+    let changed = 0;
+    for (const s of catalog) if ((draft[s.key] ?? '') !== (state.settings[s.key] ?? '')) changed++;
+    const badge = $('#f10ChangedBadge');
+    if (badge) { badge.textContent = changed ? String(changed) : ''; badge.classList.toggle('show', changed > 0); }
+  }
+
+  function syncSettingsUI(force = false) {
+    if (!state) return;
+    const running = !!state.game_running;
+    const dirty = isDirty();
+    if (force || !dirty) {
+      draft = { ...(state.settings || {}) };
+      draftStream = state.stream_budget ?? 2600;
+      for (const [, list] of dropdowns) for (const inst of list) inst.setValue(draft[inst.key]);
+      $$('#settingsGroups input[type="checkbox"][data-key]').forEach(chk => { chk.checked = draft[chk.dataset.key] === 'on'; });
+      const inp = $('#streamBudgetInput');
+      if (inp) inp.value = draftStream;
+      $$('.chip-btn[data-budget]').forEach(c => c.classList.toggle('active', parseInt(c.dataset.budget, 10) === draftStream));
+    }
+    for (const [, list] of dropdowns) for (const inst of list) inst.setDisabled(running);
+    $$('#settingsGroups input[type="checkbox"][data-key], #streamBudgetInput, .chip-btn[data-budget]').forEach(el => { el.disabled = running; });
+    for (const id of ['#settingsBanner', '#f10Banner']) {
+      const b = $(id);
+      if (b) b.classList.toggle('hidden', !running);
+    }
+    const rawEditor = $('#rawEditor'), btnSaveRaw = $('#btnSaveRaw'), btnReloadRaw = $('#btnReloadRaw');
+    if (rawEditor) rawEditor.disabled = running;
+    if (btnSaveRaw) btnSaveRaw.disabled = running || !rawLoaded || !rawDirty;
+    if (btnReloadRaw) btnReloadRaw.disabled = running;
+    if (running) closeDropdown(true);
+    updateDirtyUI();
+  }
+
+  // ------------------------------------------------------------------ construir Ajustes
+  function buildSettings() {
+    const host = $('#settingsGroups');
+    if (!host || settingsBuilt) return;
+    host.innerHTML = '';
+    for (const group of SCHEMA) {
+      const wrap = document.createElement('div');
+      wrap.className = 'settings-group';
+      const title = document.createElement('div');
+      title.className = 'group-title';
+      title.innerHTML = (ICONS[group.icon] || '') + '<span>' + escapeHtml(group.title) + '</span>';
+      const card = document.createElement('div');
+      card.className = 'group-card glass';
+
+      for (const item of group.items) {
+        const row = document.createElement('div');
+        row.className = 'setting-row';
+        row.dataset.key = item.key;
+        const info = document.createElement('div');
+        info.className = 'setting-info';
+        info.innerHTML = '<strong>' + escapeHtml(item.label) + '</strong><span>' + escapeHtml(item.hint) + '</span>';
+        const ctrl = document.createElement('div');
+        ctrl.className = 'setting-control';
+
+        if (item.type === 'dropdown') {
+          const inst = createDropdown(item.key);
+          ctrl.appendChild(inst.el);
+        } else if (item.type === 'toggle') {
+          const sw = document.createElement('label');
+          sw.className = 'switch';
+          sw.innerHTML = '<input type="checkbox" data-key="' + item.key + '"><span class="slider"></span>';
+          ctrl.appendChild(sw);
+        } else if (item.type === 'number') {
+          const nw = document.createElement('div');
+          nw.className = 'number-wrap';
+          for (const val of [2200, 2600, 3000, 3200]) {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'chip-btn';
+            chip.dataset.budget = String(val);
+            chip.dataset.sfx = 'select';
+            chip.textContent = String(val);
+            chip.addEventListener('click', () => {
+              const inp = $('#streamBudgetInput');
+              if (inp && !inp.disabled) { inp.value = val; }
+              draftStream = val;
+              $$('.chip-btn[data-budget]').forEach(c => c.classList.toggle('active', parseInt(c.dataset.budget, 10) === val));
+              updateDirtyUI();
+            });
+            nw.appendChild(chip);
+          }
+          const inp = document.createElement('input');
+          inp.type = 'number';
+          inp.step = '100';
+          inp.min = '1024';
+          inp.max = '8192';
+          inp.id = 'streamBudgetInput';
+          inp.addEventListener('input', () => {
+            const v = parseInt(inp.value, 10);
+            draftStream = Number.isFinite(v) ? v : null;
+            $$('.chip-btn[data-budget]').forEach(c => c.classList.toggle('active', parseInt(c.dataset.budget, 10) === draftStream));
+            updateDirtyUI();
+          });
+          nw.appendChild(inp);
+          ctrl.appendChild(nw);
+        }
+        row.appendChild(info);
+        row.appendChild(ctrl);
+        card.appendChild(row);
+      }
+      wrap.appendChild(title);
+      wrap.appendChild(card);
+      host.appendChild(wrap);
+    }
+    settingsBuilt = true;
+  }
+
+  // ------------------------------------------------------------------ construir Config libre (F10)
+  function buildF10Row(s) {
+    const row = document.createElement('div');
+    row.className = 'setting-row f10-row';
+    row.dataset.key = s.key;
+    row.dataset.page = s.page;
+    row.dataset.search = (s.key + ' ' + s.label + ' ' + s.about + ' ' + s.choices.map(c => choiceLabel(s.key, c)).join(' ')).toLowerCase();
+    const info = document.createElement('div');
+    info.className = 'setting-info';
+    const strong = document.createElement('strong');
+    strong.appendChild(document.createTextNode(s.label));
+    const chip = document.createElement('code');
+    chip.className = 'key-chip';
+    chip.textContent = s.key;
+    strong.appendChild(chip);
+    const about = document.createElement('span');
+    about.textContent = s.about;
+    info.appendChild(strong);
+    info.appendChild(about);
+    const ctrl = document.createElement('div');
+    ctrl.className = 'setting-control';
+    const inst = createDropdown(s.key);
+    inst.el.dataset.f10 = '1';
+    ctrl.appendChild(inst.el);
+    row.appendChild(info);
+    row.appendChild(ctrl);
+    return row;
+  }
+
+  function buildF10() {
+    const host = $('#f10List');
+    if (!host || !state) return;
+    host.innerHTML = '';
+    const groups = [
+      { id: 'picture', title: 'Imagen y rendimiento · menú F10', hint: 'Lo que ves en el menú F10 del juego', icon: ICONS.sliders },
+      { id: 'untested', title: 'Sin probar · F10', hint: 'Opciones avanzadas que VODKA no ha medido', icon: ICONS.flask },
+    ];
+    for (const g of groups) {
+      const items = catalog.filter(s => s.page === g.id);
+      if (!items.length) continue;
+      const wrap = document.createElement('div');
+      wrap.className = 'f10-group ' + g.id + (g.id === 'untested' ? ' collapsed' : '');
+      wrap.dataset.group = g.id;
+      const isToggle = g.id === 'untested';
+      const head = document.createElement(isToggle ? 'button' : 'div');
+      head.className = 'f10-group-head';
+      if (isToggle) head.type = 'button';
+      let inner = '<span class="g-ico">' + g.icon + '</span><span class="g-title">' + escapeHtml(g.title) + '</span><span class="g-count">' + items.length + ' ajustes</span>';
+      if (isToggle) inner += '<span class="g-hint"><span class="g-hint-text">Mostrar</span><svg class="g-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>';
+      head.innerHTML = inner;
+      if (isToggle) {
+        head.dataset.sfx = 'none';
+        head.addEventListener('click', () => {
+          wrap.classList.toggle('collapsed');
+          updateF10CollapseLabels();
+          sfx(wrap.classList.contains('collapsed') ? 'toggleOff' : 'toggleOn');
+        });
+      }
+      const body = document.createElement('div');
+      body.className = 'f10-body glass';
+      for (const s of items) body.appendChild(buildF10Row(s));
+      wrap.appendChild(head);
+      wrap.appendChild(body);
+      host.appendChild(wrap);
+    }
+    const empty = document.createElement('div');
+    empty.className = 'f10-empty';
+    empty.id = 'f10Empty';
+    empty.hidden = true;
+    empty.textContent = 'No hay ajustes que coincidan con la búsqueda.';
+    host.appendChild(empty);
+    f10Built = true;
+    const total = $('#f10Total');
+    if (total) total.textContent = String(catalog.length);
+    applyF10Filter();
+    updateF10CollapseLabels();
+  }
+
+  function updateF10CollapseLabels() {
+    const g = $('#f10List .f10-group.untested');
+    if (!g) return;
+    const hint = g.querySelector('.g-hint-text');
+    if (hint) hint.textContent = g.classList.contains('collapsed') ? 'Mostrar' : 'Ocultar';
+  }
+
+  function applyF10Filter() {
+    if (!f10Built) return;
+    const terms = f10Query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const filter = f10Filter;
+    let visibleTotal = 0;
+    for (const group of $$('#f10List .f10-group')) {
+      const gid = group.dataset.group;
+      let gVisible = 0;
+      for (const row of group.querySelectorAll('.f10-row')) {
+        const key = row.dataset.key;
+        const changed = (draft[key] ?? '') !== ((state && state.settings[key]) ?? '');
+        const matchQ = terms.every(w => row.dataset.search.includes(w));
+        const matchF = filter === 'all' || (filter === 'picture' && gid === 'picture') || (filter === 'untested' && gid === 'untested') || (filter === 'changed' && changed);
+        const show = matchQ && matchF;
+        row.hidden = !show;
+        if (show) { gVisible++; visibleTotal++; }
+      }
+      group.classList.toggle('hidden', gVisible === 0);
+      const forceOpen = filter === 'untested' || filter === 'changed';
+      group.classList.toggle('force-open', forceOpen);
+      group.classList.toggle('searching', terms.length > 0);
+    }
+    const empty = $('#f10Empty');
+    if (empty) {
+      empty.hidden = visibleTotal > 0;
+      if (!visibleTotal) empty.textContent = filter === 'changed' ? 'No hay ajustes modificados todavía. Cambia algún valor y aparecerán aquí.' : 'No hay ajustes que coincidan con la búsqueda.';
+    }
+    const countEl = $('#f10Count');
+    if (countEl) countEl.textContent = visibleTotal + ' de ' + catalog.length + ' ajustes';
+    updateF10CountOnly();
+  }
+
+  // ------------------------------------------------------------------ editor libre (texto)
+  function clearRawWarnings() { const w = $('#rawWarnings'); if (w) w.innerHTML = ''; }
+  function pushRawWarning(kind, msg) {
+    const w = $('#rawWarnings');
+    if (!w) return;
+    const d = document.createElement('div');
+    d.className = 'issue' + (kind === 'ok' ? ' ok' : kind === 'bad' ? ' bad' : '');
+    d.textContent = msg;
+    w.appendChild(d);
+  }
+  function updateRawNote() {
+    const note = $('#rawNote');
+    if (!note) return;
+    note.textContent = rawStale
+      ? 'Hay cambios sin guardar en este editor. El settings.ini del disco cambió después: pulsa «Recargar» para descartar el borrador o «Guardar texto» para aplicar tu versión.'
+      : 'Se guarda con copia de seguridad automática. Bloqueado con VODKA abierto.';
+  }
+  function rawDraftWarningText() {
+    return rawDirty ? '\n\nTienes cambios sin guardar en el editor de texto libre: se conservarán, pero no incluirán este cambio. Recárgalo después si quieres ver el settings.ini actualizado.' : '';
+  }
+  function markRawDirty() {
+    rawDirty = true;
+    const b = $('#btnSaveRaw');
+    if (b) b.disabled = !rawLoaded || !rawDirty || !!(state && state.game_running);
+  }
+  async function loadRaw() {
+    const ta = $('#rawEditor');
+    if (!ta) return;
+    ta.placeholder = 'Cargando settings.ini…';
+    const r = await api('/api/settings/raw');
+    clearRawWarnings();
+    if (!r.ok) {
+      ta.value = '';
+      ta.placeholder = 'No se pudo leer settings.ini';
+      pushRawWarning('bad', r.error || 'No se pudo leer settings.ini.');
+      rawLoaded = false;
+      return;
+    }
+    ta.value = r.text || '';
+    rawLoaded = true;
+    rawDirty = false;
+    rawStale = false;
+    updateRawNote();
+    const b = $('#btnSaveRaw');
+    if (b) b.disabled = true;
+  }
+  async function saveRaw() {
+    if (!state || state.game_running) { toast('Cierra VODKA antes de guardar settings.ini.', 'bad'); sfx('error'); return; }
+    const ta = $('#rawEditor');
+    if (!ta) return;
+    if (rawStale) {
+      openModal({
+        title: '¿Guardar el borrador antiguo?',
+        text: 'settings.ini cambió en el disco después de que abrieras el editor. Si guardas ahora, tu texto sustituirá esos cambios.\n\nPulsa «Recargar» si prefieres descartar el borrador y ver el settings.ini actual.',
+        confirm: 'Guardar mi texto igualmente', cancel: 'Cancelar',
+        onConfirm: () => { rawStale = false; saveRaw(); },
+      });
+      return;
+    }
+    const btn = $('#btnSaveRaw');
+    if (btn) btn.disabled = true;
+    clearRawWarnings();
+    const r = await api('/api/settings/raw', 'POST', { text: ta.value });
+    if (!r.ok) {
+      pushRawWarning('bad', r.error || 'No se pudo guardar settings.ini.');
+      toast(r.error || 'No se pudo guardar settings.ini.', 'bad');
+      sfx('error');
+      if (btn) btn.disabled = false;
+      return;
+    }
+    pushRawWarning('ok', r.message || 'settings.ini guardado.');
+    (r.warnings || []).forEach(w => pushRawWarning('warn', w));
+    if (typeof r.text === 'string') { ta.value = r.text; }
+    rawDirty = false;
+    rawStale = false;
+    updateRawNote();
+    sfx('save');
+    toast(r.message || 'settings.ini guardado.', 'good');
+    if (window.BeaseFX) window.BeaseFX.burst(window.innerWidth / 2, window.innerHeight * 0.42, { count: 28, power: 430, life: 0.9 });
+    await refreshState(true);
+    if (btn) btn.disabled = !rawDirty;
+  }
+
+  // ------------------------------------------------------------------ preferencias de ambiente
+  function updateVolUI() {
+    const vol = Math.round((Number(prefs.volume) || 0) * 100);
+    const rng = $('#rngVolume'), lab = $('#volLabel');
+    if (rng) { rng.value = String(vol); rng.style.setProperty('--fill', vol + '%'); }
+    if (lab) lab.textContent = vol + '%';
+    const c1 = $('#chkChristmas'), c2 = $('#chkSounds'), c3 = $('#chkSnow');
+    if (c1) c1.checked = !!prefs.christmas;
+    if (c2) c2.checked = !!prefs.sounds;
+    if (c3) c3.checked = !!prefs.snow;
+    const btnX = $('#btnChristmas');
+    if (btnX) {
+      btnX.setAttribute('aria-pressed', prefs.christmas ? 'true' : 'false');
+      btnX.title = (prefs.christmas ? 'Desactivar' : 'Activar') + ' el modo navideño';
+    }
+    const theme = ['dark', 'bubblegum', 'lime'].includes(prefs.theme) ? prefs.theme : 'light';
+    $$('#themeSeg [data-theme]').forEach(b => {
+      const on = b.dataset.theme === theme;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('#fontPackChips [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === (prefs.font_pack || 'snow')));
+    $$('#soundPackChips [data-sound]').forEach(b => b.classList.toggle('active', b.dataset.sound === (prefs.sound_pack || 'snow')));
+    const fl = $('#fontPackLabel'); if (fl) fl.textContent = FONT_LABELS[prefs.font_pack] || 'Snow';
+    const sl = $('#soundPackLabel'); if (sl) sl.textContent = SOUND_LABELS[prefs.sound_pack] || SOUND_LABELS.snow;
+    syncWizStyle();
+  }
+
+  function applyPrefs() {
+    document.body.classList.toggle('christmas-on', !!prefs.christmas);
+    document.body.classList.toggle('snow-off', !prefs.snow);
+    for (const t of ['dark', 'bubblegum', 'lime']) {
+      document.body.classList.toggle('theme-' + t, prefs.theme === t);
+    }
+    for (const f of ['snow', 'classic', 'modern', 'mono']) document.body.classList.toggle('font-' + f, (prefs.font_pack || 'snow') === f);
+    if (window.SFX) {
+      if (window.SFX.setPack) window.SFX.setPack(prefs.sound_pack || 'snow');
+      window.SFX.setEnabled(!!prefs.sounds); window.SFX.setVolume(prefs.volume);
+    }
+    updateVolUI();
+    if (window.BeaseFX) window.BeaseFX.setDust(!!prefs.christmas);
+    if (prefs.christmas) buildGarland();
+  }
+
+  let audioReady = false;
+  function unlockAudio() {
+    if (audioReady || !window.SFX) return;
+    audioReady = true;
+    window.SFX.setEnabled(!!prefs.sounds);
+    window.SFX.setVolume(prefs.volume);
+    window.SFX.unlock();
+  }
+
+  async function persistPrefs(changes) {
+    const before = { ...prefs };
+    Object.assign(prefs, changes);
+    applyPrefs();
+    const r = await api('/api/prefs', 'POST', { changes });
+    if (!r || !r.ok) {
+      prefs = before;
+      applyPrefs();
+      toast((r && r.error) || 'No se pudieron guardar las preferencias.', 'bad');
+      sfx('error');
+      return false;
+    }
+    prefs = { ...DEFAULT_PREFS, ...(r.prefs || {}) };
+    applyPrefs();
+    return true;
+  }
+
+  function setChristmas(next) {
+    next = !!next;
+    const prev = !!prefs.christmas;
+    if (next === prev) { updateVolUI(); return; }
+    prefs.christmas = next;
+    applyPrefs();
+    if (next) {
+      sfx('xmasOn');
+      if (window.BeaseFX) {
+        window.BeaseFX.setDust(true);
+        window.BeaseFX.burst(window.innerWidth / 2, 92, { count: 36, power: 470, angle: Math.PI / 2, spread: 150, life: 1.1, gravity: 520 });
+      }
+    } else {
+      sfx('xmasOff');
+    }
+    api('/api/prefs', 'POST', { changes: { christmas: next } }).then(r => {
+      if (r && r.ok) { prefs = { ...DEFAULT_PREFS, ...(r.prefs || {}) }; applyPrefs(); }
+      else { prefs.christmas = prev; applyPrefs(); toast('No se pudo guardar el modo navideño.', 'bad'); }
+    });
+  }
+
+  function openPopover() {
+    const p = $('#ambPop');
+    if (!p) return;
+    p.classList.add('show');
+    p.setAttribute('aria-hidden', 'false');
+    const b = $('#btnAmbience'); if (b) b.setAttribute('aria-expanded', 'true');
+  }
+  function closePopover(silent = false) {
+    const p = $('#ambPop');
+    if (!p || !p.classList.contains('show')) return;
+    p.classList.remove('show');
+    p.setAttribute('aria-hidden', 'true');
+    const b = $('#btnAmbience'); if (b) b.setAttribute('aria-expanded', 'false');
+    if (!silent) sfx('close');
+  }
+
+  function initAmbienceEvents() {
+    const btn = $('#btnAmbience');
+    if (btn) btn.addEventListener('click', () => {
+      const p = $('#ambPop');
+      if (p && p.classList.contains('show')) closePopover();
+      else { openPopover(); sfx('open'); }
+    });
+    const close = $('#ambClose');
+    if (close) close.addEventListener('click', () => closePopover(true));
+    const bX = $('#btnChristmas');
+    if (bX) bX.addEventListener('click', () => setChristmas(!prefs.christmas));
+    const c1 = $('#chkChristmas');
+    if (c1) c1.addEventListener('change', () => setChristmas(c1.checked));
+    const c2 = $('#chkSounds');
+    if (c2) c2.addEventListener('change', () => {
+      if (c2.checked) {
+        prefs.sounds = true;
+        applyPrefs();
+        unlockAudio();
+        sfx('toggleOn');
+      } else {
+        sfx('toggleOff');
+        prefs.sounds = false;
+        applyPrefs();
+      }
+      persistPrefs({ sounds: !!c2.checked });
+    });
+    const c3 = $('#chkSnow');
+    if (c3) c3.addEventListener('change', () => {
+      prefs.snow = c3.checked;
+      applyPrefs();
+      sfx(c3.checked ? 'toggleOn' : 'toggleOff');
+      persistPrefs({ snow: !!c3.checked });
+    });
+    const rng = $('#rngVolume');
+    if (rng) {
+      rng.addEventListener('input', () => {
+        const v = Math.max(0, Math.min(100, Number(rng.value) || 0));
+        prefs.volume = v / 100;
+        rng.style.setProperty('--fill', v + '%');
+        const lab = $('#volLabel'); if (lab) lab.textContent = v + '%';
+        if (window.SFX) window.SFX.setVolume(prefs.volume);
+        clearTimeout(volumeTimer);
+        volumeTimer = setTimeout(() => persistPrefs({ volume: prefs.volume }), 280);
+      });
+      rng.addEventListener('change', () => {
+        clearTimeout(volumeTimer);
+        sfx('tick');
+        persistPrefs({ volume: prefs.volume });
+      });
+    }
+    const test = $('#btnTestSound');
+    if (test) test.addEventListener('click', () => {
+      if (!prefs.sounds) { toast('Los sonidos están desactivados. Actívalos para probarlos.', 'bad'); return; }
+      unlockAudio();
+      if (window.SFX) { window.SFX.setEnabled(true); window.SFX.setVolume(prefs.volume); }
+      sfx('sparkle');
+      setTimeout(() => sfx('save'), 260);
+    });
+    $$('#themeSeg [data-theme]').forEach(b => b.addEventListener('click', () => {
+      const t = ['light', 'dark', 'bubblegum', 'lime'].includes(b.dataset.theme) ? b.dataset.theme : 'light';
+      if ((prefs.theme || 'light') === t) return;
+      unlockAudio();
+      sfx(t === 'light' ? 'toggle' : 'toggleOn');
+      // persistPrefs aplica al instante y revierte prefs/clases si el POST falla.
+      persistPrefs({ theme: t });
+    }));
+    $$('#fontPackChips [data-font]').forEach(b => b.addEventListener('click', () => {
+      const f = b.dataset.font || 'snow';
+      if ((prefs.font_pack || 'snow') === f) return;
+      prefs.font_pack = f; applyPrefs();
+      sfx('tick');
+      persistPrefs({ font_pack: f });
+    }));
+    $$('#soundPackChips [data-sound]').forEach(b => b.addEventListener('click', () => {
+      const s = b.dataset.sound || 'snow';
+      if ((prefs.sound_pack || 'snow') === s) return;
+      unlockAudio();
+      prefs.sound_pack = s; applyPrefs();
+      if (prefs.sounds) sfx('sparkle');
+      persistPrefs({ sound_pack: s });
+    }));
+  }
+
+  // ------------------------------------------------------------------ guirnalda y bolas navideñas
+  let garlandW = 0;
+  function buildGarland() {
+    const wire = $('#garlandWire'), bulbs = $('#garlandBulbs'), wrap = $('#garlandWrap');
+    if (!wire || !bulbs || !wrap) return;
+    const W = Math.max(360, Math.round(wrap.clientWidth || window.innerWidth || 1000));
+    if (garlandW === W && bulbs.childElementCount) return;
+    garlandW = W;
+    const H = 92, yTop = 6, sag = 30;
+    const swags = Math.max(3, Math.min(7, Math.round(W / 360)));
+    const segW = W / swags;
+    const yAt = (x) => {
+      const u = Math.min(0.99999, Math.max(0, x / segW));
+      const t = u - Math.floor(u);
+      return yTop + sag * Math.sin(Math.PI * t);
+    };
+    let d = 'M 0 ' + yTop;
+    for (let s = 0; s < swags; s++) {
+      const x0 = s * segW, x1 = (s + 1) * segW, xm = (x0 + x1) / 2;
+      d += ' Q ' + xm.toFixed(1) + ' ' + (yTop + sag * 2).toFixed(1) + ' ' + x1.toFixed(1) + ' ' + yTop;
+    }
+    wire.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    wire.setAttribute('preserveAspectRatio', 'none');
+    wire.innerHTML =
+      '<path d="' + d + '" fill="none" stroke="rgba(16,52,130,.28)" stroke-width="4.5" stroke-linecap="round" transform="translate(0,2.5)"/>' +
+      '<path d="' + d + '" fill="none" stroke="#2a5db0" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<path d="' + d + '" fill="none" stroke="#9cc8ff" stroke-width="1" stroke-linecap="round" opacity=".75" transform="translate(0,-1)"/>';
+
+    const palette = [
+      ['#ffe07a', '#f0a500', 'rgba(255,200,70,.92)'],
+      ['#8fc2ff', '#1f66ff', 'rgba(90,160,255,.92)'],
+      ['#ff8a8a', '#d61f33', 'rgba(255,92,92,.88)'],
+      ['#8fc2ff', '#1f66ff', 'rgba(90,160,255,.92)'],
+      ['#ffffff', '#cfe3ff', 'rgba(225,238,255,.92)'],
+      ['#ffe07a', '#f0a500', 'rgba(255,200,70,.92)'],
+      ['#7cf0b8', '#0f9d74', 'rgba(90,230,165,.85)'],
+      ['#ff8a8a', '#d61f33', 'rgba(255,92,92,.88)'],
+    ];
+    const n = Math.max(14, Math.round((W - 20) / 46));
+    let html = '';
+    for (let i = 0; i < n; i++) {
+      const x = 10 + (W - 20) * (i + 0.5) / n;
+      const y = yAt(x) + 2.5;
+      const p = palette[i % palette.length];
+      const delay = (-((i * 0.37) % 2.8)).toFixed(2);
+      html += '<span class="bulb" style="left:' + x.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;--c:' + p[0] + ';--c2:' + p[1] + ';--g:' + p[2] + ';--d:' + delay + 's"></span>';
+    }
+    bulbs.innerHTML = html;
+
+    // bolas colgantes: en los picos entre arcadas y en el centro de cada arcada
+    const balls = [];
+    for (let s = 1; s < swags; s++) {
+      balls.push({ x: s * segW, y: yTop, len: 16 + ((s * 9) % 13), size: 23 + ((s * 5) % 8) });
+    }
+    for (let s = 0; s < swags; s++) {
+      const cx = (s + 0.5) * segW;
+      if (cx < 250) continue; // no tapar la marca ni el título en la esquina izquierda
+      balls.push({ x: cx, y: yTop + sag, len: 9 + ((s * 7) % 9), size: 19 + ((s * 4) % 7) });
+    }
+    const ballBg = [
+      'radial-gradient(circle at 34% 28%, #fff 0%, #ff8a8a 26%, #e0243a 62%, #8f0d20 100%)',
+      'radial-gradient(circle at 34% 28%, #fffbe8 0%, #ffe07a 26%, #e0a41f 62%, #8a5a08 100%)',
+      'radial-gradient(circle at 34% 28%, #fff 0%, #8fc2ff 26%, #2464ea 62%, #0b2f9a 100%)',
+    ];
+    let bh = '';
+    balls.forEach((b, i) => {
+      const sway = (4.6 + (i % 4) * 0.55).toFixed(2);
+      const delay = (-(i * 0.9)).toFixed(2);
+      bh += '<div class="xmas-ball" style="left:' + (b.x - 16).toFixed(1) + 'px;top:' + b.y.toFixed(1) + 'px;width:32px;--len:' + b.len + 'px;--bs:' + b.size + 'px;--sway:' + sway + 's;animation-delay:' + delay + 's">' +
+        '<div class="xstring"></div><div class="xcap"></div><div class="xball" style="--bg:' + ballBg[i % ballBg.length] + '"></div></div>';
+    });
+    let oldBalls = wrap.querySelector('.xmas-balls');
+    if (!oldBalls) { oldBalls = document.createElement('div'); oldBalls.className = 'xmas-balls'; wrap.appendChild(oldBalls); }
+    oldBalls.innerHTML = bh;
+  }
+
+  let resizeTimer = 0;
+  function onWinResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      positionIndicator();
+      garlandW = 0;
+      if (prefs.christmas) buildGarland(); else garlandW = 0;
+      if (activeTab === 'monitor') drawSparkline();
+    }, 120);
+  }
+
+  // ------------------------------------------------------------------ intro
+  function finishIntro(fromClick) {
+    if (introFinished) return;
+    introFinished = true;
+    clearTimeout(introTimer);
+    document.body.classList.remove('booting');
+    document.body.classList.add('ready');
+    if (fromClick) { unlockAudio(); sfx('sparkle'); }
+    setTimeout(() => { const i = $('#intro'); if (i) i.classList.add('gone'); }, 950);
+    if (pendingFeedback) scheduleFeedback(1300);
+    // primera apertura: asistente de configuración (tras desvanecerse la intro)
+    setTimeout(() => { if (state && !state.setup_done && !wizard.open) openWizard(true); }, 1250);
+  }
+  function runIntro() {
+    const intro = $('#intro');
+    if (!intro) { finishIntro(false); return; }
+    if (document.documentElement.classList.contains('no-motion')) { finishIntro(false); return; }
+    intro.addEventListener('pointerdown', (ev) => { ev.preventDefault(); finishIntro(true); });
+    const onKey = (ev) => {
+      if (introFinished) { window.removeEventListener('keydown', onKey); return; }
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') { finishIntro(true); window.removeEventListener('keydown', onKey); }
+    };
+    window.addEventListener('keydown', onKey);
+    introTimer = setTimeout(() => finishIntro(false), 2350);
+  }
+
+  // ------------------------------------------------------------------ pestañas
+  function positionIndicator() {
+    const ind = $('#tabIndicator'), act = $('#tabs .tab.active');
+    if (!ind || !act) return;
+    ind.style.width = act.offsetWidth + 'px';
+    ind.style.transform = 'translateX(' + act.offsetLeft + 'px)';
+  }
+
+  function switchTab(name, opts = {}) {
+    const tab = $('#tabs .tab[data-tab="' + name + '"]');
+    const panel = $('#panel-' + name);
+    if (!tab || !panel) return;
+    if (!opts.silent && activeTab === name) { positionIndicator(); return; }
+    closeDropdown(true);
+    closePopover(true);
+    activeTab = name;
+    $$('#tabs .tab').forEach(t => {
+      const on = t === tab;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    $$('main .panel').forEach(p => p.classList.toggle('active', p === panel));
+    panel.scrollTop = 0;
+    positionIndicator();
+    if (name === 'home') { if (!hwReport) loadHardware(false); if (!presetsLoaded) loadPresets(); }
+    if (name === 'mods') loadMods();
+    if (name === 'backups') { loadSaves(); if (!backupsLoaded) loadBackups(); else renderBackups(); }
+    if (name === 'updates') { if (!updatesData) loadUpdatesData(); loadVodkaStatus(); }
+    if (name === 'freedom') { if (!rawLoaded) loadRaw(); applyF10Filter(); }
+    if (name === 'monitor') renderMonitor(state && state.log);
+    if (name === 'online' || name === 'friends') loadOnline(true);
+  }
+
+  function initTabs() {
+    const tabs = $('#tabs');
+    if (!tabs) return;
+    tabs.addEventListener('click', (ev) => {
+      const t = ev.target instanceof Element ? ev.target.closest('.tab[data-tab]') : null;
+      if (t) switchTab(t.dataset.tab);
+    });
+    tabs.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      const list = $$('#tabs .tab');
+      const i = list.indexOf(document.activeElement);
+      if (i < 0) return;
+      ev.preventDefault();
+      const ni = (i + (ev.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
+      list[ni].focus();
+      switchTab(list[ni].dataset.tab);
+    });
+    const goF = $('#btnGoFreedom'); if (goF) goF.addEventListener('click', () => switchTab('freedom'));
+    const goM = $('#btnGoMonitor'); if (goM) goM.addEventListener('click', () => switchTab('monitor'));
+    window.addEventListener('resize', onWinResize, { passive: true });
+  }
+
+  // ------------------------------------------------------------------ modal
+  function openModal(opts) {
+    const m = $('#modal');
+    if (!m) return;
+    const t = $('#modalTitle'), x = $('#modalText'), ok = $('#modalConfirm'), cancel = $('#modalCancel');
+    if (t) t.textContent = opts.title || '¿Seguro?';
+    if (x) x.textContent = opts.text || '';
+    if (ok) ok.textContent = opts.confirm || 'Confirmar';
+    if (cancel) cancel.textContent = opts.cancel || 'Cancelar';
+    modalAction = typeof opts.onConfirm === 'function' ? opts.onConfirm : null;
+    m.classList.add('show');
+    m.setAttribute('aria-hidden', 'false');
+    setTimeout(() => { try { if (ok) ok.focus({ preventScroll: true }); } catch (_) { /* noop */ } }, 70);
+  }
+  function closeModal() {
+    const m = $('#modal');
+    if (!m || !m.classList.contains('show')) { modalAction = null; return; }
+    m.classList.remove('show');
+    m.setAttribute('aria-hidden', 'true');
+    modalAction = null;
+  }
+  function initModal() {
+    const m = $('#modal');
+    if (!m) return;
+    const ok = $('#modalConfirm'), cancel = $('#modalCancel');
+    if (ok) ok.addEventListener('click', () => {
+      const act = modalAction;
+      closeModal();
+      if (act) { try { act(); } catch (_) { /* noop */ } }
+    });
+    if (cancel) cancel.addEventListener('click', () => closeModal());
+    m.addEventListener('pointerdown', (ev) => { if (ev.target === m) closeModal(); });
+  }
+
+  // ------------------------------------------------------------------ ventana nativa
+  function hostApi(name) {
+    try {
+      if (window.pywebview && window.pywebview.api && typeof window.pywebview.api[name] === 'function') {
+        return window.pywebview.api[name]();
+      }
+    } catch (_) { /* noop */ }
+    return null;
+  }
+
+  function refreshMaxIcon() {
+    if (document.hidden || !document.body.classList.contains('host')) return;
+    const p = hostApi('is_maximized');
+    if (!p || typeof p.then !== 'function') return;
+    p.then((max) => {
+      const ico = $('#winMaxIcon'), btn = $('#winMax');
+      if (!ico) return;
+      const html = max
+        ? '<rect x="8.5" y="8.5" width="9" height="9" rx="1.8"/><path d="M6.5 15.5h9a2 2 0 0 0 2-2v-7"/>'
+        : '<rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/>';
+      if (ico.dataset.state !== (max ? 'max' : 'rest')) { ico.dataset.state = max ? 'max' : 'rest'; ico.innerHTML = html; if (btn) btn.title = max ? 'Restaurar' : 'Maximizar'; }
+    }).catch(() => { /* noop */ });
+  }
+
+  function closeApp() {
+    const go = () => {
+      const p = hostApi('close');
+      if (p) return;
+      toast('Cierra esta ventana para salir de Bease.', '');
+    };
+    if (state && !state.game_running && isDirty()) {
+      openModal({
+        title: '¿Cerrar Bease?',
+        text: 'Tienes cambios sin guardar en la configuración. Si cierras ahora se descartarán.',
+        confirm: 'Cerrar de todos modos', cancel: 'Seguir aquí', onConfirm: go,
+      });
+    } else go();
+  }
+
+  function initWindowControls() {
+    const drag = $('#tbDrag');
+    if (drag) {
+      drag.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0 || !document.body.classList.contains('host')) return;
+        ev.preventDefault();
+        hostApi('start_drag');
+      });
+      drag.addEventListener('dblclick', (ev) => { ev.preventDefault(); toggleMaximize(); });
+    }
+    $$('.rz').forEach(rz => {
+      rz.addEventListener('pointerdown', (ev) => {
+        if (ev.button !== 0) return;
+        ev.preventDefault();
+        try {
+          if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.start_resize === 'function') {
+            window.pywebview.api.start_resize(rz.dataset.edge);
+          }
+        } catch (_) { /* noop */ }
+      });
+    });
+    const bMin = $('#winMin'), bMax = $('#winMax'), bClose = $('#winClose');
+    if (bMin) bMin.addEventListener('click', () => { hostApi('minimize'); });
+    if (bMax) bMax.addEventListener('click', () => {
+      const p = hostApi('toggle_maximize');
+      if (p && typeof p.then === 'function') p.then(() => { setTimeout(refreshMaxIcon, 140); setTimeout(refreshMaxIcon, 520); }).catch(() => {});
+      else toast('Control disponible solo en la ventana nativa de Bease.', '');
+    });
+    if (bClose) bClose.addEventListener('click', closeApp);
+    const bFoot = $('#btnCloseApp');
+    if (bFoot) bFoot.addEventListener('click', closeApp);
+    let maxIconTimer = 0;
+    const startMaxIconPoll = () => {
+      if (maxIconTimer || !document.body.classList.contains('host')) return;
+      maxIconTimer = setInterval(refreshMaxIcon, 2500);
+    };
+    window.addEventListener('pywebviewready', () => {
+      document.body.classList.add('host');
+      startMaxIconPoll();
+      setTimeout(() => { refreshMaxIcon(); positionIndicator(); }, 80);
+    });
+    startMaxIconPoll();
+  }
+
+  function toggleMaximize() {
+    const p = hostApi('toggle_maximize');
+    if (p && typeof p.then === 'function') p.then(() => { setTimeout(refreshMaxIcon, 140); setTimeout(refreshMaxIcon, 520); }).catch(() => {});
+  }
+
+  // ------------------------------------------------------------------ perfil y lanzamiento
+  function setProfile(p, silent = false) {
+    profile = p === 's' ? 's' : 'x';
+    $$('#profileSeg .seg-btn').forEach(b => {
+      const on = b.dataset.profile === profile;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    try { localStorage.setItem('bease.profile', profile); } catch (_) { /* noop */ }
+    renderLaunchState();
+    if (!silent) { /* el sonido lo pone la delegación (data-sfx=toggle) */ }
+  }
+
+  function renderLaunchState() {
+    if (!state) return;
+    const running = !!state.game_running;
+    const lab = $('#launchLabel'), btn = $('#btnLaunch'), sub = $('#btnLaunch .btn-labels small');
+    const lbl = profile === 'x' ? 'Series X' : 'Series S';
+    if (lab) lab.textContent = launching ? 'Lanzando…' : (running ? 'VODKA en ejecución' : 'Jugar · ' + lbl + (onlineActive() ? ' · Online' : ''));
+    if (sub) sub.textContent = launching ? 'Preparando el lanzador' : 'VODKA 0.7.7 · clima dinámico';
+    if (btn) { btn.disabled = running || launching; btn.classList.toggle('busy', launching); }
+    const stop = $('#btnStop'); if (stop) stop.disabled = !running && !launching;
+  }
+
+  function setLaunchVeil(on) {
+    const v = $('#launchVeil');
+    if (!v) return;
+    v.classList.toggle('show', !!on);
+    v.setAttribute('aria-hidden', on ? 'false' : 'true');
+  }
+
+  function resetLaunchVeil(lbl) {
+    const card = $('#launchVeil .launch-card');
+    if (card) card.classList.remove('success', 'error');
+    const t = $('#launchTitle'), s = $('#launchSub');
+    if (t) t.textContent = 'Iniciando VODKA';
+    if (s) s.textContent = 'Perfil ' + lbl + ' · clima dinámico';
+    $$('#launchSteps .lstep').forEach((el, i) => { el.classList.remove('done'); el.classList.toggle('active', i === 0); });
+    const bar = $('#launchBarFill'); if (bar) bar.style.width = '8%';
+  }
+
+  function setVeilStep(activeIdx, pct, title, sub) {
+    $$('#launchSteps .lstep').forEach((el, i) => {
+      el.classList.toggle('done', i < activeIdx);
+      el.classList.toggle('active', i === activeIdx);
+    });
+    const bar = $('#launchBarFill'); if (bar && pct != null) bar.style.width = pct + '%';
+    if (title) { const t = $('#launchTitle'); if (t) t.textContent = title; }
+    if (sub) { const s = $('#launchSub'); if (s) s.textContent = sub; }
+  }
+
+  function failLaunch(msg) {
+    const card = $('#launchVeil .launch-card');
+    if (card) { card.classList.remove('success'); card.classList.add('error'); }
+    const t = $('#launchTitle'), s = $('#launchSub'), bar = $('#launchBarFill');
+    if (t) t.textContent = 'No se pudo iniciar';
+    if (s) s.textContent = msg;
+    if (bar) bar.style.width = '100%';
+    sfx('error');
+    toast(msg, 'bad');
+    launching = false;
+    renderLaunchState();
+    setTimeout(() => {
+      setLaunchVeil(false);
+      const c = $('#launchVeil .launch-card'); if (c) c.classList.remove('error');
+    }, 3600);
+  }
+
+  async function launchGame() {
+    if (launching || !state) return;
+    if (state.game_running) { toast('VODKA ya está abierto.', ''); sfx('tick'); return; }
+    const mm = state.menyoo || (onlineState && onlineState.menyoo) || null;
+    if (onlineActive() && mm && mm.installed === false) {
+      toast('Menyoo DX12 es obligatorio para jugar online. Instálalo en mods desde Bease.', 'bad');
+      sfx('error');
+      switchTab('online');
+      setTimeout(() => {
+        const gate = $('#onlineMenyooGate');
+        if (gate) {
+          try { gate.scrollIntoView({ block: 'nearest' }); } catch (_) { /* noop */ }
+          const btn = $('#onlineMenyooGate [data-menyoo-install]');
+          if (btn && !btn.disabled) { try { btn.focus({ preventScroll: true }); } catch (_) { /* noop */ } }
+        }
+      }, 80);
+      return;
+    }
+    const lbl = profile === 'x' ? 'Series X' : 'Series S';
+    launching = true;
+    renderLaunchState();
+    resetLaunchVeil(lbl);
+    setLaunchVeil(true);
+    sfx('launch');
+    const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+    try {
+      await sleep(500);
+      setVeilStep(1, 34);
+      const r = await api('/api/launch', 'POST', { console: profile });
+      if (!r || !r.ok) { failLaunch((r && (r.message || r.error)) || 'No se pudo lanzar VODKA.'); return; }
+      await sleep(480);
+      setVeilStep(2, 58, 'Arrancando VODKA');
+      let up = false;
+      for (let i = 0; i < 40; i++) {
+        await sleep(750);
+        const st = await api('/api/state');
+        if (st && st.ok) {
+          state = st;
+          if (st.game_running) { up = true; break; }
+          if (i === 5) { const bar = $('#launchBarFill'); if (bar) bar.style.width = '72%'; }
+          if (i === 12) {
+            const bar = $('#launchBarFill'); if (bar) bar.style.width = '82%';
+            const s = $('#launchSub'); if (s) s.textContent = 'Cargando el juego · Series ' + (profile === 'x' ? 'X' : 'S');
+          }
+          if (i === 22) { const bar = $('#launchBarFill'); if (bar) bar.style.width = '92%'; }
+        }
+      }
+      if (!up) {
+        failLaunch('VODKA tardó demasiado en aparecer. Revisa el lanzador o espera unos segundos.');
+        setTimeout(() => refreshState(false), 1500);
+        return;
+      }
+      setVeilStep(3, 100, 'VODKA en marcha', 'Series ' + (profile === 'x' ? 'X' : 'S') + ' · clima dinámico · buena partida');
+      const card = $('#launchVeil .launch-card'); if (card) card.classList.add('success');
+      sfx('launchDone');
+      if (window.BeaseFX) window.BeaseFX.celebrate();
+      await sleep(1750);
+      setLaunchVeil(false);
+      launching = false;
+      await refreshState(false);
+      renderAll();
+    } catch (err) {
+      failLaunch('Error inesperado al lanzar: ' + err);
+    }
+  }
+
+  function stopGame() {
+    if (!state || !state.game_running) { toast('VODKA no está abierto.', ''); sfx('tick'); return; }
+    openModal({
+      title: '¿Detener VODKA?',
+      text: 'Se pedirá a VODKA que se cierre de forma normal. Si tienes una partida en curso, guárdala antes.',
+      confirm: 'Detener juego', cancel: 'Cancelar',
+      onConfirm: async () => {
+        sfx('stop');
+        const r = await api('/api/stop', 'POST', {});
+        if (r && r.ok) {
+          toast(r.message || 'VODKA se está cerrando.', 'good');
+          setTimeout(() => refreshState(false), 1100);
+          setTimeout(() => refreshState(false), 3200);
+        } else {
+          toast((r && r.message) || 'No se pudo detener VODKA.', 'bad');
+          sfx('error');
+        }
+      },
+    });
+  }
+
+  function initLaunchEvents() {
+    const b = $('#btnLaunch'); if (b) b.addEventListener('click', launchGame);
+    const s = $('#btnStop'); if (s) s.addEventListener('click', stopGame);
+    const skip = $('#launchSkip'); if (skip) skip.addEventListener('click', () => setLaunchVeil(false));
+    $$('#profileSeg .seg-btn').forEach(btn => btn.addEventListener('click', () => setProfile(btn.dataset.profile)));
+    let saved = 'x';
+    try { saved = localStorage.getItem('bease.profile') || 'x'; } catch (_) { /* noop */ }
+    setProfile(saved === 's' ? 's' : 'x', true);
+  }
+
+  // ------------------------------------------------------------------ guardar / descartar
+  async function saveSettings() {
+    if (!state) return;
+    if (state.game_running) { toast('Cierra VODKA antes de guardar la configuración.', 'bad'); sfx('error'); return; }
+    const changes = diffChanges();
+    const streamChanged = draftStream !== state.stream_budget;
+    if (!Object.keys(changes).length && !streamChanged) { sfx('tick'); return; }
+    if (streamChanged) {
+      const v = Number(draftStream);
+      if (!Number.isFinite(v) || v < 1024 || v > 8192) {
+        toast('El stream budget debe ser un número entre 1024 y 8192 MB.', 'bad');
+        sfx('error');
+        return;
+      }
+    }
+    const msgs = [];
+    if (Object.keys(changes).length) {
+      const r = await api('/api/settings', 'POST', { changes });
+      if (!r || !r.ok) {
+        toast((r && (r.error || r.message)) || 'No se pudieron guardar los ajustes.', 'bad');
+        sfx('error');
+        return;
+      }
+      msgs.push(r.message || 'Ajustes guardados.');
+    }
+    if (streamChanged) {
+      const r2 = await api('/api/stream_budget', 'POST', { value: Math.round(Number(draftStream)) });
+      if (!r2 || !r2.ok) {
+        toast((r2 && r2.message) || 'No se pudo guardar el stream budget.', 'bad');
+        sfx('error');
+        await refreshState(true);
+        return;
+      }
+      msgs.push(r2.message || 'Stream budget actualizado.');
+    }
+    sfx('save');
+    toast(msgs.join(' ') || 'Guardado.', 'good');
+    if (window.BeaseFX) window.BeaseFX.burst(window.innerWidth / 2, window.innerHeight * 0.36, { count: 30, power: 470, life: 0.95 });
+    await refreshState(true);
+  }
+
+  function discardChanges() {
+    if (!state) return;
+    syncSettingsUI(true);
+    renderLaunchState();
+    toast('Cambios descartados.', '');
+  }
+
+  function initSettingsEvents() {
+    const save = $('#btnSave'); if (save) save.addEventListener('click', saveSettings);
+    const disc = $('#btnDiscard'); if (disc) disc.addEventListener('click', discardChanges);
+    const saveF = $('#btnSaveF10'); if (saveF) saveF.addEventListener('click', saveSettings);
+    const discF = $('#btnDiscardF10'); if (discF) discF.addEventListener('click', discardChanges);
+    const host = $('#settingsGroups');
+    if (host) host.addEventListener('change', (ev) => {
+      const chk = ev.target instanceof Element ? ev.target.closest('input[type="checkbox"][data-key]') : null;
+      if (!chk || chk.disabled) return;
+      draft[chk.dataset.key] = chk.checked ? 'on' : 'off';
+      sfx(chk.checked ? 'toggleOn' : 'toggleOff');
+      updateDirtyUI();
+    });
+  }
+
+  // ------------------------------------------------------------------ config libre (búsqueda y filtros)
+  function initF10Events() {
+    const search = $('#f10Search'), clear = $('#f10SearchClear');
+    if (search) search.addEventListener('input', () => {
+      f10Query = search.value || '';
+      if (clear) clear.classList.toggle('show', !!f10Query);
+      applyF10Filter();
+    });
+    if (clear) clear.addEventListener('click', () => {
+      if (search) { search.value = ''; search.focus(); }
+      f10Query = '';
+      clear.classList.remove('show');
+      applyF10Filter();
+    });
+    const filters = $('#f10Filters');
+    if (filters) filters.addEventListener('click', (ev) => {
+      const b = ev.target instanceof Element ? ev.target.closest('[data-filter]') : null;
+      if (!b) return;
+      f10Filter = b.dataset.filter || 'all';
+      $$('#f10Filters [data-filter]').forEach(x => x.classList.toggle('active', x === b));
+      applyF10Filter();
+    });
+  }
+
+  // ------------------------------------------------------------------ editor libre
+  function initRawEvents() {
+    const ta = $('#rawEditor');
+    if (ta) ta.addEventListener('input', () => { if (rawLoaded) markRawDirty(); });
+    const reload = $('#btnReloadRaw');
+    if (reload) reload.addEventListener('click', () => {
+      if (rawDirty) {
+        openModal({
+          title: '¿Descartar el texto?',
+          text: 'El texto que has escrito en el editor no se ha guardado. Se volverá a cargar el settings.ini actual.',
+          confirm: 'Recargar', cancel: 'Seguir editando',
+          onConfirm: () => { rawDirty = false; rawStale = false; updateRawNote(); loadRaw(); },
+        });
+      } else loadRaw();
+    });
+    const save = $('#btnSaveRaw');
+    if (save) save.addEventListener('click', saveRaw);
+    const details = $('#rawDetails');
+    if (details) details.addEventListener('toggle', () => { if (details.open && !rawLoaded) loadRaw(); });
+  }
+
+  // ------------------------------------------------------------------ copias de seguridad
+  function fmtSize(bytes) {
+    const n = Number(bytes) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+
+  async function loadBackups() {
+    backupsLoaded = true;
+    const r = await api('/api/backups');
+    if (!r || !r.ok) {
+      backups = [];
+      renderBackups();
+      toast((r && r.error) || 'No se pudieron cargar las copias.', 'bad');
+      return;
+    }
+    backups = Array.isArray(r.backups) ? r.backups : [];
+    renderBackups();
+  }
+
+  function renderBackups() {
+    const host = $('#backupList');
+    if (!host) return;
+    host.innerHTML = '';
+    if (!backups.length) {
+      const empty = document.createElement('div');
+      empty.className = 'backup-empty glass-soft';
+      empty.textContent = 'Todavía no hay copias de settings.ini. Se crean automáticamente al guardar cambios o al restaurar.';
+      host.appendChild(empty);
+      return;
+    }
+    const running = !!(state && state.game_running);
+    const ico = '<svg viewBox="0 0 24 24"><path d="M4 8c0-2 3.6-3.5 8-3.5S20 6 20 8s-3.6 3.5-8 3.5S4 10 4 8Z"/><path d="M4 8v8c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5V8"/><path d="M4 12c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5"/></svg>';
+    backups.forEach((b) => {
+      const row = document.createElement('div');
+      row.className = 'backup-row glass tilt';
+      const icon = document.createElement('span');
+      icon.className = 'backup-ico';
+      icon.innerHTML = ico;
+      const info = document.createElement('div');
+      info.className = 'backup-info';
+      const strong = document.createElement('strong');
+      strong.textContent = b.name;
+      strong.title = b.name;
+      const meta = document.createElement('span');
+      meta.textContent = (b.date || '') + ' · ' + fmtSize(b.size);
+      info.appendChild(strong);
+      info.appendChild(meta);
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-ghost btn-mini';
+      btn.dataset.sfx = 'click';
+      btn.textContent = 'Restaurar';
+      btn.disabled = running;
+      btn.addEventListener('click', () => confirmRestore(b));
+      row.appendChild(icon);
+      row.appendChild(info);
+      row.appendChild(btn);
+      host.appendChild(row);
+    });
+  }
+
+  function confirmRestore(b) {
+    openModal({
+      title: '¿Restaurar esta copia?',
+      text: 'Se sustituirá settings.ini por la copia:\n' + b.name + '\n(' + (b.date || '') + ')\n\nAntes se guardará una copia del estado actual. Se aplica al relanzar VODKA.' + rawDraftWarningText(),
+      confirm: 'Restaurar copia', cancel: 'Cancelar',
+      onConfirm: async () => {
+        const r = await api('/api/restore', 'POST', { name: b.name });
+        if (!r || !r.ok) { toast((r && r.message) || 'No se pudo restaurar la copia.', 'bad'); sfx('error'); return; }
+        sfx('save');
+        toast(r.message || 'Copia restaurada.', 'good');
+        await refreshState(true);
+        loadBackups();
+      },
+    });
+  }
+
+  // ------------------------------------------------------------------ novedades / actualizaciones
+  function fmtDate(iso) {
+    const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || '');
+  }
+
+  function renderChangelog(list) {
+    const host = $('#changelogList');
+    if (!host) return;
+    host.innerHTML = '';
+    const items = Array.isArray(list) ? list : [];
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'backup-empty glass-soft';
+      empty.textContent = 'Sin historial de cambios todavía.';
+      host.appendChild(empty);
+      return;
+    }
+    items.forEach((e, i) => {
+      const art = document.createElement('article');
+      art.className = 'changelog-item glass tilt' + (i === 0 ? ' latest' : '');
+      const head = document.createElement('div');
+      head.className = 'changelog-head';
+      const ver = document.createElement('span');
+      ver.className = 'cl-version';
+      ver.textContent = 'v' + (e.version || '—');
+      const date = document.createElement('span');
+      date.className = 'cl-date';
+      date.textContent = fmtDate(e.date);
+      head.appendChild(ver);
+      head.appendChild(date);
+      if (i === 0) {
+        const chip = document.createElement('span');
+        chip.className = 'stat-chip';
+        chip.textContent = 'Última';
+        head.appendChild(chip);
+      }
+      const title = document.createElement('h4');
+      title.textContent = e.title || 'Cambios';
+      const ul = document.createElement('ul');
+      (Array.isArray(e.changes) ? e.changes : []).forEach(c => {
+        const li = document.createElement('li');
+        li.textContent = String(c);
+        ul.appendChild(li);
+      });
+      art.appendChild(head);
+      art.appendChild(title);
+      if (ul.children.length) art.appendChild(ul);
+      host.appendChild(art);
+    });
+  }
+
+  function setUpdateStatus(msg, cls, isHtml = false) {
+    const el = $('#updateStatus');
+    if (!el) return;
+    el.className = 'update-status' + (cls ? ' ' + cls : '');
+    if (isHtml) el.innerHTML = msg;
+    else el.textContent = msg;
+  }
+
+  function applyUpdatesData(r) {
+    if (!r || !r.ok) return;
+    updatesData = r;
+    const vb = $('#updateVersion'); if (vb) vb.textContent = 'v' + (r.version || '—');
+    const fv = $('#footVersion'); if (fv) fv.textContent = 'v' + (r.version || '—');
+    const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + (r.version || '—');
+    renderChangelog(r.changelog || []);
+    setUpdateStatus((r.config && r.config.manifest_url)
+      ? 'Pulsa «Buscar actualizaciones» para comprobar si hay versiones nuevas de Bease y de VODKA.'
+      : 'Este paquete no tiene canal de actualizaciones configurado.', '');
+    const note = $('#updNote');
+    if (note) note.textContent = 'Bease comprueba Bease y VODKA en el mismo manifiesto. Las actualizaciones se descargan en la carpeta de datos y se aplican conservando tus ajustes, mods y partidas.';
+  }
+
+  let lastCheck = null;
+
+  function renderUpdBoxes(check) {
+    const curB = (state && state.version) || (check && check.current) || '0.3.7';
+    const curV = (state && state.vodka_version) || '0.7.7';
+    const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + curV;
+    const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
+    const fv = $('#footVodka'); if (fv) fv.textContent = 'VODKA ' + curV;
+    const box = (which, cur, info) => {
+      const st = $(which === 'bease' ? '#updBeaseStatus' : '#updVodkaStatus');
+      const btn = $(which === 'bease' ? '#btnUpdBease' : '#btnUpdVodka');
+      if (!st) return;
+      if (!check || !info || !info.latest) {
+        st.className = 'upd-status'; st.textContent = 'Sin comprobar.';
+        if (btn) btn.disabled = true;
+        return;
+      }
+      if (info.behind) {
+        st.className = 'upd-status available';
+        st.innerHTML = 'Nueva versión <strong>v' + escapeHtml(info.latest) + '</strong> disponible (tienes v' + escapeHtml(cur) + ').' + (info.notes ? ' ' + escapeHtml(info.notes) : '');
+        if (btn) btn.disabled = !info.download_url || (which === 'vodka' && !!(state && state.game_running));
+      } else {
+        st.className = 'upd-status good';
+        st.textContent = 'Al día · v' + cur + ' (el repositorio ofrece v' + info.latest + ').';
+        if (btn) btn.disabled = true;
+      }
+    };
+    box('bease', curB, check && check.bease);
+    box('vodka', curV, check && check.vodka);
+  }
+
+  async function loadUpdatesData() {
+    const r = await api('/api/updates');
+    applyUpdatesData(r);
+  }
+
+  async function checkUpdates() {
+    const url = updatesData && updatesData.config && updatesData.config.manifest_url;
+    if (!url) { setUpdateStatus('Este paquete no tiene canal de actualizaciones configurado.', 'bad'); sfx('error'); return; }
+    const btn = $('#btnCheckUpdates');
+    if (btn) btn.disabled = true;
+    setUpdateStatus('Buscando actualizaciones de Bease y VODKA…', '');
+    const r = await api('/api/update/check', 'POST', { manifest_url: url });
+    if (btn) btn.disabled = false;
+    if (!r || !r.ok) {
+      setUpdateStatus('No se pudo comprobar: ' + ((r && r.error) || 'error desconocido') + '.', 'bad');
+      lastCheck = null; renderUpdBoxes(null);
+      sfx('error');
+      return;
+    }
+    if (Array.isArray(r.changelog) && r.changelog.length) renderChangelog(r.changelog);
+    updatesData = { ...(updatesData || {}), version: r.current, changelog: r.changelog };
+    const bVer = $('#updateVersion'); if (bVer) bVer.textContent = 'v' + (r.current || '—');
+    lastCheck = r;
+    renderUpdBoxes(r);
+    if (!r.latest) { setUpdateStatus('El manifiesto no indica ninguna versión.', 'bad'); sfx('error'); return; }
+    const bBehind = !!(r.bease && r.bease.behind);
+    const vBehind = !!(r.vodka && r.vodka.behind);
+    if (bBehind || vBehind) {
+      let html = '';
+      if (bBehind) html += 'Bease: nueva versión <strong>v' + escapeHtml(r.bease.latest) + '</strong> (tienes v' + escapeHtml(r.bease.current) + '). ';
+      if (vBehind) html += 'VODKA: nueva versión <strong>v' + escapeHtml(r.vodka.latest) + '</strong> (tienes v' + escapeHtml(r.vodka.current) + '). ';
+      const hasLinks = (bBehind && r.bease.download_url) || (vBehind && r.vodka.download_url);
+      html += hasLinks ? 'Usa «Descargar y aplicar» en la tarjeta correspondiente.' : 'El manifiesto aún no incluye enlace de descarga.';
+      setUpdateStatus(html, 'available', true);
+      sfx('sparkle');
+    } else {
+      setUpdateStatus('Estás al día · Bease v' + escapeHtml(r.current) + ' y VODKA v' + escapeHtml((r.vodka && r.vodka.current) || '—') + ' (el repositorio ofrece Bease v' + escapeHtml(r.latest) + ').', 'good');
+      sfx('toggleOn');
+    }
+  }
+
+  function setBoxStatus(which, text, cls) {
+    const st = $(which === 'bease' ? '#updBeaseStatus' : '#updVodkaStatus');
+    if (!st) return;
+    st.className = 'upd-status' + (cls ? ' ' + cls : '');
+    st.textContent = text;
+  }
+
+  function applyBeaseUpdate() {
+    const info = lastCheck && lastCheck.bease;
+    if (!info || !info.behind || !info.download_url) { toast('No hay una actualización de Bease disponible.', 'bad'); sfx('error'); return; }
+    openModal({
+      title: 'Actualizar Bease a v' + info.latest,
+      text: 'Se descargará la nueva versión, Bease se cerrará, sustituirá sus archivos por los nuevos y se volverá a abrir solo en unos segundos. Tus ajustes, mods y partidas se conservan.',
+      confirm: 'Descargar y actualizar', cancel: 'Cancelar',
+      onConfirm: async () => {
+        const btn = $('#btnUpdBease'); if (btn) btn.disabled = true;
+        setBoxStatus('bease', 'Descargando Bease v' + info.latest + '…', '');
+        sfx('save');
+        const dl = await api('/api/update/download', 'POST', { target: 'bease', url: info.download_url });
+        if (!dl || !dl.ok) {
+          setBoxStatus('bease', 'No se pudo descargar: ' + ((dl && dl.error) || 'error') + '.', 'bad');
+          if (btn) btn.disabled = false;
+          toast((dl && dl.error) || 'No se pudo descargar la actualización.', 'bad'); sfx('error'); return;
+        }
+        setBoxStatus('bease', 'Aplicando Bease v' + info.latest + '… Bease se reiniciará en unos segundos.', '');
+        const ap = await api('/api/update/apply_bease', 'POST', { path: dl.path });
+        if (!ap || !ap.ok) {
+          setBoxStatus('bease', 'No se pudo aplicar: ' + ((ap && ap.error) || 'error') + '.', 'bad');
+          if (btn) btn.disabled = false;
+          toast((ap && ap.error) || 'No se pudo aplicar la actualización.', 'bad'); sfx('error'); return;
+        }
+        setBoxStatus('bease', (ap.message || 'Actualización lista.') + ' No cierres Bease: se reiniciará solo.', 'good');
+        toast(ap.message || 'Bease se reiniciará para actualizarse.', 'good');
+        sfx('sparkle');
+      },
+    });
+  }
+
+  function applyVodkaUpdate() {
+    const info = lastCheck && lastCheck.vodka;
+    if (!info || !info.behind || !info.download_url) { toast('No hay una actualización de VODKA disponible.', 'bad'); sfx('error'); return; }
+    if (state && state.game_running) { toast('Cierra VODKA antes de actualizarlo.', 'bad'); sfx('error'); return; }
+    openModal({
+      title: 'Actualizar VODKA a v' + info.latest,
+      text: 'Se descargará VODKA v' + info.latest + ' y se aplicará sobre tu carpeta actual. Se conservan ajustes, lanzadores, mods y partidas; vodka.exe se guarda antes como copia .bak-bease.' + rawDraftWarningText(),
+      confirm: 'Descargar y actualizar', cancel: 'Cancelar',
+      onConfirm: async () => {
+        const btn = $('#btnUpdVodka'); if (btn) btn.disabled = true;
+        setBoxStatus('vodka', 'Descargando VODKA v' + info.latest + '…', '');
+        sfx('save');
+        const dl = await api('/api/update/download', 'POST', { target: 'vodka', url: info.download_url });
+        if (!dl || !dl.ok) {
+          setBoxStatus('vodka', 'No se pudo descargar: ' + ((dl && dl.error) || 'error') + '.', 'bad');
+          if (btn) btn.disabled = false;
+          toast((dl && dl.error) || 'No se pudo descargar VODKA.', 'bad'); sfx('error'); return;
+        }
+        setBoxStatus('vodka', 'Aplicando VODKA v' + info.latest + '…', '');
+        const ap = await api('/api/vodka/apply_update', 'POST', { path: dl.path });
+        if (!ap || !ap.ok) {
+          setBoxStatus('vodka', 'No se pudo aplicar: ' + ((ap && ap.error) || 'error') + '.', 'bad');
+          if (btn) btn.disabled = false;
+          toast((ap && ap.error) || 'No se pudo aplicar VODKA.', 'bad'); sfx('error'); return;
+        }
+        setBoxStatus('vodka', ap.message || 'VODKA actualizado.', 'good');
+        toast(ap.message || 'VODKA actualizado.', 'good');
+        sfx('sparkle');
+        await refreshState(true);
+        await loadVodkaStatus();
+        loadMods(); loadSaves();
+        if (lastCheck) {
+          const ver = ap.version || info.latest;
+          lastCheck.vodka = { ...info, current: ver, latest: ver, behind: false };
+          renderUpdBoxes(lastCheck);
+          let okMsg = 'VODKA actualizado a v' + escapeHtml(ver) + '. Se conservan tus ajustes, mods y partidas.';
+          if (lastCheck.bease && lastCheck.bease.behind) {
+            okMsg += ' Bease: nueva versión <strong>v' + escapeHtml(lastCheck.bease.latest) + '</strong> (tienes v' + escapeHtml(lastCheck.bease.current) + '); usa «Descargar y aplicar» en su tarjeta.';
+          }
+          setUpdateStatus(okMsg, 'good', true);
+        }
+      },
+    });
+  }
+
+  function initUpdatesEvents() {
+    const b = $('#btnCheckUpdates'); if (b) b.addEventListener('click', checkUpdates);
+    const bb = $('#btnUpdBease'); if (bb) bb.addEventListener('click', applyBeaseUpdate);
+    const vv = $('#btnUpdVodka'); if (vv) vv.addEventListener('click', applyVodkaUpdate);
+  }
+
+  // ------------------------------------------------------------------ carpeta de VODKA
+  function applyConfigInfo(info) {
+    if (!info) return;
+    cfgInfo = info;
+    const ok = !!info.vodka_found;
+    const sum = $('#vodkaDirSummary');
+    if (sum) sum.textContent = (ok ? 'Detectada: ' : 'No encontrada · ') + (info.vodka_dir || '—');
+    const inp = $('#vodkaDirInput');
+    if (inp && document.activeElement !== inp) inp.value = info.vodka_dir || '';
+    const note = $('#vodkaDirNote');
+    if (note) {
+      note.className = 'raw-note ' + (ok ? 'good' : 'bad');
+      note.textContent = ok
+        ? 'VODKA encontrado en esta carpeta. Lanzar y editar ajustes usará sus lanzadores.'
+        : 'No se encontró VODKA aquí. Indica la carpeta que contiene vodka.exe y los lanzadores.';
+    }
+    const det = $('#folderDetails');
+    if (det && !ok) det.open = true;
+  }
+
+  async function saveVodkaDir(value) {
+    const r = await api('/api/config', 'POST', { vodka_dir: value });
+    if (r && typeof r.vodka_dir === 'string') applyConfigInfo(r);
+    if (!r || !r.ok) { toast((r && r.message) || 'No se pudo guardar la carpeta.', 'bad'); sfx('error'); return; }
+    toast(r.message || 'Carpeta guardada.', 'good');
+    sfx('toggleOn');
+    const st = await api('/api/state');
+    if (st && st.ok) { state = st; renderAll(); }
+  }
+
+  function initConfigEvents() {
+    const save = $('#btnSaveVodkaDir'), auto = $('#btnAutoVodkaDir'), inp = $('#vodkaDirInput');
+    if (save && inp) save.addEventListener('click', () => saveVodkaDir(inp.value.trim()));
+    if (auto) auto.addEventListener('click', () => { if (inp) inp.value = ''; saveVodkaDir(''); });
+    if (inp) inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); saveVodkaDir(inp.value.trim()); } });
+  }
+
+  // ------------------------------------------------------------------ valoración (4.º/5.º arranque)
+  let pendingFeedback = false;
+  let feedbackTimer = 0;
+
+  function showFeedback() {
+    const m = $('#feedbackModal');
+    if (!m) return;
+    m.classList.add('show');
+    m.setAttribute('aria-hidden', 'false');
+    setTimeout(() => { const b = $('#fbYes'); if (b) { try { b.focus({ preventScroll: true }); } catch (_) { /* noop */ } } }, 90);
+  }
+
+  function hideFeedback() {
+    const m = $('#feedbackModal');
+    if (!m) return;
+    m.classList.remove('show');
+    m.setAttribute('aria-hidden', 'true');
+  }
+
+  function scheduleFeedback(delay) {
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(showFeedback, delay);
+  }
+
+  async function checkFeedback() {
+    const r = await api('/api/feedback');
+    if (!r || !r.ok || !r.show) return;
+    pendingFeedback = true;
+    if (introFinished) scheduleFeedback(700);
+  }
+
+  async function voteFeedback(vote) {
+    hideFeedback();
+    sfx('click');
+    const r = await api('/api/feedback', 'POST', { vote });
+    if (r && r.ok) { toast(r.message || '¡Gracias por tu voto!', 'good'); sfx('sparkle'); }
+    else { toast((r && r.error) || 'No se pudo registrar el voto.', 'bad'); sfx('error'); }
+  }
+
+  function initFeedbackEvents() {
+    const m = $('#feedbackModal');
+    if (!m) return;
+    const yes = $('#fbYes'), no = $('#fbNo'), close = $('#fbClose');
+    if (yes) yes.addEventListener('click', () => voteFeedback('yes'));
+    if (no) no.addEventListener('click', () => voteFeedback('no'));
+    if (close) close.addEventListener('click', hideFeedback);
+    m.addEventListener('pointerdown', (ev) => { if (ev.target === m) hideFeedback(); });
+    m.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') hideFeedback(); });
+  }
+
+  // ------------------------------------------------------------------ exportar logs
+  async function exportLogs() {
+    const btn = $('#btnExportLogs');
+    if (btn) btn.disabled = true;
+    toast('Empaquetando logs y configuración…', '');
+    const r = await api('/api/export_logs', 'POST', {});
+    if (btn) btn.disabled = false;
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudieron exportar los logs.', 'bad'); sfx('error'); return; }
+    sfx('save');
+    const kb = r.size >= 1048576 ? (r.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(r.size / 1024)) + ' KB';
+    toast('Logs exportados: ' + r.name, 'good');
+    if (window.BeaseFX) window.BeaseFX.burst(window.innerWidth / 2, window.innerHeight * 0.36, { count: 26, power: 430, life: 0.85 });
+    openModal({
+      title: 'Logs exportados',
+      text: 'ZIP creado: ' + r.name + ' (' + kb + ', ' + (Array.isArray(r.files) ? r.files.length : 0) + ' archivos).\nCarpeta: ' + r.dir,
+      confirm: 'Abrir carpeta', cancel: 'Cerrar',
+      onConfirm: () => { api('/api/open_exports', 'POST', { path: r.path }); },
+    });
+  }
+
+  function initExportEvents() {
+    const b = $('#btnExportLogs'); if (b) b.addEventListener('click', exportLogs);
+    const r = $('#btnRefreshMonitor');
+    if (r) r.addEventListener('click', async () => {
+      await refreshState(false);
+      renderMonitor(state && state.log);
+      toast('Monitor actualizado.', '');
+      sfx('select');
+    });
+    const solver = $('#monSolver');
+    if (solver) solver.addEventListener('click', (ev) => {
+      const btn = ev.target instanceof Element ? ev.target.closest('[data-mon-action]') : null;
+      if (!btn || btn.disabled) return;
+      const act = btn.dataset.monAction;
+      if (act === 'settings') switchTab('settings');
+      else if (act === 'raw') switchTab('freedom');
+      else if (act === 'backups') switchTab('backups');
+      else if (act === 'mods') switchTab('mods');
+      else if (act === 'logs') exportLogs();
+    });
+    const ce = $('#btnConfigExport'); if (ce) ce.addEventListener('click', exportConfig);
+    const cm = $('#btnConfigMigrate'); if (cm) cm.addEventListener('click', openMigrate);
+    initMigrateEvents();
+  }
+
+  // ------------------------------------------------------------------ exportar configuración
+  async function exportConfig() {
+    const btn = $('#btnConfigExport');
+    if (btn) { btn.disabled = true; btn.classList.add('busy'); btn.innerHTML = '<span class="spin"></span> Exportando…'; }
+    const r = await api('/api/config/export', 'POST', {});
+    if (btn) { btn.disabled = false; btn.classList.remove('busy'); btn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg> Exportar configuración'; }
+    if (!r || !r.ok) {
+      toast((r && (r.message || r.error)) || 'No se pudo exportar la configuración.', 'bad');
+      sfx('error');
+      return;
+    }
+    sfx('save');
+    const kb = r.size >= 1048576 ? (r.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round((Number(r.size) || 0) / 1024)) + ' KB';
+    toast('Configuración exportada: ' + (r.name || 'ZIP'), 'good');
+    if (window.BeaseFX) window.BeaseFX.burst(window.innerWidth / 2, window.innerHeight * 0.36, { count: 22, power: 400, life: 0.8 });
+    openModal({
+      title: 'Configuración exportada',
+      text: 'ZIP creado: ' + (r.name || '—') + ' (' + kb + ', ' + (Array.isArray(r.files) ? r.files.length : 0) + ' archivos).\nCarpeta: ' + (r.dir || '—'),
+      confirm: 'Abrir carpeta', cancel: 'Cerrar',
+      onConfirm: () => { api('/api/open_exports', 'POST', { path: r.path }); },
+    });
+  }
+
+  // ------------------------------------------------------------------ migrar configuración
+  function migrateBlank() {
+    return { open: false, loading: false, scanning: false, loadingPreview: false, applying: false, sources: [], profiles: [], selected: null, preview: null, error: '', previewError: '', applyError: '', path: '', scanMsg: '', scanOk: false, scannedKind: '' };
+  }
+  let migrate = migrateBlank();
+
+  function migrateKey(p) {
+    return [p && p.source || '', p && p.profile || '', p && p.path || ''].join('|');
+  }
+
+  function migrateProfileLabel(p) {
+    const kinds = { miolauncher: 'MioLauncherVI', vodka: 'VODKA', bease: 'Bease', custom: 'Carpeta analizada', scan: 'Carpeta analizada', none: 'Carpeta analizada' };
+    const kind = p.source === 'scan' ? (p.kind || 'scan') : (p.source || p.kind || '');
+    return kinds[kind] || kind || 'Perfil';
+  }
+
+  function migrateProfileHtml(p) {
+    const key = migrateKey(p);
+    const sel = migrate.selected && migrateKey(migrate.selected) === key;
+    const usable = p.importable !== false;
+    const meta = p.meta && typeof p.meta === 'object' ? Object.keys(p.meta).slice(0, 2).map(k => String(p.meta[k])).filter(Boolean).join(' · ') : '';
+    return '<button class="migrate-profile' + (sel ? ' active' : '') + (usable ? '' : ' disabled') + '" type="button" data-mig-key="' + escapeHtml(key) + '" data-sfx="select" aria-pressed="' + (sel ? 'true' : 'false') + '"' + (usable ? '' : ' disabled') + '>' +
+      '<span class="migrate-profile-main"><strong>' + escapeHtml(p.profile || 'Perfil') + '</strong>' +
+      '<small>' + escapeHtml(migrateProfileLabel(p)) + (p.kind && p.kind !== p.source ? ' · ' + escapeHtml(p.kind) : '') + (p.path ? ' · ' + escapeHtml(p.path) : '') + '</small>' +
+      (meta ? '<small>' + escapeHtml(meta) + '</small>' : '') +
+      (usable ? '' : '<small class="migrate-reason">' + escapeHtml(p.reason || 'No importable') + '</small>') +
+      '</span>' +
+      '<span class="issue-chip ' + (usable ? 'ok' : 'bad') + '">' + (usable ? 'Importable' : 'No importable') + '</span>' +
+      '</button>';
+  }
+
+  function migratePreviewHtml() {
+    if (migrate.loadingPreview) return '<div class="migrate-loading"><span class="spin"></span> Calculando vista previa…</div>';
+    if (migrate.previewError) return '<div class="migrate-alert bad">' + escapeHtml(migrate.previewError) + '</div>';
+    const pv = migrate.preview;
+    if (!pv) return '';
+    const applyErr = migrate.applyError ? '<div class="migrate-alert bad">' + escapeHtml(migrate.applyError) + '</div>' : '';
+    const changes = Array.isArray(pv.changes) ? pv.changes : [];
+    const skipped = Array.isArray(pv.skipped) ? pv.skipped : [];
+    const applyN = changes.filter(c => c && c.status === 'apply').length;
+    const sameN = changes.filter(c => c && c.status === 'same').length;
+    const invN = changes.filter(c => c && c.status === 'invalid').length;
+    const rows = changes.map(c => {
+      if (!c || typeof c !== 'object') return '';
+      const st = c.status === 'apply' ? 'apply' : c.status === 'same' ? 'same' : 'invalid';
+      const stTxt = st === 'apply' ? 'Se aplica' : st === 'same' ? 'Igual' : 'No válido';
+      return '<tr class="mig-row ' + st + '"><td><code>' + escapeHtml(c.key || '') + '</code></td>' +
+        '<td>' + escapeHtml(c.current == null || c.current === '' ? '—' : String(c.current)) + '</td>' +
+        '<td>' + escapeHtml(c.imported == null || c.imported === '' ? '—' : String(c.imported)) + '</td>' +
+        '<td><span class="mig-status ' + st + '">' + stTxt + '</span></td></tr>';
+    }).join('');
+    let out = applyErr + '<div class="migrate-preview-head">' +
+      '<strong>Vista previa: ' + escapeHtml(pv.profile || (pv.source || 'configuración')) + '</strong>' +
+      '<span class="mig-counts"><span class="mig-status apply">' + applyN + ' por aplicar</span> <span class="mig-status same">' + sameN + ' iguales</span>' + (invN ? ' <span class="mig-status invalid">' + invN + ' no válidos</span>' : '') + '</span>' +
+      '</div>';
+    if (rows) {
+      out += '<div class="migrate-table-wrap"><table class="migrate-table"><thead><tr><th>Clave</th><th>Actual</th><th>Importado</th><th>Estado</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
+    } else {
+      out += '<div class="migrate-empty">No hay claves importables en esta fuente.</div>';
+    }
+    if (skipped.length) {
+      out += '<div class="migrate-skipped"><strong>Omitidos (' + skipped.length + ')</strong><ul>' +
+        skipped.slice(0, 24).map(s => '<li>' + escapeHtml((s && (s.key || '') + (s.value != null ? ' = ' + s.value : '') + (s.reason ? ' · ' + s.reason : '')) || '') + '</li>').join('') + '</ul></div>';
+    }
+    out += '<div class="migrate-alert warn">Antes de aplicar se guarda una copia de seguridad de <code>settings.ini</code>. Cierra VODKA antes de migrar.</div>';
+    return out;
+  }
+
+  function renderMigrate() {
+    const body = $('#migrateBody'), foot = $('#migrateFoot');
+    if (!body || !foot) return;
+    let html = '';
+    if (migrate.loading) {
+      body.innerHTML = '<div class="migrate-loading"><span class="spin"></span> Buscando configuraciones de MioLauncherVI y VODKA…</div>';
+      foot.innerHTML = '<span class="migrate-foot-note">Solo lectura sobre las fuentes.</span><button class="btn btn-ghost btn-mini" id="btnMigrateCancel2" type="button" data-sfx="close">Cerrar</button>';
+      bindMigrateCancel();
+      return;
+    }
+    if (migrate.error) html += '<div class="migrate-alert bad">' + escapeHtml(migrate.error) + '</div>';
+
+    const sources = migrate.sources.length ? migrate.sources : (migrate.profiles.some(p => p.source !== 'scan') ? [{ id: 'fuentes', label: 'Fuentes detectadas', profiles: migrate.profiles.filter(p => p.source !== 'scan') }] : []);
+    html += '<section class="migrate-section"><h4>Fuentes detectadas</h4>';
+    if (!sources.length) {
+      html += '<div class="migrate-empty">No se detectaron configuraciones automáticamente. Usa «¿Está en otra carpeta?» para buscarla.</div>';
+    } else {
+      sources.forEach(src => {
+        if (!src) return;
+        const profs = migrate.profiles.filter(p => p.source === src.id || (src.profiles || []).some(q => q && q.profile === p.profile && q.path === p.path));
+        const found = src.found !== false && profs.length > 0;
+        html += '<div class="migrate-source' + (found ? '' : ' empty') + '">' +
+          '<div class="migrate-source-head"><strong>' + escapeHtml(src.label || src.id || 'Fuente') + '</strong><span class="otag ' + (found ? 'good' : '') + '">' + (found ? profs.length + (profs.length === 1 ? ' perfil' : ' perfiles') : 'No encontrada') + '</span></div>';
+        if (profs.length) html += '<div class="migrate-profiles">' + profs.map(migrateProfileHtml).join('') + '</div>';
+        html += '</div>';
+      });
+    }
+    html += '</section>';
+
+    html += '<section class="migrate-section"><h4>¿Está en otra carpeta?</h4>' +
+      '<div class="migrate-find-row">' +
+      '<input id="configMigratePath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta de VODKA, MioLauncherVI o perfil (ej. C:\\...\\data\\7952987A)" value="' + escapeHtml(migrate.path || '') + '">' +
+      '<button class="btn btn-ghost btn-mini" id="btnConfigMigratePick" type="button" data-sfx="click">Buscar carpeta…</button>' +
+      '<button class="btn btn-primary btn-mini" id="btnConfigMigrateScan" type="button" data-sfx="click"' + (migrate.scanning ? ' disabled' : '') + '>' + (migrate.scanning ? '<span class="spin"></span> Analizando…' : 'Analizar') + '</button>' +
+      '</div>';
+    if (migrate.scanMsg) html += '<div class="migrate-alert ' + (migrate.scanOk ? 'good' : 'warn') + '">' + escapeHtml(migrate.scanMsg) + '</div>';
+    const scanProfs = migrate.profiles.filter(p => p && p.source === 'scan');
+    if (scanProfs.length) html += '<div class="migrate-profiles migrate-scan-profiles">' + scanProfs.map(migrateProfileHtml).join('') + '</div>';
+    html += '</section>';
+
+    html += '<section class="migrate-section"><h4>Resultado</h4><div id="migratePreview" class="migrate-preview">' + migratePreviewHtml() + '</div></section>';
+    body.innerHTML = html;
+
+    const sel = migrate.selected;
+    const gameOn = !!(state && state.game_running);
+    const canApply = !!(sel && migrate.preview && !migrate.previewError && !migrate.applying && !migrate.loadingPreview && !gameOn);
+    foot.innerHTML = '<span class="migrate-foot-note">' +
+      (gameOn ? 'Cierra VODKA para poder migrar la configuración.' : sel ? 'Seleccionado: ' + escapeHtml(sel.profile || sel.path || '') + ' · solo lectura hasta aplicar.' : 'Elige un perfil para ver la vista previa.') +
+      '</span><div class="migrate-foot-actions">' +
+      '<button class="btn btn-ghost btn-mini" id="btnMigrateCancel" type="button" data-sfx="close">Cancelar</button>' +
+      '<button class="btn btn-primary btn-mini" id="btnMigrateApply" type="button" data-sfx="none"' + (canApply ? '' : ' disabled') + '>' + (migrate.applying ? '<span class="spin"></span> Migrando…' : 'Migrar configuración') + '</button></div>';
+  }
+
+  function bindMigrateCancel() {
+    const c = $('#btnMigrateCancel, #btnMigrateCancel2');
+    if (c) c.addEventListener('click', () => closeMigrate());
+  }
+
+  async function openMigrate() {
+    const m = $('#migrateModal');
+    if (!m) return;
+    migrate = migrateBlank();
+    migrate.open = true;
+    migrate.loading = true;
+    m.classList.add('show');
+    m.setAttribute('aria-hidden', 'false');
+    renderMigrate();
+    const r = await api('/api/config/migrate/sources');
+    migrate.loading = false;
+    if (!r || !r.ok) {
+      migrate.error = (r && (r.message || r.error)) || 'No se pudieron detectar las configuraciones.';
+      renderMigrate();
+      return;
+    }
+    migrate.sources = Array.isArray(r.sources) ? r.sources : [];
+    migrate.profiles = [];
+    migrate.sources.forEach(src => {
+      if (!src) return;
+      (Array.isArray(src.profiles) ? src.profiles : []).forEach(p => {
+        if (p && typeof p === 'object') migrate.profiles.push(Object.assign({ source: src.id }, p));
+      });
+    });
+    renderMigrate();
+  }
+
+  function closeMigrate(silent) {
+    const m = $('#migrateModal');
+    if (!m) return;
+    m.classList.remove('show');
+    m.setAttribute('aria-hidden', 'true');
+    migrate = migrateBlank();
+    if (!silent) sfx('close');
+  }
+
+  async function scanMigrateFolder() {
+    const inp = $('#configMigratePath');
+    const path = String(inp ? inp.value : migrate.path || '').trim();
+    migrate.path = path;
+    if (!path) { toast('Escribe o elige la carpeta que quieres analizar.', 'bad'); sfx('error'); if (inp) inp.focus(); return; }
+    if (migrate.scanning) return;
+    migrate.scanning = true;
+    renderMigrate();
+    const r = await api('/api/config/migrate/scan', 'POST', { path });
+    migrate.scanning = false;
+    if (!r || !r.ok) {
+      migrate.scanOk = false;
+      migrate.scanMsg = (r && (r.message || r.error)) || 'No se pudo analizar la carpeta indicada.';
+      renderMigrate();
+      return;
+    }
+    const found = (Array.isArray(r.profiles) ? r.profiles : []).filter(p => p && typeof p === 'object')
+      .map(p => Object.assign({ source: 'scan' }, p));
+    migrate.profiles = migrate.profiles.filter(p => p.source !== 'scan').concat(found);
+    if (migrate.selected && migrate.selected.source === 'scan') {
+      migrate.selected = null;
+      migrate.preview = null;
+      migrate.previewError = '';
+      migrate.applyError = '';
+    }
+    migrate.scannedKind = r.kind || '';
+    migrate.scanOk = found.length > 0;
+    migrate.scanMsg = found.length
+      ? 'Carpeta analizada (' + (r.kind || 'custom') + '): ' + found.length + (found.length === 1 ? ' perfil encontrado.' : ' perfiles encontrados.')
+      : 'No se encontraron configuraciones en esa carpeta.';
+    renderMigrate();
+  }
+
+  async function previewMigrateProfile(sel) {
+    if (!sel) return;
+    migrate.selected = sel;
+    migrate.preview = null;
+    migrate.previewError = '';
+    migrate.applyError = '';
+    migrate.loadingPreview = true;
+    migrate.applying = false;
+    renderMigrate();
+    const payload = sel.source && sel.source !== 'scan' && sel.profile != null ? { source: sel.source, profile: sel.profile } : { path: sel.path };
+    const r = await api('/api/config/migrate', 'POST', payload);
+    migrate.loadingPreview = false;
+    if (!r || !r.ok) {
+      migrate.preview = null;
+      migrate.previewError = (r && (r.message || r.error)) || 'No se pudo preparar la vista previa.';
+      renderMigrate();
+      return;
+    }
+    migrate.preview = r;
+    migrate.previewError = '';
+    renderMigrate();
+  }
+
+  async function applyMigrate() {
+    const sel = migrate.selected;
+    if (!sel || !migrate.preview || migrate.previewError || migrate.applying) return;
+    if (state && state.game_running) { toast('Cierra VODKA antes de migrar la configuración.', 'bad'); sfx('error'); renderMigrate(); return; }
+    migrate.applying = true;
+    migrate.applyError = '';
+    renderMigrate();
+    const payload = sel.source && sel.source !== 'scan' && sel.profile != null ? { source: sel.source, profile: sel.profile } : { path: sel.path };
+    payload.apply = true;
+    const r = await api('/api/config/migrate', 'POST', payload);
+    migrate.applying = false;
+    if (!r || !r.ok) {
+      const msg = (r && (r.message || r.error)) || 'No se pudo migrar la configuración.';
+      migrate.applyError = msg;
+      toast(msg, 'bad');
+      sfx('error');
+      renderMigrate();
+      return;
+    }
+    sfx('save');
+    const applied = Number(r.applied) || 0;
+    const omitted = Array.isArray(r.skipped) ? r.skipped.length : 0;
+    const same = Number(r.same) || 0;
+    closeMigrate(true);
+    toast('Configuración migrada: ' + applied + ' aplicados · ' + same + ' iguales' + (omitted ? ' · ' + omitted + ' omitidos' : '') + '.', 'good');
+    await refreshState(true);
+    if (rawLoaded && !rawDirty) loadRaw();
+  }
+
+  function initMigrateEvents() {
+    const m = $('#migrateModal');
+    if (!m || m.__migBound) return;
+    m.__migBound = true;
+    const closer = $('#migrateClose');
+    if (closer) closer.addEventListener('click', () => closeMigrate());
+    m.addEventListener('pointerdown', (ev) => { if (ev.target === m) closeMigrate(); });
+    m.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); closeMigrate(); } });
+    m.addEventListener('click', (ev) => {
+      const t = ev.target instanceof Element ? ev.target : null;
+      if (!t) return;
+      const prof = t.closest('[data-mig-key]');
+      if (prof && !prof.disabled) {
+        const key = prof.dataset.migKey;
+        const sel = migrate.profiles.find(p => migrateKey(p) === key);
+        if (sel) previewMigrateProfile(sel);
+        return;
+      }
+      const pick = t.closest('#btnConfigMigratePick');
+      if (pick) {
+        const inp = $('#configMigratePath');
+        browseFolder('#configMigratePath', (inp && inp.value) || '', 'Escribe la carpeta en el cuadro de texto y pulsa Analizar.');
+        return;
+      }
+      if (t.closest('#btnConfigMigrateScan')) { scanMigrateFolder(); return; }
+      if (t.closest('#btnMigrateApply')) { applyMigrate(); return; }
+      if (t.closest('#btnMigrateCancel, #btnMigrateCancel2')) { closeMigrate(); return; }
+    });
+    m.addEventListener('input', (ev) => {
+      const t = ev.target;
+      if (t && t.id === 'configMigratePath') migrate.path = t.value;
+    });
+  }
+
+  // ------------------------------------------------------------------ inicio y monitor
+  function renderStatus() {
+    if (!state) return;
+    const running = !!state.game_running;
+    const pill = $('#statusPill'), txt = $('#statusText');
+    if (pill) pill.classList.toggle('running', running);
+    if (txt) txt.textContent = running ? 'VODKA abierto' : 'En espera';
+  }
+
+  function vramState(c, ratio) {
+    const level = c.level || 0;
+    const over = c.over_target_samples || 0;
+    const share = c.budget_samples ? over / c.budget_samples : 0;
+    if (level > 0 || ratio >= 1 || share >= 0.05) return 'bad';
+    if ((c.at_budget_samples || 0) > 0 || over > 0 || ratio > 0.9) return 'warn';
+    return 'good';
+  }
+  function vramChipText(c, vState) {
+    if (vState === 'bad') return (c.level || 0) > 0 ? 'Nivel ' + c.level : 'Sobre el presupuesto';
+    if (vState === 'warn') return 'Al límite';
+    return 'Estable';
+  }
+
+  function renderHome() {
+    if (!state) return;
+    const log = state.log || {};
+    const has = !!log.exists;
+    const upd = String(log.updated || '');
+    setVal($('#homeUpdated'), has && upd.length >= 16 ? 'Último dato ' + upd.slice(11, 16) : (has ? 'Sesión detectada' : 'Sin sesión aún'));
+    const fps = typeof log.fps === 'number' ? log.fps : null;
+    const ms = typeof log.ms_frame === 'number' ? log.ms_frame : null;
+    setVal($('#homeFps'), fps !== null ? fmt(fps, 1) : '—');
+    setVal($('#homeMs'), ms !== null ? fmt(ms, 1) + ' ms / fotograma' : '— ms / fotograma');
+    const fgMap = { '2x': 2, '3x': 3, '4x': 4 };
+    const fgSetting = state.settings ? state.settings.frame_generation : '';
+    let fgMult = fgMap[fgSetting] || (typeof log.frame_gen === 'number' && log.frame_gen > 1 ? log.frame_gen : 1);
+    setVal($('#homePresented'), fps !== null ? fmtInt(fps * fgMult) : '—');
+    setVal($('#homeFg'), fgMult > 1 ? 'FG ' + fgMult + 'x · ' + fgMult + '× base' : 'FG desactivado');
+
+    const card = log.card || null;
+    const vramEl = $('#homeVram'), chip = $('#homeVramChip'), bar = $('#homeVramBar'), foot = $('#homeHeadroom');
+    if (card && card.card_mb != null) {
+      const html = fmtInt(card.card_mb) + ' <span>/ ' + (card.budget_mb != null ? fmtInt(card.budget_mb) : '—') + ' MB</span>';
+      if (vramEl && vramEl.innerHTML !== html) vramEl.innerHTML = html;
+      const ratio = card.budget_mb ? Math.max(0, Math.min(1, card.card_mb / card.budget_mb)) : 0;
+      const vState = vramState(card, ratio);
+      if (bar) {
+        bar.style.width = (ratio * 100).toFixed(1) + '%';
+        bar.className = 'bar-fill' + (vState === 'bad' ? ' bad' : vState === 'warn' ? ' warn' : '');
+      }
+      if (chip) {
+        chip.textContent = vramChipText(card, vState);
+        chip.className = 'stat-chip ' + vState;
+      }
+      if (foot) foot.textContent = 'Margen mínimo ' + fmtInt(card.min_headroom_mb) + ' MB · objetivo ' + fmtInt(card.target_mb) + ' MB';
+    } else {
+      if (vramEl) vramEl.innerHTML = '— <span>/ — MB</span>';
+      if (bar) { bar.style.width = '0%'; bar.className = 'bar-fill'; }
+      if (chip) { chip.textContent = 'Sin datos'; chip.className = 'stat-chip'; }
+      if (foot) foot.textContent = 'Sin datos de memoria en el log';
+    }
+
+    const w = log.water || null;
+    const dlss = log.dlss || null;
+    setVal($('#homeWater'), w ? (w.written ? 'Escrito ' + w.written : (w.traced ? 'Trazado ' + w.traced : 'Activo')) : '—');
+    const wChip = $('#homeWaterChip');
+    if (wChip) {
+      let txt = 'Sin datos', cls = 'stat-chip';
+      if (w) {
+        const traced = w.traced ? String(w.traced).replace(/[()]/g, '') : '';
+        const renderRes = dlss && dlss.render ? String(dlss.render) : '';
+        if (traced && renderRes && traced === renderRes) { txt = 'Resolución del render'; cls += ' good'; }
+        else if (w.full_record === 'true' || w.full_record === '1') { txt = 'Registro completo'; cls += ' good'; }
+        else txt = 'Temporal';
+      }
+      wChip.textContent = txt;
+      wChip.className = cls;
+    }
+    const up = state.settings ? state.settings.upscaler_mode : '';
+    const gi = state.settings ? state.settings.global_illumination_quality : '';
+    setVal($('#homeDlss'), 'DLSS ' + (up ? choiceLabel('upscaler_mode', up) : '—') + ' · GI ' + (gi ? choiceLabel('global_illumination_quality', gi) : '—'));
+  }
+
+  function renderMonitor(log) {
+    if (!state) return;
+    log = log || state.log || {};
+    const has = !!log.exists;
+    const upd = String(log.updated || '');
+    setVal($('#monUpdated'), has && upd.length >= 16 ? 'Log ' + upd.slice(11, 16) : (has ? 'Sesión' : 'Sin datos'));
+    const fps = typeof log.fps === 'number' ? log.fps : null;
+    const ms = typeof log.ms_frame === 'number' ? log.ms_frame : null;
+    setVal($('#monFps'), fps !== null ? fmt(fps, 1) : '—');
+    setVal($('#monMs'), fps !== null
+      ? fmt(ms, 1) + ' ms por fotograma · ' + (Array.isArray(log.fps_history) ? log.fps_history.length : 0) + ' muestras'
+      : 'Sin datos de la sesión');
+
+    const c = log.card || null;
+    const bar = $('#monVramBar'), chip = $('#monLevel'), chips = $('#monChips');
+    if (c && c.card_mb != null) {
+      setVal($('#monCard'), fmtInt(c.card_mb) + ' MB');
+      setVal($('#monBudget'), fmtInt(c.budget_mb) + ' MB');
+      setVal($('#monHeadroom'), c.min_headroom_mb != null ? fmtInt(c.min_headroom_mb) + ' MB' : '—');
+      const ratio = c.budget_mb ? Math.max(0, Math.min(1, c.card_mb / c.budget_mb)) : 0;
+      const vState = vramState(c, ratio);
+      if (bar) { bar.style.width = (ratio * 100).toFixed(1) + '%'; bar.className = 'bar-fill' + (vState === 'bad' ? ' bad' : vState === 'warn' ? ' warn' : ''); }
+      if (chip) {
+        chip.textContent = vramChipText(c, vState);
+        chip.className = 'stat-chip ' + vState;
+      }
+      if (chips) {
+        chips.innerHTML = '';
+        const add = (txt, cls) => { const s = document.createElement('span'); s.className = 'stat-chip' + (cls ? ' ' + cls : ''); s.textContent = txt; chips.appendChild(s); };
+        if (c.target_mb != null) add('Objetivo ' + fmtInt(c.target_mb) + ' MB');
+        const over = c.over_target_samples ?? 0;
+        const share = c.budget_samples ? over / c.budget_samples : 0;
+        add('Sobre objetivo ' + over + '/' + (c.budget_samples ?? 0), (c.level || 0) > 0 || share >= 0.05 ? 'bad' : over ? 'warn' : 'good');
+        add('En presupuesto ' + (c.at_budget_samples ?? 0) + '/' + (c.budget_samples ?? 0), (c.at_budget_samples ? 'warn' : 'good'));
+        add('Rechazos ' + (c.refused ?? 0), (c.refused ? 'warn' : 'good'));
+      }
+    } else {
+      setVal($('#monCard'), '—');
+      setVal($('#monBudget'), '—');
+      setVal($('#monHeadroom'), '—');
+      if (bar) { bar.style.width = '0%'; bar.className = 'bar-fill'; }
+      if (chip) { chip.textContent = 'Sin datos'; chip.className = 'stat-chip'; }
+      if (chips) chips.innerHTML = '';
+    }
+
+    const dlss = log.dlss || null;
+    let dlssTxt = '—';
+    if (dlss) {
+      dlssTxt = (dlss.render || '—') + ' → ' + (dlss.output || '—');
+      if (dlss.ray_reconstruction) dlssTxt += ' · RR ' + dlss.ray_reconstruction;
+    } else if (state.settings && state.settings.upscaler_mode) {
+      dlssTxt = choiceLabel('upscaler_mode', state.settings.upscaler_mode) + ' (config)';
+    }
+    setVal($('#monDlss'), dlssTxt);
+
+    const w = log.water || null;
+    let wTxt = '—';
+    if (w) {
+      const parts = [];
+      if (w.traced) parts.push('trazado ' + w.traced);
+      if (w.written) parts.push('escrito ' + w.written);
+      if (w.full_record === 'true' || w.full_record === '1') parts.push('registro completo');
+      wTxt = parts.join(' · ') || w.raw || '—';
+    } else if (state.settings && state.settings.global_illumination_quality) {
+      wTxt = 'GI ' + choiceLabel('global_illumination_quality', state.settings.global_illumination_quality) + ' (config)';
+    }
+    setVal($('#monWater'), wTxt);
+
+    const fgMap = { '2x': 2, '3x': 3, '4x': 4 };
+    const fgSetting = state.settings ? state.settings.frame_generation : '';
+    const fgMult = fgMap[fgSetting] || 1;
+    let fgTxt = '—';
+    if (fgSetting) fgTxt = fgMult > 1 ? ('FG ' + fgSetting + (fps !== null ? ' · ~' + fmtInt(fps * fgMult) + ' presentados' : '')) : 'Desactivado';
+    setVal($('#monFg'), fgTxt);
+    setVal($('#monOutput'), (dlss && dlss.output) || (state.settings && state.settings.resolution) || '—');
+
+    const errs = Array.isArray(log.errors) ? log.errors : [];
+    const warns = Number(log.warnings) || 0;
+    const hitches = Number(log.hitches) || 0;
+    const issuesRaw = Array.isArray(log.issues) ? log.issues : null;
+    const issues = issuesRaw || errs.map(e => ({
+      id: 'generic_errors', severity: 'bad', title: 'Error en la sesión', detail: String(e), count: 1, examples: [],
+      fixes: [{ text: 'Revisa los ajustes y exporta los logs.', action: 'logs' }],
+    }));
+    const badN = issues.filter(x => x && x.severity === 'bad').length;
+    const warnN = issues.filter(x => x && x.severity !== 'bad').length;
+    const chipI = $('#monIssuesChip');
+    if (chipI) {
+      chipI.textContent = (badN ? badN + ' errores' : 'Sin errores') + ' · ' + (issuesRaw ? warnN : warns) + ' avisos';
+      chipI.className = 'stat-chip ' + (badN ? 'bad' : ((warnN || warns || hitches) ? 'warn' : 'good'));
+    }
+    const box = $('#monIssues');
+    if (box) {
+      box.innerHTML = '';
+      box.setAttribute('role', 'list');
+      const addLine = (txt, cls) => {
+        const d = document.createElement('div');
+        d.className = 'issue' + (cls ? ' ' + cls : '');
+        d.setAttribute('role', 'listitem');
+        d.textContent = txt;
+        box.appendChild(d);
+      };
+      if (!has && !issues.length && !errs.length && !warns && !hitches) {
+        addLine('Abre VODKA una vez para analizar la sesión.', 'empty');
+      } else if (issuesRaw && !issues.length) {
+        addLine('Sin problemas detectados en la última sesión.', 'empty');
+      } else {
+        issues.slice(0, 12).forEach(it => {
+          if (!it || typeof it !== 'object') return;
+          const sev = it.severity === 'bad' ? 'bad' : 'warn';
+          const d = document.createElement('div');
+          d.className = 'issue issue-item ' + sev;
+          d.setAttribute('role', 'listitem');
+          const head = document.createElement('div');
+          head.className = 'issue-head';
+          const chip = document.createElement('span');
+          chip.className = 'issue-chip ' + sev;
+          chip.textContent = sev === 'bad' ? 'Error' : 'Aviso';
+          const ttl = document.createElement('strong');
+          ttl.className = 'issue-title';
+          ttl.textContent = it.title || it.id || 'Aviso';
+          head.appendChild(chip);
+          head.appendChild(ttl);
+          const cnt = Number(it.count) || 0;
+          if (cnt > 1) {
+            const c = document.createElement('span');
+            c.className = 'issue-count';
+            c.textContent = '×' + cnt;
+            head.appendChild(c);
+          }
+          d.appendChild(head);
+          if (it.detail) {
+            const det = document.createElement('div');
+            det.className = 'issue-detail';
+            det.textContent = String(it.detail);
+            d.appendChild(det);
+          }
+          const exs = Array.isArray(it.examples) ? it.examples.filter(Boolean).slice(0, 3) : [];
+          if (exs.length) {
+            const ul = document.createElement('ul');
+            ul.className = 'issue-examples';
+            exs.forEach(x => {
+              const li = document.createElement('li');
+              li.textContent = String(x);
+              ul.appendChild(li);
+            });
+            d.appendChild(ul);
+          }
+          box.appendChild(d);
+        });
+        if (!issuesRaw) {
+          if (warns) addLine(warns + ' avisos (WARN) en el log de la sesión.');
+          if (hitches) addLine(hitches + ' hitches: fotogramas por encima del umbral de tiempo.');
+        }
+        if (!box.children.length) {
+          if (issuesRaw) addLine('Sin problemas detectados en la última sesión.', 'empty');
+          else addLine('Sin errores ni avisos en la última sesión.', 'empty');
+        }
+      }
+    }
+    renderMonitorSolver(log, has, issues, issuesRaw);
+    drawSparkline();
+  }
+
+  const MON_ACTION_LABELS = {
+    settings: 'Ir a Ajustes',
+    raw: 'Abrir Config libre',
+    backups: 'Ver Copias',
+    mods: 'Ir a Mods',
+    logs: 'Exportar logs',
+  };
+
+  function renderMonitorSolver(log, has, issues, issuesRaw) {
+    const box = $('#monSolverBody'), chip = $('#monSolverChip');
+    if (!box) return;
+    box.innerHTML = '';
+    const list = (Array.isArray(issues) ? issues : []).filter(x => x && typeof x === 'object');
+    const badN = list.filter(x => x.severity === 'bad').length;
+    if (chip) {
+      chip.textContent = list.length ? (list.length + (list.length === 1 ? ' problema' : ' problemas')) : 'Sin problemas';
+      chip.className = 'stat-chip ' + (badN ? 'bad' : (list.length ? 'warn' : 'good'));
+    }
+    if (!has && !list.length) {
+      box.innerHTML = '<div class="solver-empty">Abre VODKA una vez para analizar la sesión.</div>';
+      return;
+    }
+    if (!list.length) {
+      box.innerHTML = '<div class="solver-empty">Sin problemas detectados en la última sesión.</div>';
+      return;
+    }
+    const diag = log && log.diagnosis && typeof log.diagnosis === 'object' ? log.diagnosis : null;
+    if (diag && diag.summary) {
+      const p = document.createElement('p');
+      p.className = 'solver-summary';
+      p.textContent = String(diag.summary);
+      box.appendChild(p);
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'solver-list';
+    wrap.setAttribute('role', 'list');
+    list.slice(0, 12).forEach(it => {
+      const sev = it.severity === 'bad' ? 'bad' : 'warn';
+      const item = document.createElement('div');
+      item.className = 'solver-item ' + sev;
+      item.setAttribute('role', 'listitem');
+      const h = document.createElement('div');
+      h.className = 'solver-item-head';
+      const ch = document.createElement('span');
+      ch.className = 'issue-chip ' + sev;
+      ch.textContent = sev === 'bad' ? 'Error' : 'Aviso';
+      const t = document.createElement('strong');
+      t.textContent = it.title || it.id || 'Problema';
+      h.appendChild(ch);
+      h.appendChild(t);
+      item.appendChild(h);
+      const fixes = Array.isArray(it.fixes) ? it.fixes.slice(0, 3) : [];
+      if (fixes.length) {
+        const ol = document.createElement('ol');
+        ol.className = 'solver-steps';
+        fixes.forEach(fx => {
+          if (!fx || typeof fx !== 'object') return;
+          const li = document.createElement('li');
+          li.className = 'solver-step';
+          const txt = document.createElement('span');
+          txt.className = 'solver-step-text';
+          txt.textContent = String(fx.text || '');
+          li.appendChild(txt);
+          const act = typeof fx.action === 'string' ? fx.action : '';
+          if (MON_ACTION_LABELS[act]) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'btn btn-ghost btn-mini solver-btn';
+            b.dataset.monAction = act;
+            b.dataset.sfx = act === 'logs' ? 'click' : 'tab';
+            b.textContent = MON_ACTION_LABELS[act];
+            li.appendChild(b);
+          }
+          ol.appendChild(li);
+        });
+        if (ol.children.length) item.appendChild(ol);
+      }
+      wrap.appendChild(item);
+    });
+    box.appendChild(wrap);
+  }
+
+  function drawSparkline() {
+    const canvas = $('#sparkline');
+    if (!canvas) return;
+    const w = canvas.clientWidth;
+    const h = 120;
+    if (!w || w < 20) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+    }
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.strokeStyle = 'rgba(120,156,214,.24)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    for (let i = 1; i <= 3; i++) {
+      const y = Math.round(h * i / 4) + 0.5;
+      ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(w - 8, y); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const hist = (state && state.log && Array.isArray(state.log.fps_history)) ? state.log.fps_history : [];
+    if (!hist.length) {
+      ctx.fillStyle = 'rgba(115,135,164,.85)';
+      ctx.font = '600 12px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('Sin historial de fps todavía', w / 2, h / 2 + 4);
+      return;
+    }
+    const data = hist.length === 1 ? [hist[0], hist[0]] : hist;
+    const min = Math.min(...data), max = Math.max(...data);
+    const pad = Math.max(2, (max - min) * 0.18);
+    const lo = Math.max(0, min - pad), hi = max + pad;
+    const x0 = 10, x1 = w - 10, y0 = 12, y1 = h - 14;
+    const px = (i) => x0 + (x1 - x0) * (i / (data.length - 1));
+    const py = (v) => y1 - (y1 - y0) * ((v - lo) / Math.max(0.001, hi - lo));
+    ctx.beginPath();
+    ctx.moveTo(px(0), py(data[0]));
+    for (let i = 1; i < data.length; i++) {
+      const mx = (px(i - 1) + px(i)) / 2;
+      const my = (py(data[i - 1]) + py(data[i])) / 2;
+      ctx.quadraticCurveTo(px(i - 1), py(data[i - 1]), mx, my);
+    }
+    ctx.lineTo(px(data.length - 1), py(data[data.length - 1]));
+    const grad = ctx.createLinearGradient(x0, 0, x1, 0);
+    grad.addColorStop(0, '#57a0ff');
+    grad.addColorStop(1, '#1f66ff');
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = 2.6;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(31,102,255,.45)';
+    ctx.shadowBlur = 10;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.lineTo(px(data.length - 1), y1);
+    ctx.lineTo(px(0), y1);
+    ctx.closePath();
+    const fill = ctx.createLinearGradient(0, y0, 0, y1);
+    fill.addColorStop(0, 'rgba(31,102,255,.26)');
+    fill.addColorStop(1, 'rgba(31,102,255,0)');
+    ctx.fillStyle = fill;
+    ctx.fill();
+    const lx = px(data.length - 1), ly = py(data[data.length - 1]);
+    ctx.beginPath();
+    ctx.arc(lx, ly, 4.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff';
+    ctx.shadowColor = 'rgba(31,102,255,.85)';
+    ctx.shadowBlur = 12;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = '#1f66ff';
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(115,135,164,.95)';
+    ctx.font = '700 10px "Segoe UI", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(max.toFixed(1) + ' fps', 12, 13);
+    ctx.fillText(min.toFixed(1) + ' fps', 12, h - 4);
+  }
+
+  // ------------------------------------------------------------------ selectores nativos (pywebview)
+  function hasNativePicker() {
+    return !!(window.pywebview && window.pywebview.api && (window.pywebview.api.pick_folder || window.pywebview.api.pick_file));
+  }
+
+  async function pickNative(kind, start, types) {
+    try {
+      const api = window.pywebview && window.pywebview.api;
+      if (!api) return null;
+      const fn = kind === 'folder' ? api.pick_folder : api.pick_file;
+      if (typeof fn !== 'function') return null;
+      const r = kind === 'folder' ? await fn(String(start || ''), '') : await fn(String(start || ''), '', String(types || 'zip'));
+      return r ? String(r) : null;
+    } catch (_) { return null; }
+  }
+
+  async function browseFolder(inputSel, start, fallbackMsg) {
+    const el = $(inputSel);
+    if (hasNativePicker()) {
+      const p = await pickNative('folder', start);
+      if (p && el) { el.value = p; el.dispatchEvent(new Event('input', { bubbles: true })); return p; }
+      return null;
+    }
+    if (el) { el.focus(); try { el.select(); } catch (_) { /* noop */ } }
+    if (fallbackMsg) toast(fallbackMsg, '');
+    return null;
+  }
+
+  async function browseZip(inputSel, start, fallbackMsg) {
+    const el = $(inputSel);
+    if (hasNativePicker()) {
+      const p = await pickNative('file', start, 'zip');
+      if (p && el) { el.value = p; el.dispatchEvent(new Event('input', { bubbles: true })); return p; }
+      return null;
+    }
+    if (el) { el.focus(); try { el.select(); } catch (_) { /* noop */ } }
+    if (fallbackMsg) toast(fallbackMsg, '');
+    return null;
+  }
+
+  async function browseArchive(inputSel, start, fallbackMsg) {
+    const el = $(inputSel);
+    if (hasNativePicker()) {
+      const p = await pickNative('file', start, 'archive');
+      if (p && el) { el.value = p; el.dispatchEvent(new Event('input', { bubbles: true })); return p; }
+      return null;
+    }
+    if (el) { el.focus(); try { el.select(); } catch (_) { /* noop */ } }
+    if (fallbackMsg) toast(fallbackMsg, '');
+    return null;
+  }
+
+  // ------------------------------------------------------------------ hardware y rendimiento estimado
+  async function loadHardware(force = false) {
+    if (hwLoading) return hwReport;
+    if (hwReport && !force) { renderHardwareHome(); renderWizHardware(); return hwReport; }
+    hwLoading = true;
+    renderHardwareHome();
+    const r = await api('/api/detect' + (force ? '?force=1' : ''));
+    hwLoading = false;
+    if (!r || !r.ok) { hwReport = null; renderHardwareHome((r && r.error) || ''); renderWizHardware(); return null; }
+    hwReport = r;
+    renderHardwareHome();
+    renderWizHardware();
+    return r;
+  }
+
+  function renderHwChips(hw) {
+    if (!hw) return '';
+    const chips = [
+      ['Tarjeta gráfica', hw.gpu || 'No detectada', (hw.vram_gb ? hw.vram_gb + ' GB VRAM' : '') + (hw.driver ? (hw.vram_gb ? ' · ' : '') + 'driver ' + hw.driver : '')],
+      ['Procesador', hw.cpu || 'No detectado', (hw.cores ? hw.cores + ' núcleos' : '') + (hw.threads ? (hw.cores ? ' · ' : '') + hw.threads + ' hilos' : '')],
+      ['Memoria RAM', hw.ram_gb ? hw.ram_gb + ' GB' : '—', hw.os || ''],
+      ['Pantalla', hw.resolution ? hw.resolution.replace('x', ' × ') : '—', hw.refresh ? hw.refresh + ' Hz' : ''],
+    ];
+    return chips.map(c => {
+      const sub = c[2] ? '<small>' + escapeHtml(c[2]) + '</small>' : '';
+      return '<div class="hw-chip"><span>' + escapeHtml(c[0]) + '</span><strong>' + escapeHtml(c[1]) + '</strong>' + sub + '</div>';
+    }).join('');
+  }
+
+  function perfTableHtml(estimates) {
+    const list = Array.isArray(estimates) ? estimates : [];
+    if (!list.length) return '<div class="mini-note" style="padding:12px">Sin estimaciones disponibles.</div>';
+    let rows = '';
+    list.forEach(e => {
+      const f = Number(e.fps) || 0;
+      const vcls = f >= 48 ? 'ok' : f >= 26 ? 'warn' : 'bad';
+      const fam = e.family === 's' || (!e.family && e.preset === 's') ? 's' : 'x';
+      const pcls = fam === 's' ? 'pf-tag s' : 'pf-tag';
+      const bad = escapeHtml(e.badge || e.preset_name || (fam === 's' ? 'Series S' : 'Series X'));
+      rows += '<tr><td><span class="' + pcls + '" title="' + escapeHtml(e.preset_name || e.badge || '') + '">' + bad + '</span></td>' +
+        '<td>' + escapeHtml(e.label || e.resolution || '') + '<small style="display:block;color:var(--muted);font-size:10.5px">' + escapeHtml(e.resolution || '') + '</small></td>' +
+        '<td><strong>' + f + '</strong> fps <small style="color:var(--muted)">· base ' + (Number(e.base_fps) || 0).toFixed(1) + '</small></td>' +
+        '<td><span class="pf-verdict ' + vcls + '">' + escapeHtml(e.verdict || '') + '</span></td></tr>';
+    });
+    return '<table class="perf-table"><thead><tr><th>Modo</th><th>Resolución</th><th>FPS estimados</th><th>Sensación</th></tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  function renderHardwareHome(err) {
+    const host = $('#homePerfBody');
+    if (!host) return;
+    if (!hwReport) {
+      host.innerHTML = '<div class="mini-note">' + (hwLoading ? 'Detectando componentes del PC…' : escapeHtml(err || 'No se pudieron detectar los componentes. Pulsa «Volver a detectar».')) + '</div>';
+      return;
+    }
+    const hw = hwReport.hardware || {};
+    host.innerHTML =
+      '<div class="hw-grid">' + renderHwChips(hw) + '</div>' +
+      '<div class="perf-table-wrap glass-soft">' + perfTableHtml(hwReport.estimates) + '</div>' +
+      '<div class="mini-note" style="margin-top:8px">' + escapeHtml(hwReport.note || '') + '</div>' +
+      '<div class="card-actions" style="margin-top:10px"><span class="mini-note" style="flex:1 1 240px">Modos de juego: se aplican a <code>settings.ini</code> con copia de seguridad. Hay 6 modos disponibles; el lanzador usa el presupuesto de VRAM de su familia (Series X 2600 · Series S 3200).</span>' +
+      '<button class="btn btn-ghost btn-mini" id="btnOpenWizard2" type="button" data-sfx="click">Abrir asistente</button></div>' +
+      '<div class="preset-grid" id="homePresetGrid">' + presetsHtml(null) + '</div>';
+    const ow = $('#btnOpenWizard2');
+    if (ow) ow.addEventListener('click', () => openWizard(false));
+    bindPresetButtons($('#homePresetGrid'));
+  }
+
+  // ------------------------------------------------------------------ modos de juego (6 perfiles recomendados)
+  async function loadPresets() {
+    const r = await api('/api/presets');
+    if (r && r.ok && Array.isArray(r.presets)) { presetsList = r.presets; presetsLoaded = true; }
+    else { presetsLoaded = true; }
+    renderPresetGrids();
+    return presetsList;
+  }
+
+  function presetCardHtml(p, sel) {
+    const active = !!p.matches || sel === p.id;
+    const fam = p.family === 's' ? 's' : 'x';
+    const tag = fam === 's' ? 'pf-tag s' : 'pf-tag';
+    const badge = p.badge || (fam === 's' ? 'Series S' : 'Series X');
+    const stateTxt = p.matches ? 'Coincide con tu settings.ini actual' : (p.differences ? p.differences + ' ajustes distintos de tu settings.ini' : 'Listo para aplicar');
+    const dlss5 = !!(p.settings && p.settings.neural_rendering === 'on');
+    const hint = p.hint ? '<p class="preset-hint">' + escapeHtml(p.hint) + '</p>' : '';
+    return '<div class="preset-card' + (active ? ' active' : '') + '" data-preset-card="' + escapeHtml(p.id) + '">' +
+      '<h4>' + escapeHtml(p.name) + ' <span class="' + tag + '">' + escapeHtml(badge) + '</span></h4>' +
+      '<p>' + escapeHtml(p.summary || '') + '</p>' + hint +
+      '<div class="preset-meta"><span class="stat-chip">stream budget ' + escapeHtml(String(p.stream_budget || '')) + '</span><span class="stat-chip">' + escapeHtml(p.console || '') + '</span>' +
+      (dlss5 ? '<span class="stat-chip dlss5" title="Neural Rendering (DLSS 5) activado en este modo">DLSS 5</span>' : '') +
+      (p.stock ? '<span class="stat-chip" title="Valores de serie de VODKA sin overrides en settings.ini">Sin overrides</span>' : '') +
+      (p.matches ? '<span class="stat-chip">Activo ahora</span>' : '') + '</div>' +
+      '<div class="card-actions"><button class="btn btn-primary btn-mini" type="button" data-preset-apply="' + escapeHtml(p.id) + '" data-sfx="click"' + (p.matches ? ' disabled' : '') + '>' + (p.matches ? 'Ya aplicado' : 'Aplicar modo') + '</button>' +
+      '<span class="mini-note" style="flex:1 1 140px">' + escapeHtml(stateTxt) + '</span></div></div>';
+  }
+
+  function presetsHtml(sel) {
+    if (!presetsList.length) return '<div class="mini-note">Cargando perfiles…</div>';
+    return presetsList.map(p => presetCardHtml(p, sel)).join('');
+  }
+
+  function renderPresetGrids() {
+    const home = $('#homePresetGrid');
+    if (home) { home.innerHTML = presetsHtml(null); bindPresetButtons(home); }
+    const wiz = $('#wizPresetGrid');
+    if (wiz) { wiz.innerHTML = presetsHtml(wizard.preset || (presetsList.find(p => p.matches) || {}).id || 'x'); bindPresetButtons(wiz); }
+  }
+
+  function bindPresetButtons(scope) {
+    if (!scope) return;
+    scope.querySelectorAll('[data-preset-apply]').forEach(btn => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (scope.id === 'wizPresetGrid') { chooseWizPreset(btn.dataset.presetApply); renderWizSummary(); return; }
+        requestApplyPreset(btn.dataset.presetApply);
+      });
+    });
+  }
+
+  function requestApplyPreset(pid, after) {
+    const p = presetsList.find(x => x.id === pid);
+    if (!p) return;
+    if (p.matches) { toast('Ese modo ya está aplicado en settings.ini.', ''); return; }
+    if (state && state.game_running) { toast('Cierra VODKA antes de cambiar el modo (se edita settings.ini).', 'bad'); sfx('error'); return; }
+    const bodyTxt = p.stock
+      ? 'Se dejarán los ajustes de serie de VODKA sin overrides en settings.ini' + (p.differences ? ' (se quitarán ' + p.differences + ' claves del archivo)' : '') + '.\nAntes se guarda una copia de seguridad. Se aplica al relanzar VODKA.'
+      : 'Se cambiarán ' + (p.differences || 0) + ' ajustes de settings.ini para dejar los valores del perfil ' + p.name + '.\nAntes se guarda una copia de seguridad. Se aplica al relanzar VODKA.';
+    openModal({
+      title: '¿Aplicar el modo ' + p.name + '?',
+      text: bodyTxt + rawDraftWarningText(),
+      confirm: 'Aplicar modo', cancel: 'Cancelar',
+      onConfirm: async () => {
+        const r = await api('/api/preset/apply', 'POST', { preset: pid });
+        if (!r || !r.ok) { toast((r && (r.message || r.error)) || 'No se pudo aplicar el modo.', 'bad'); sfx('error'); return; }
+        sfx('save');
+        toast(r.message || 'Modo aplicado.', 'good');
+        if (Array.isArray(r.presets)) { presetsList = r.presets; presetsLoaded = true; }
+        await refreshState(true);
+        renderPresetGrids();
+        if (typeof after === 'function') after(r);
+      },
+    });
+  }
+
+  // ------------------------------------------------------------------ mods
+  const MOD_ICONS = {
+    plugin: '<path d="M9 3.5h6v3.2a2.3 2.3 0 0 0 0 4.6v9.2H9v-9.2a2.3 2.3 0 0 0 0-4.6z"/><path d="M9 9.5h6"/>',
+    folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>',
+    other: '<path d="M6 3.5h8l4 4V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1z"/><path d="M14 3.5V8h4"/>',
+  };
+
+  async function loadMods() {
+    const r = await api('/api/mods');
+    if (!r || !r.ok) { modsState = null; renderMods((r && r.error) || ''); return; }
+    modsState = r; modsLoaded = true;
+    syncMenyooFromModsInfo(r);
+    renderMods();
+  }
+
+  function syncMenyooFromModsInfo(info) {
+    const mm = (info && info.mods && info.mods.menyoo) || (info && info.menyoo) || null;
+    if (!mm || typeof mm !== 'object') return;
+    if (state) state.menyoo = mm;
+    if (onlineState) onlineState.menyoo = mm;
+    if (modsState) modsState.menyoo = mm;
+  }
+
+  function renderMods(err) {
+    const list = $('#modsList'), sum = $('#modsSummary'), ban = $('#modsBanner');
+    if (!list) return;
+    renderMenyooModsCard();
+    if (!modsState) {
+      if (sum) sum.textContent = err ? ('No se pudieron cargar los mods: ' + err) : 'Cargando mods…';
+      return;
+    }
+    const running = !!(modsState.game_running || (state && state.game_running));
+    if (ban) ban.classList.toggle('hidden', !running);
+    if (sum) {
+      const exists = !!modsState.exists;
+      sum.textContent = (exists ? ((modsState.active || 0) + ' plugins activos · ' + (modsState.disabled || 0) + ' desactivados · ') : 'La carpeta de mods todavía no existe (se crea al instalar) · ') + 'Carpeta: ' + (modsState.dir || '—');
+    }
+    list.innerHTML = '';
+    const mods = Array.isArray(modsState.mods) ? modsState.mods : [];
+    if (!mods.length) {
+      const empty = document.createElement('div');
+      empty.className = 'mods-empty';
+      empty.textContent = modsState.exists ? 'No hay mods en la carpeta de VODKA.' : 'La carpeta de mods todavía no existe. Instala un ZIP o ábrela para crearla.';
+      list.appendChild(empty);
+      return;
+    }
+    const icoSvg = (k) => '<svg viewBox="0 0 24 24">' + (MOD_ICONS[k] || MOD_ICONS.other) + '</svg>';
+    mods.forEach(m => {
+      const row = document.createElement('div');
+      row.className = 'mod-row' + (m.kind === 'folder' ? ' folder' : '') + (m.toggle && !m.enabled ? ' off' : '');
+      const ic = document.createElement('span');
+      ic.className = 'mod-ico';
+      ic.innerHTML = icoSvg(m.kind === 'folder' ? 'folder' : m.kind === 'plugin' ? 'plugin' : 'other');
+      const info = document.createElement('div');
+      info.className = 'mod-info';
+      const strong = document.createElement('strong');
+      strong.textContent = m.display || m.name;
+      strong.title = m.name;
+      const meta = document.createElement('div');
+      meta.className = 'mod-meta';
+      let badge, bcls;
+      if (m.kind === 'folder') { badge = 'Carpeta de datos'; bcls = 'folder'; }
+      else if (m.kind === 'plugin') { badge = m.enabled ? 'Activo' : 'Desactivado'; bcls = m.enabled ? 'on' : 'off'; }
+      else { badge = m.enabled === false ? 'Desactivado' : 'Archivo'; bcls = m.enabled === false ? 'off' : 'plugin'; }
+      const b = document.createElement('span');
+      b.className = 'badge ' + bcls;
+      b.textContent = badge;
+      meta.appendChild(b);
+      const sizeS = document.createElement('span');
+      sizeS.textContent = (m.kind === 'folder' ? (m.files || 0) + ' archivos · ' : '') + fmtSize(m.size || 0);
+      meta.appendChild(sizeS);
+      info.appendChild(strong);
+      info.appendChild(meta);
+      const acts = document.createElement('div');
+      acts.className = 'mod-actions';
+      if (m.toggle) {
+        const tb = document.createElement('button');
+        tb.type = 'button';
+        tb.className = 'btn btn-ghost btn-mini';
+        tb.dataset.sfx = 'toggle';
+        tb.textContent = m.enabled ? 'Desactivar' : 'Activar';
+        tb.disabled = running;
+        tb.addEventListener('click', () => toggleMod(m));
+        acts.appendChild(tb);
+      }
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn btn-ghost btn-mini';
+      del.dataset.sfx = 'click';
+      del.textContent = 'Borrar';
+      del.disabled = running;
+      del.addEventListener('click', () => confirmDeleteMod(m));
+      acts.appendChild(del);
+      row.appendChild(ic);
+      row.appendChild(info);
+      row.appendChild(acts);
+      list.appendChild(row);
+    });
+  }
+
+  async function toggleMod(m) {
+    const r = await api('/api/mods/toggle', 'POST', { name: m.name });
+    if (!r || !r.ok) { toast((r && (r.message || r.error)) || 'No se pudo cambiar el mod.', 'bad'); sfx('error'); return; }
+    modsState = r; syncMenyooFromModsInfo(r); renderMods(); renderOnline(); renderFriends();
+    toast(r.message || 'Mod actualizado.', 'good'); sfx(m.enabled ? 'toggleOff' : 'toggleOn');
+  }
+
+  async function installModFromInput() {
+    const inp = $('#modsZipPath'), btn = $('#btnModsInstall');
+    const path = inp ? inp.value.trim() : '';
+    if (!path) { toast('Escribe o elige la ruta de un archivo, carpeta o ZIP de mod.', 'bad'); sfx('error'); if (inp) inp.focus(); return; }
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Instalando…'; }
+    const r = await api('/api/mods/install', 'POST', { path });
+    if (btn) { btn.disabled = false; btn.textContent = 'Instalar mod'; }
+    if (!r || !r.ok) { toast((r && (r.message || r.error)) || 'No se pudo instalar el mod.', 'bad'); sfx('error'); return; }
+    if (r.mods) { modsState = r; syncMenyooFromModsInfo(r); renderMods(); renderOnline(); renderFriends(); }
+    else { await loadMods(); renderOnline(); renderFriends(); }
+    if (inp) inp.value = '';
+    toast(r.message || 'Mod instalado.', 'good'); sfx('save');
+  }
+
+  function confirmDeleteMod(m) {
+    openModal({
+      title: '¿Borrar ' + (m.display || m.name) + '?',
+      text: 'Se quitará de la carpeta de mods. Antes se guarda un ZIP de copia en la carpeta de datos de Bease (mods-backups), así que podrás recuperarlo. Se aplica al abrir VODKA.',
+      confirm: 'Borrar mod', cancel: 'Cancelar',
+      onConfirm: async () => {
+        const r = await api('/api/mods/delete', 'POST', { name: m.name });
+        if (!r || !r.ok) { toast((r && r.error) || 'No se pudo borrar.', 'bad'); sfx('error'); return; }
+        if (r.mods) { modsState = r; syncMenyooFromModsInfo(r); renderMods(); renderOnline(); renderFriends(); }
+        toast(r.message || 'Mod borrado.', 'good'); sfx('click');
+      },
+    });
+  }
+
+  function initModsEvents() {
+    const rf = $('#btnModsRefresh'); if (rf) rf.addEventListener('click', () => loadMods());
+    const op = $('#btnModsOpen'); if (op) op.addEventListener('click', async () => {
+      const r = await api('/api/mods/open', 'POST', {});
+      if (!r || !r.ok) { toast((r && r.message) || 'No se pudo abrir la carpeta de mods.', 'bad'); sfx('error'); }
+    });
+    const pk = $('#btnModsPick'); if (pk) pk.addEventListener('click', () => browseArchive('#modsZipPath', modsState && modsState.dir, 'Escribe la ruta del archivo en el cuadro de texto.'));
+    const pkf = $('#btnModsPickFolder'); if (pkf) pkf.addEventListener('click', () => browseFolder('#modsZipPath', modsState && modsState.dir, 'Escribe la ruta de la carpeta en el cuadro de texto.'));
+    const ins = $('#btnModsInstall'); if (ins) ins.addEventListener('click', installModFromInput);
+    const inp = $('#modsZipPath'); if (inp) inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); installModFromInput(); } });
+  }
+
+  // ---- webs de mods
+  const MW_SOURCES = [
+    { id: 'vicemods', name: 'ViceMods' },
+    { id: 'portwatch', name: 'PortWatch' },
+  ];
+  const MW_DEFAULT_SORTS = [
+    { id: 'relevance', label: 'Relevancia' },
+    { id: 'popular', label: 'Populares' },
+    { id: 'newest', label: 'Recientes' },
+    { id: 'updated', label: 'Actualizados' },
+    { id: 'downloads', label: 'Más descargados' },
+    { id: 'likes', label: 'Más gustados' },
+  ];
+  const MW_ALLOWED_HOSTS = ['vicemods.net', 'portwatch-vi.xyz'];
+  const MW_PLAN_CAP = 100;
+  const mwState = {
+    source: 'vicemods', q: '', cat: '', sort: 'relevance',
+    items: [], page: 0, hasMore: false, total: null,
+    loading: false, loaded: false, catalogSeq: 0, stale: false, offline: false,
+    error: '', retryAppend: false, cache: {},
+    modalOpen: false, opener: null, detailSeq: 0, detailItem: null, detail: null,
+    detailLoading: false, detailError: '',
+    selectedFileId: '', preparing: false, prepareError: '',
+    token: '', preview: null, committing: false, commitError: '',
+  };
+  window.__mw = mwState;
+
+  function mwSourceName(id) {
+    const s = MW_SOURCES.find(x => x.id === id);
+    return s ? s.name : String(id || '');
+  }
+  function mwKnownUrl(raw) {
+    if (typeof raw !== 'string') return '';
+    const s = raw.trim();
+    if (!/^https:\/\//i.test(s)) return '';
+    try {
+      const u = new URL(s);
+      if (u.protocol !== 'https:' || u.username || u.password) return '';
+      const h = u.hostname.toLowerCase();
+      const ok = MW_ALLOWED_HOSTS.some(d => h === d || h === 'www.' + d);
+      return ok ? u.href : '';
+    } catch (_) { return ''; }
+  }
+  function mwMake(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+  function mwClear(node) { while (node && node.firstChild) node.removeChild(node.firstChild); }
+  function mwSpinner() { return mwMake('span', 'spin'); }
+  function mwSizeText(n) { return (n === null || n === undefined || n === '' || Number.isNaN(Number(n))) ? '' : fmtSize(n); }
+  function mwExternalAnchor(href, text) {
+    const a = mwMake('a', 'mw-ext', text);
+    a.href = href;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer nofollow';
+    return a;
+  }
+  function mwSetCatalogStatus(text, kind) {
+    const el = $('#modwebsStatus');
+    if (!el) return;
+    el.textContent = text || '';
+    el.className = 'online-status mw-status' + (kind ? ' ' + kind : '');
+  }
+  function mwUpdateSourceButtons() {
+    $$('#modwebsSources [data-mw-source]').forEach(btn => {
+      const on = btn.dataset.mwSource === mwState.source;
+      btn.classList.toggle('active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function mwUpdateMore() {
+    const more = $('#modwebsMore');
+    if (!more) return;
+    const show = !!mwState.hasMore;
+    more.classList.toggle('hidden', !show);
+    more.hidden = !show;
+    more.disabled = !!mwState.loading;
+  }
+  function mwUpdateRetry() {
+    const retry = $('#modwebsRetry');
+    if (!retry) return;
+    const show = !!mwState.error && !mwState.loading;
+    retry.classList.toggle('hidden', !show);
+    retry.hidden = !show;
+    retry.disabled = !!mwState.loading;
+  }
+  function mwFillSelect(sel, options, value) {
+    if (!sel) return;
+    mwClear(sel);
+    for (const opt of options) {
+      const o = document.createElement('option');
+      o.value = opt.value;
+      o.textContent = opt.label;
+      sel.appendChild(o);
+    }
+    const has = options.some(o => o.value === value);
+    sel.value = has ? value : (options[0] ? options[0].value : '');
+  }
+  function mwApplyCatalogOptions(r) {
+    const catSel = $('#modwebsCat');
+    if (catSel && Array.isArray(r.categories) && r.categories.length) {
+      const opts = [{ value: '', label: 'Todo' }];
+      for (const c of r.categories) {
+        if (!c || c.id === undefined || c.id === null || c.id === '' || c.id === 'all') continue;
+        opts.push({ value: String(c.id), label: String(c.label || c.id) });
+      }
+      mwFillSelect(catSel, opts, mwState.cat);
+      mwState.cat = catSel.value || '';
+    }
+    const sortSel = $('#modwebsSort');
+    if (sortSel) {
+      const list = (Array.isArray(r.sorts) && r.sorts.length) ? r.sorts : MW_DEFAULT_SORTS;
+      const opts = list.filter(s => s && s.id !== undefined).map(s => ({ value: String(s.id), label: String(s.label || s.id) }));
+      if (!opts.length) opts.push(...MW_DEFAULT_SORTS.map(s => ({ value: s.id, label: s.label })));
+      mwFillSelect(sortSel, opts, mwState.sort);
+      mwState.sort = sortSel.value || 'relevance';
+    }
+  }
+  function mwRenderCards() {
+    const list = $('#modwebsList');
+    if (!list) return;
+    mwClear(list);
+    if (!mwState.items.length) {
+      const empty = mwMake('div', 'mw-empty', mwState.error ? 'No se pudieron mostrar resultados.' : 'No hay mods para mostrar.');
+      list.appendChild(empty);
+      return;
+    }
+    for (const item of mwState.items) {
+      if (!item || typeof item !== 'object') continue;
+      const card = mwMake('div', 'mw-card');
+      card.tabIndex = 0;
+      card.setAttribute('role', 'button');
+      card.setAttribute('aria-label', 'Ver ficha de ' + String(item.name || 'mod'));
+      const top = mwMake('div', 'mw-card-top');
+      top.appendChild(mwMake('div', 'mw-card-name', String(item.name || 'Mod sin nombre')));
+      const badges = mwMake('div', 'mw-badges');
+      badges.appendChild(mwMake('span', 'mw-chip', String(item.source_name || mwSourceName(item.source || mwState.source))));
+      const catLabel = item.category_label || item.category || '';
+      if (catLabel) badges.appendChild(mwMake('span', 'mw-chip cat', String(catLabel)));
+      if (item.works_vodka === true) badges.appendChild(mwMake('span', 'mw-badge-vodka', 'Compatible con VODKA'));
+      top.appendChild(badges);
+      card.appendChild(top);
+      if (item.summary) card.appendChild(mwMake('p', 'mw-card-sum', String(item.summary)));
+      const meta = mwMake('div', 'mw-card-meta');
+      if (item.author) meta.appendChild(mwMake('span', '', 'Autor: ' + String(item.author)));
+      if (item.version) meta.appendChild(mwMake('span', '', 'Versión: ' + String(item.version)));
+      if (item.downloads !== null && item.downloads !== undefined && !Number.isNaN(Number(item.downloads))) meta.appendChild(mwMake('span', '', fmtInt(item.downloads) + ' descargas'));
+      if (item.likes !== null && item.likes !== undefined && !Number.isNaN(Number(item.likes))) meta.appendChild(mwMake('span', '', fmtInt(item.likes) + ' likes'));
+      card.appendChild(meta);
+      const foot = mwMake('div', 'mw-card-foot');
+      const openBtn = mwMake('button', 'btn btn-ghost btn-mini', 'Ver ficha');
+      openBtn.type = 'button';
+      openBtn.setAttribute('data-mw-open', '');
+      openBtn.dataset.sfx = 'click';
+      foot.appendChild(openBtn);
+      card.appendChild(foot);
+      card.addEventListener('click', (ev) => {
+        const t = ev.target instanceof Element ? ev.target : null;
+        const btn = t ? t.closest('button, a') : null;
+        if (btn) {
+          if (btn.matches('[data-mw-open]')) mwOpenDetail(item, btn);
+          return;
+        }
+        mwOpenDetail(item, card);
+      });
+      card.addEventListener('keydown', (ev) => {
+        if (ev.target !== card) return;
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); mwOpenDetail(item, card); }
+      });
+      list.appendChild(card);
+    }
+  }
+  async function mwLoadCatalog(opts = {}) {
+    const append = !!opts.append;
+    if (append && (mwState.loading || !mwState.hasMore)) return;
+    const page = append ? ((Number(mwState.page) || 0) + 1) : 1;
+    const seq = ++mwState.catalogSeq;
+    mwState.loading = true;
+    mwState.error = '';
+    mwState.retryAppend = false;
+    if (!append) {
+      mwState.items = []; mwState.page = 0; mwState.hasMore = false; mwState.stale = false; mwState.offline = false;
+      mwSetCatalogStatus('Cargando catalogo...', '');
+      mwRenderCards();
+    }
+    mwUpdateMore(); mwUpdateRetry(); mwUpdateSourceButtons();
+    const params = new URLSearchParams();
+    params.set('source', mwState.source);
+    params.set('q', mwState.q || '');
+    params.set('cat', mwState.cat || '');
+    params.set('sort', mwState.sort || 'relevance');
+    params.set('page', String(page));
+    const r = await api('/api/modwebs/catalog?' + params.toString());
+    if (seq !== mwState.catalogSeq) return;
+    mwState.loading = false;
+    if (r && r.ok) {
+      const list = Array.isArray(r.items) ? r.items : [];
+      if (append) {
+        const seen = new Set(mwState.items.map(it => String(it && it.source || '') + '|' + String(it && it.id || '')));
+        for (const it of list) {
+          const k = String(it && it.source || '') + '|' + String(it && it.id || '');
+          if (!seen.has(k)) { seen.add(k); mwState.items.push(it); }
+        }
+      } else {
+        mwState.items = list.slice();
+      }
+      mwState.page = Number(r.page) || page;
+      mwState.hasMore = !!r.has_more;
+      mwState.total = (typeof r.total === 'number' && !Number.isNaN(r.total)) ? r.total : null;
+      mwState.stale = !!r.stale;
+      mwState.offline = !!r.offline;
+      mwState.loaded = true;
+      mwApplyCatalogOptions(r);
+      if (mwState.stale || mwState.offline) {
+        mwSetCatalogStatus('Sin conexion: mostrando catalogo guardado.' + (mwState.items.length ? '' : ' · 0 resultados'), 'warn');
+      } else if (!mwState.items.length) {
+        mwSetCatalogStatus('0 resultados', '');
+      } else {
+        const n = mwState.total !== null ? mwState.total : mwState.items.length;
+        mwSetCatalogStatus(String(n) + (n === 1 ? ' resultado' : ' resultados'), '');
+      }
+    } else {
+      mwState.error = (r && (r.message || r.error)) || 'No se pudo cargar el catalogo.';
+      mwState.retryAppend = append && mwState.items.length > 0;
+      if (!append) { mwState.items = []; mwState.page = 0; mwState.hasMore = false; mwState.stale = false; mwState.offline = false; }
+      mwSetCatalogStatus(mwState.error, 'bad');
+    }
+    mwRenderCards();
+    mwUpdateMore(); mwUpdateRetry(); mwUpdateSourceButtons();
+  }
+
+  function mwEnsureFocusInside() {
+    const modal = $('#modwebsModal');
+    if (!modal || !mwState.modalOpen) return;
+    const dlg = $('#modwebsDialog');
+    const active = document.activeElement;
+    if (dlg && active && dlg.contains(active)) return;
+    const closeBtn = $('#modwebsModalClose');
+    if (closeBtn) { try { closeBtn.focus({ preventScroll: true }); } catch (_) { /* noop */ } }
+  }
+  function mwModalFocusables() {
+    const dlg = $('#modwebsDialog');
+    if (!dlg) return [];
+    return $$('a[href], button, input, select, textarea, [tabindex]', dlg).filter(el => {
+      if (el.disabled || el.tabIndex < 0) return false;
+      if (el.hidden || el.closest('.hidden')) return false;
+      const cs = window.getComputedStyle(el);
+      return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0;
+    });
+  }
+  function mwRenderModal() {
+    const modal = $('#modwebsModal');
+    if (!modal) return;
+    const body = $('#modwebsModalBody'), foot = $('#modwebsModalFoot');
+    const kicker = $('#modwebsModalSource'), titleEl = $('#modwebsModalTitle');
+    if (!body || !foot) return;
+    mwClear(body); mwClear(foot);
+    const item = mwState.detailItem || {};
+    const d = mwState.detail;
+    const srcName = (d && d.source_name) || item.source_name || mwSourceName((d && d.source) || item.source || mwState.source);
+    if (kicker) kicker.textContent = srcName || 'Mod';
+    if (titleEl) titleEl.textContent = String((d && d.name) || item.name || 'Ficha del mod');
+    if (mwState.detailLoading) {
+      const load = mwMake('div', 'mw-loading');
+      load.appendChild(mwSpinner());
+      load.appendChild(mwMake('span', '', 'Cargando ficha...'));
+      body.appendChild(load);
+      mwEnsureFocusInside();
+      return;
+    }
+    if (mwState.detailError && !d) {
+      body.appendChild(mwMake('p', 'mw-note warn', mwState.detailError));
+      const retry = mwMake('button', 'btn btn-ghost btn-mini', 'Reintentar');
+      retry.type = 'button';
+      retry.id = 'mwDetailRetry';
+      retry.addEventListener('click', () => mwFetchDetail());
+      body.appendChild(retry);
+      mwEnsureFocusInside();
+      return;
+    }
+    if (!d) {
+      const load = mwMake('div', 'mw-loading');
+      load.appendChild(mwSpinner());
+      load.appendChild(mwMake('span', '', 'Cargando ficha...'));
+      body.appendChild(load);
+      mwEnsureFocusInside();
+      return;
+    }
+    if (mwState.preview) { mwRenderPreviewInto(body, foot); mwEnsureFocusInside(); return; }
+    mwRenderDetailInto(body, foot, d);
+    mwEnsureFocusInside();
+  }
+  function mwRenderDetailInto(body, foot, d) {
+    const meta = mwMake('div', 'mw-detail-meta');
+    if (d.works_vodka === true) meta.appendChild(mwMake('span', 'mw-badge-vodka', 'Compatible con VODKA'));
+    else meta.appendChild(mwMake('span', 'mw-chip cat', 'No confirmado'));
+    if (d.source_name) meta.appendChild(mwMake('span', 'mw-meta-item', 'Fuente: ' + String(d.source_name)));
+    if (d.author) meta.appendChild(mwMake('span', 'mw-meta-item', 'Autor: ' + String(d.author)));
+    if (d.version) meta.appendChild(mwMake('span', 'mw-meta-item', 'Versión: ' + String(d.version)));
+    const cat = d.category_label || d.category || '';
+    if (cat) meta.appendChild(mwMake('span', 'mw-meta-item', 'Categoría: ' + String(cat)));
+    if (d.licence) meta.appendChild(mwMake('span', 'mw-meta-item', 'Licencia: ' + String(d.licence)));
+    body.appendChild(meta);
+    body.appendChild(mwMake('p', 'mw-detail-desc', String(d.description || d.summary || 'Sin descripción.')));
+    const links = mwMake('div', 'mw-detail-links');
+    const pageHref = mwKnownUrl(d.page_url);
+    if (pageHref) links.appendChild(mwExternalAnchor(pageHref, 'Ver ficha original'));
+    const files = Array.isArray(d.files) ? d.files.filter(f => f && typeof f === 'object') : [];
+    if (!files.length) {
+      const extHref = mwKnownUrl(d.external_url);
+      if (extHref) links.appendChild(mwExternalAnchor(extHref, 'Abrir enlace'));
+    }
+    if (links.childNodes.length) body.appendChild(links);
+    body.appendChild(mwMake('h4', 'mw-section-title', 'Archivos'));
+    if (!files.length) {
+      body.appendChild(mwMake('p', 'mw-note', 'Este mod no tiene archivos instalables desde Bease.'));
+    } else {
+      const autoFiles = files.filter(f => f.auto_install === true);
+      const extFiles = files.filter(f => f.auto_install !== true);
+      if (!autoFiles.length) body.appendChild(mwMake('p', 'mw-note', 'Sin descarga directa: solo enlace externo.'));
+      for (const f of autoFiles) {
+        const row = mwMake('div', 'mw-file');
+        const pick = mwMake('label', 'mw-file-pick');
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'mwFilePick';
+        radio.value = String(f.file_id || '');
+        radio.checked = mwState.selectedFileId === String(f.file_id || '');
+        radio.setAttribute('aria-label', 'Elegir ' + String(f.label || f.filename || 'archivo'));
+        radio.addEventListener('change', () => {
+          if (!radio.checked) return;
+          mwState.selectedFileId = String(f.file_id || '');
+          mwSyncInstallButton();
+        });
+        pick.appendChild(radio);
+        pick.appendChild(document.createTextNode(' Elegir'));
+        row.appendChild(pick);
+        const main = mwMake('div', 'mw-file-main');
+        main.appendChild(mwMake('span', 'mw-file-label', String(f.label || f.filename || 'Archivo')));
+        const subParts = [];
+        if (f.filename) subParts.push(String(f.filename));
+        if (f.fmt) subParts.push(String(f.fmt));
+        const st = f.size_text || mwSizeText(f.size);
+        if (st) subParts.push(st);
+        if (subParts.length) main.appendChild(mwMake('span', 'mw-file-sub', subParts.join(' · ')));
+        row.appendChild(main);
+        body.appendChild(row);
+      }
+      for (const f of extFiles) {
+        const row = mwMake('div', 'mw-file mw-file-ext');
+        const main = mwMake('div', 'mw-file-main');
+        main.appendChild(mwMake('span', 'mw-file-label', String(f.label || f.filename || 'Enlace externo')));
+        const subParts = [];
+        if (f.filename) subParts.push(String(f.filename));
+        if (f.fmt) subParts.push(String(f.fmt));
+        const st = f.size_text || mwSizeText(f.size);
+        if (st) subParts.push(st);
+        if (subParts.length) main.appendChild(mwMake('span', 'mw-file-sub', subParts.join(' · ')));
+        row.appendChild(main);
+        const note = mwMake('span', 'mw-file-note', 'Solo enlace externo: ' + String(f.reason || 'disponible solo en la web original'));
+        row.appendChild(note);
+        const href = mwKnownUrl(f.external_url);
+        if (href) row.appendChild(mwExternalAnchor(href, 'Abrir enlace'));
+        body.appendChild(row);
+      }
+    }
+    const status = mwMake('span', 'online-status mw-status' + (mwState.prepareError ? ' bad' : ''), mwState.preparing ? 'Descargando y analizando el ZIP...' : (mwState.prepareError || ''));
+    status.id = 'modwebsModalStatus';
+    status.setAttribute('aria-live', 'polite');
+    foot.appendChild(status);
+    const install = mwMake('button', 'btn btn-primary btn-mini');
+    install.type = 'button';
+    install.setAttribute('data-mw-install', '');
+    install.dataset.sfx = 'none';
+    if (mwState.preparing) { install.appendChild(mwSpinner()); install.appendChild(document.createTextNode(' Descargando y analizando el ZIP...')); }
+    else install.textContent = 'Instalar en mods';
+    install.disabled = !!mwState.preparing || !mwState.selectedFileId;
+    foot.appendChild(install);
+  }
+  function mwRenderPreviewInto(body, foot) {
+    const p = mwState.preview || {};
+    const archive = (p.archive && typeof p.archive === 'object') ? p.archive : {};
+    const files = Array.isArray(p.files) ? p.files.filter(f => f && typeof f === 'object') : [];
+    const totalFiles = (typeof p.total_files === 'number' && !Number.isNaN(p.total_files)) ? p.total_files : files.length;
+    body.appendChild(mwMake('h4', 'mw-section-title', 'Vista previa de la instalación'));
+    const grid = mwMake('div', 'mw-preview-summary');
+    const addBox = (label, value) => {
+      const box = mwMake('div', 'mw-preview-box');
+      box.appendChild(mwMake('small', '', label));
+      box.appendChild(mwMake('strong', '', value));
+      grid.appendChild(box);
+    };
+    addBox('Archivo', String(archive.filename || '—'));
+    addBox('Tamaño', mwSizeText(archive.size) || '—');
+    const sha = String(archive.sha256 || '');
+    addBox('SHA-256', sha ? (sha.length > 14 ? sha.slice(0, 14) + '…' : sha) : '—');
+    addBox('Contenido', String(totalFiles) + (totalFiles === 1 ? ' archivo' : ' archivos') + (p.total_bytes !== undefined && p.total_bytes !== null ? ' · ' + fmtSize(p.total_bytes) : ''));
+    body.appendChild(grid);
+    if (Array.isArray(p.warnings)) {
+      for (const w of p.warnings) if (w) body.appendChild(mwMake('p', 'mw-note warn', String(w)));
+    }
+    const hasConflicts = (Array.isArray(p.conflicts) && p.conflicts.length > 0) || files.some(f => f.conflict === true);
+    if (hasConflicts) body.appendChild(mwMake('p', 'mw-note', 'Se guardara copia de los archivos reemplazados en mods-backups'));
+    const running = !!(state && state.game_running) || !!(modsState && modsState.game_running);
+    if (running) body.appendChild(mwMake('p', 'mw-note', 'Cierra VODKA para poder instalar.'));
+    body.appendChild(mwMake('h4', 'mw-section-title', 'Archivos que se instalarán'));
+    const plan = mwMake('div', 'mw-preview-list');
+    const shown = files.slice(0, MW_PLAN_CAP);
+    for (const f of shown) {
+      const row = mwMake('div', 'mw-plan-row');
+      row.appendChild(mwMake('span', 'mw-plan-path', String(f.path || '')));
+      row.appendChild(mwMake('span', 'mw-plan-size', mwSizeText(f.size) || ''));
+      if (f.conflict === true) row.appendChild(mwMake('span', 'mw-plan-tag', 'Reemplaza'));
+      plan.appendChild(row);
+    }
+    const remaining = Math.max(0, totalFiles - shown.length);
+    const hiddenRest = Math.max(remaining, files.length - shown.length);
+    if (hiddenRest > 0 || p.files_truncated) {
+      const label = hiddenRest > 0 ? '+' + hiddenRest + ' archivos mas' : '+ archivos mas';
+      plan.appendChild(mwMake('div', 'mw-plan-row', label));
+    }
+    if (!shown.length) plan.appendChild(mwMake('div', 'mw-plan-row', 'Sin archivos listados.'));
+    body.appendChild(plan);
+    body.appendChild(mwMake('p', 'mw-note warn', 'Mods de terceros: instala solo en modo historia offline y bajo tu responsabilidad.'));
+    const status = mwMake('span', 'online-status mw-status' + (mwState.commitError ? ' bad' : ''), mwState.commitError || (mwState.committing ? 'Instalando...' : ''));
+    status.id = 'modwebsModalStatus';
+    status.setAttribute('aria-live', 'polite');
+    foot.appendChild(status);
+    const cancel = mwMake('button', 'btn btn-ghost btn-mini', 'Cancelar');
+    cancel.type = 'button';
+    cancel.id = 'mwCancelInstall';
+    cancel.disabled = !!mwState.committing;
+    cancel.addEventListener('click', () => mwCancelStaging());
+    foot.appendChild(cancel);
+    const confirm = mwMake('button', 'btn btn-primary btn-mini');
+    confirm.type = 'button';
+    confirm.id = 'mwConfirmInstall';
+    confirm.disabled = !!mwState.committing;
+    if (mwState.committing) { confirm.appendChild(mwSpinner()); confirm.appendChild(document.createTextNode(' Instalando...')); }
+    else confirm.textContent = 'Confirmar e instalar';
+    confirm.addEventListener('click', () => mwConfirmInstall());
+    foot.appendChild(confirm);
+  }
+  function mwSyncInstallButton() {
+    const b = $('#modwebsModal [data-mw-install]');
+    if (b) b.disabled = !!mwState.preparing || !mwState.selectedFileId;
+  }
+  async function mwFetchDetail() {
+    const item = mwState.detailItem;
+    if (!item) return;
+    const seq = ++mwState.detailSeq;
+    mwState.detailLoading = true; mwState.detailError = ''; mwState.detail = null;
+    mwRenderModal();
+    const params = new URLSearchParams();
+    params.set('source', String(item.source || mwState.source));
+    params.set('id', String(item.id || ''));
+    const r = await api('/api/modwebs/detail?' + params.toString());
+    if (seq !== mwState.detailSeq || !mwState.modalOpen) return;
+    mwState.detailLoading = false;
+    if (r && r.ok) {
+      mwState.detail = r;
+      const auto = (Array.isArray(r.files) ? r.files : []).filter(f => f && f.auto_install === true);
+      mwState.selectedFileId = auto.length ? String(auto[0].file_id || '') : '';
+    } else {
+      mwState.detailError = (r && (r.message || r.error)) || 'No se pudo cargar la ficha del mod.';
+    }
+    mwRenderModal();
+  }
+  function mwOpenDetail(item, opener) {
+    if (!item || typeof item !== 'object') return;
+    if (mwState.token) { const old = mwState.token; mwState.token = ''; void api('/api/modwebs/cancel', 'POST', { token: old }); }
+    const modal = $('#modwebsModal');
+    if (!modal) return;
+    mwState.opener = (opener && typeof opener.focus === 'function') ? opener : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    mwState.detailItem = { source: item.source || mwState.source, id: item.id || '', name: item.name || '', source_name: item.source_name || mwSourceName(item.source || mwState.source) };
+    mwState.detail = null; mwState.detailLoading = true; mwState.detailError = '';
+    mwState.selectedFileId = ''; mwState.preparing = false; mwState.prepareError = '';
+    mwState.token = ''; mwState.preview = null; mwState.committing = false; mwState.commitError = '';
+    mwState.modalOpen = true;
+    modal.classList.add('show');
+    modal.setAttribute('aria-hidden', 'false');
+    const body = $('#modwebsModalBody'); if (body) body.scrollTop = 0;
+    mwRenderModal();
+    mwFetchDetail();
+  }
+  async function mwPrepareInstall() {
+    if (mwState.preparing || mwState.committing) return;
+    const d = mwState.detail, item = mwState.detailItem;
+    if (!d || !item) return;
+    const fileId = mwState.selectedFileId;
+    if (!fileId) return;
+    const seq = mwState.detailSeq;
+    mwState.preparing = true; mwState.prepareError = ''; mwState.commitError = '';
+    mwRenderModal();
+    const r = await api('/api/modwebs/prepare', 'POST', {
+      source: String(item.source || d.source || mwState.source),
+      id: String(item.id || d.id || ''),
+      file_id: String(fileId),
+    });
+    if (seq !== mwState.detailSeq) { if (r && r.ok && r.token) void api('/api/modwebs/cancel', 'POST', { token: r.token }); return; }
+    mwState.preparing = false;
+    if (!mwState.modalOpen) { if (r && r.ok && r.token) void api('/api/modwebs/cancel', 'POST', { token: r.token }); return; }
+    if (r && r.ok && r.token) {
+      mwState.token = String(r.token);
+      mwState.preview = r;
+      mwState.prepareError = '';
+      mwRenderModal();
+      const c = $('#mwConfirmInstall');
+      if (c) { try { c.focus({ preventScroll: true }); } catch (_) { /* noop */ } }
+    } else {
+      mwState.prepareError = (r && (r.message || r.error)) || 'No se pudo preparar la instalación.';
+      mwRenderModal();
+      sfx('error');
+    }
+  }
+  async function mwCancelStaging() {
+    const token = mwState.token;
+    mwState.token = ''; mwState.preview = null; mwState.prepareError = '';
+    mwState.commitError = ''; mwState.committing = false;
+    if (token) void api('/api/modwebs/cancel', 'POST', { token });
+    if (mwState.modalOpen) mwRenderModal();
+  }
+  async function mwConfirmInstall() {
+    if (mwState.committing || !mwState.token) return;
+    const token = mwState.token;
+    mwState.committing = true; mwState.commitError = '';
+    mwRenderModal();
+    const r = await api('/api/modwebs/commit', 'POST', { token });
+    mwState.committing = false;
+    if (!mwState.modalOpen) return;
+    if (r && r.ok) {
+      mwState.token = ''; mwState.preview = null; mwState.prepareError = ''; mwState.commitError = '';
+      toast(r.message || 'Mod instalado.', 'good');
+      sfx('save');
+      if (r.mods) { modsState = r.mods; syncMenyooFromModsInfo(r.mods); }
+      renderMods();
+      renderOnline();
+      renderFriends();
+      mwCloseModal(true);
+      return;
+    }
+    const msg = (r && (r.message || r.error)) || 'No se pudo instalar el mod.';
+    mwState.commitError = msg;
+    mwRenderModal();
+    toast(msg, 'bad');
+    sfx('error');
+  }
+  function mwCloseModal(skipCancel) {
+    const modal = $('#modwebsModal');
+    if (!mwState.modalOpen && !(modal && modal.classList.contains('show'))) return;
+    const pending = mwState.token;
+    mwState.modalOpen = false;
+    mwState.detailSeq++;
+    if (pending && !skipCancel) void api('/api/modwebs/cancel', 'POST', { token: pending });
+    mwState.token = ''; mwState.preview = null; mwState.detail = null; mwState.detailItem = null;
+    mwState.detailLoading = false; mwState.detailError = '';
+    mwState.preparing = false; mwState.prepareError = '';
+    mwState.committing = false; mwState.commitError = '';
+    if (modal) { modal.classList.remove('show'); modal.setAttribute('aria-hidden', 'true'); }
+    const opener = mwState.opener;
+    mwState.opener = null;
+    if (opener && opener.isConnected && typeof opener.focus === 'function') {
+      try { opener.focus({ preventScroll: true }); } catch (_) { /* noop */ }
+    } else if (modal && document.activeElement && modal.contains(document.activeElement)) {
+      try { document.activeElement.blur(); } catch (_) { /* noop */ }
+    }
+  }
+  function initModwebsEvents() {
+    const segLocal = $('#modsSegLocal'), segExplore = $('#modsSegExplore');
+    const panel = $('#modwebsPanel'), localView = $('#modsLocalView');
+    const showWeb = (show) => {
+      if (panel) { panel.classList.toggle('hidden', !show); panel.hidden = !show; }
+      if (localView) localView.classList.toggle('hidden', show);
+      if (segLocal) { segLocal.classList.toggle('active', !show); segLocal.setAttribute('aria-pressed', show ? 'false' : 'true'); }
+      if (segExplore) { segExplore.classList.toggle('active', show); segExplore.setAttribute('aria-pressed', show ? 'true' : 'false'); }
+    };
+    if (segLocal) segLocal.addEventListener('click', () => showWeb(false));
+    if (segExplore) segExplore.addEventListener('click', () => { showWeb(true); mwLoadCatalog({ append: false }); });
+    const srcWrap = $('#modwebsSources');
+    if (srcWrap) srcWrap.addEventListener('click', (ev) => {
+      const btn = ev.target instanceof Element ? ev.target.closest('[data-mw-source]') : null;
+      if (!btn) return;
+      const src = btn.dataset.mwSource || '';
+      if (!MW_SOURCES.some(s => s.id === src)) return;
+      mwState.source = src;
+      delete mwState.cache[src];
+      mwState.q = ''; mwState.cat = ''; mwState.sort = 'relevance';
+      mwState.page = 0; mwState.items = []; mwState.hasMore = false;
+      mwState.stale = false; mwState.offline = false; mwState.error = ''; mwState.retryAppend = false;
+      const search = $('#modwebsSearch'); if (search) search.value = '';
+      const cat = $('#modwebsCat'); if (cat) cat.value = '';
+      const sort = $('#modwebsSort'); if (sort) sort.value = 'relevance';
+      mwUpdateSourceButtons();
+      mwLoadCatalog({ append: false });
+    });
+    const doSearch = () => {
+      const inp = $('#modwebsSearch');
+      mwState.q = inp ? String(inp.value || '').trim().slice(0, 80) : '';
+      mwLoadCatalog({ append: false });
+    };
+    const searchBtn = $('#modwebsSearchBtn'); if (searchBtn) searchBtn.addEventListener('click', doSearch);
+    const searchInp = $('#modwebsSearch'); if (searchInp) searchInp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); doSearch(); } });
+    const catSel = $('#modwebsCat');
+    if (catSel) catSel.addEventListener('change', () => { mwState.cat = String(catSel.value || ''); mwLoadCatalog({ append: false }); });
+    const sortSel = $('#modwebsSort');
+    if (sortSel) sortSel.addEventListener('change', () => { mwState.sort = String(sortSel.value || 'relevance'); mwLoadCatalog({ append: false }); });
+    const more = $('#modwebsMore'); if (more) more.addEventListener('click', () => { if (!mwState.loading && mwState.hasMore) mwLoadCatalog({ append: true }); });
+    const retry = $('#modwebsRetry'); if (retry) retry.addEventListener('click', () => mwLoadCatalog({ append: mwState.retryAppend && mwState.items.length > 0 }));
+    const modal = $('#modwebsModal');
+    const mclose = $('#modwebsModalClose'); if (mclose) mclose.addEventListener('click', () => mwCloseModal());
+    if (modal) {
+      modal.addEventListener('pointerdown', (ev) => { if (ev.target === modal) mwCloseModal(); });
+      modal.addEventListener('click', (ev) => { if (ev.target === modal) mwCloseModal(); });
+    }
+    document.addEventListener('click', (ev) => {
+      const el = ev.target instanceof Element ? ev.target.closest('[data-mw-install]') : null;
+      if (!el || el.disabled) return;
+      ev.preventDefault();
+      mwPrepareInstall();
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (!mwState.modalOpen) return;
+      if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); mwCloseModal(); return; }
+      if (ev.key !== 'Tab') return;
+      const dlg = $('#modwebsDialog');
+      if (!dlg) return;
+      const list = mwModalFocusables();
+      if (!list.length) { ev.preventDefault(); return; }
+      const first = list[0], last = list[list.length - 1];
+      const active = document.activeElement;
+      if (ev.shiftKey) {
+        if (active === first || !dlg.contains(active)) { ev.preventDefault(); last.focus(); }
+      } else if (active === last || !dlg.contains(active)) {
+        ev.preventDefault(); first.focus();
+      }
+    }, true);
+    mwUpdateSourceButtons();
+    mwUpdateMore();
+    mwUpdateRetry();
+    window.__mwApi = { mwLoadCatalog, mwOpenDetail, mwPrepareInstall, mwConfirmInstall, mwCancelStaging, mwCloseModal };
+  }
+
+  // ------------------------------------------------------------------ partidas guardadas (exportar / importar)
+  async function loadSaves() {
+    const r = await api('/api/saves');
+    if (!r || !r.ok) { savesState = null; renderSaves((r && r.error) || ''); return null; }
+    savesState = r; savesLoaded = true;
+    renderSaves();
+    return r;
+  }
+
+  function renderSaves(err) {
+    const dirEl = $('#savesDirText'), stats = $('#savesStats'), bks = $('#savesBackups');
+    const exp = $('#btnSavesExport'), imp = $('#btnSavesImport'), open = $('#btnSavesOpen');
+    if (!savesState) {
+      if (dirEl) dirEl.textContent = err ? ('No se pudieron leer las partidas: ' + err) : 'Comprobando…';
+      return;
+    }
+    const running = !!(savesState.game_running || (state && state.game_running));
+    if (dirEl) dirEl.textContent = savesState.dir || '—';
+    if (stats) {
+      stats.innerHTML = '';
+      const add = (t) => { const s = document.createElement('span'); s.className = 'stat-chip'; s.textContent = t; stats.appendChild(s); };
+      add(savesState.exists ? (savesState.files || 0) + ' archivos' : 'Carpeta aún no creada');
+      if (savesState.exists) add(fmtSize(savesState.size || 0));
+      if (savesState.newest) add('Última: ' + savesState.newest);
+      add(running ? 'VODKA abierto (bloqueado)' : 'Listo para exportar / importar');
+    }
+    if (exp) exp.disabled = running || !savesState.exists || !savesState.files;
+    if (imp) imp.disabled = running;
+    if (open) open.disabled = !savesState.exists;
+    if (bks) {
+      bks.innerHTML = '';
+      const list = Array.isArray(savesState.backups) ? savesState.backups : [];
+      if (list.length) {
+        const t = document.createElement('div');
+        t.textContent = 'Copias automáticas antes de importar:';
+        bks.appendChild(t);
+        list.slice(0, 4).forEach(b => {
+          const d = document.createElement('div');
+          d.textContent = '· ' + b.name + ' (' + fmtSize(b.size || 0) + ' · ' + (b.when || '') + ')';
+          bks.appendChild(d);
+        });
+      }
+    }
+    renderWizSaves();
+  }
+
+  async function exportSaves() {
+    const btn = $('#btnSavesExport');
+    if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Exportando…'; }
+    const r = await api('/api/saves/export', 'POST', {});
+    if (btn) { btn.disabled = false; btn.textContent = 'Exportar partidas (.zip)'; }
+    if (!r || !r.ok) { toast((r && r.error) || 'No se pudieron exportar las partidas.', 'bad'); sfx('error'); return; }
+    toast((r.message || 'Partidas exportadas.') + (r.path ? ' Guardado en: ' + r.path : (r.name ? ' ' + r.name : '')), 'good');
+    sfx('save');
+    await loadSaves();
+  }
+
+  function importSavesFromInput() {
+    const inp = $('#savesImportPath');
+    const path = inp ? inp.value.trim() : '';
+    if (!path) { toast('Escribe o elige la ruta de un ZIP de partidas.', 'bad'); sfx('error'); if (inp) inp.focus(); return; }
+    if (state && state.game_running) { toast('Cierra VODKA antes de importar partidas.', 'bad'); sfx('error'); return; }
+    openModal({
+      title: '¿Importar partidas desde el ZIP?',
+      text: 'Se copiarán los archivos del ZIP sobre tu carpeta de partidas:\n' + path + '\n\nAntes se guarda un ZIP de copia de tus partidas actuales en la carpeta de datos de Bease.',
+      confirm: 'Importar partidas', cancel: 'Cancelar',
+      onConfirm: async () => {
+        const btn = $('#btnSavesImport');
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Importando…'; }
+        const r = await api('/api/saves/import', 'POST', { path });
+        if (btn) { btn.disabled = false; btn.textContent = 'Importar'; }
+        if (!r || !r.ok) { toast((r && r.error) || 'No se pudieron importar las partidas.', 'bad'); sfx('error'); return; }
+        toast(r.message || 'Partidas importadas.', 'good'); sfx('save');
+        if (inp) inp.value = '';
+        await loadSaves();
+      },
+    });
+  }
+
+  function initSavesEvents() {
+    const open = $('#btnSavesOpen'); if (open) open.addEventListener('click', async () => {
+      const r = await api('/api/saves/open', 'POST', {});
+      if (!r || !r.ok) { toast((r && r.message) || 'La carpeta de partidas aún no existe.', 'bad'); sfx('error'); }
+    });
+    const exp = $('#btnSavesExport'); if (exp) exp.addEventListener('click', exportSaves);
+    const pk = $('#btnSavesPick'); if (pk) pk.addEventListener('click', () => browseZip('#savesImportPath', savesState && savesState.dir, 'Escribe la ruta del ZIP en el cuadro de texto.'));
+    const imp = $('#btnSavesImport'); if (imp) imp.addEventListener('click', importSavesFromInput);
+    const inp = $('#savesImportPath'); if (inp) inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); importSavesFromInput(); } });
+  }
+
+  // ------------------------------------------------------------------ VODKA incluido (instalar todo de una)
+  async function refreshConfig() {
+    const r = await api('/api/config');
+    if (r && r.ok) { cfgInfo = r; applyConfigInfo(r); }
+    return cfgInfo;
+  }
+
+  async function loadVodkaStatus() {
+    const r = await api('/api/vodka/status');
+    if (!r || !r.ok) { vodkaStatus = null; renderVodkaStatus((r && r.error) || ''); return null; }
+    vodkaStatus = r;
+    renderVodkaStatus();
+    return r;
+  }
+
+  function renderVodkaStatus(err) {
+    const st = $('#vodkaInstallStatus'), note = $('#vodkaInstallNote'), btn = $('#btnVodkaInstall'), dest = $('#vodkaInstallDest');
+    const wizSum = $('#wizInstallSummary'), wizDest = $('#wizInstallDest'), wizBtn = $('#btnWizInstall'), wizNote = $('#wizInstallNote');
+    if (!vodkaStatus) {
+      if (st) st.textContent = err ? ('No se pudo consultar VODKA: ' + err) : 'Comprobando VODKA incluido…';
+      return;
+    }
+    const p = vodkaStatus.payload || {};
+    const running = !!(vodkaStatus.game_running || (state && state.game_running));
+    const target = vodkaStatus.target || '';
+    const vcur = vodkaStatus.installed_version || '0.7.7';
+    const pVer = p.version || '0.7.7';
+    if (!p.available) {
+      if (st) { st.className = 'upd-status bad'; st.textContent = 'Este paquete de Bease no incluye la carpeta «vodka» con VODKA.'; }
+      if (wizSum) wizSum.textContent = 'Este paquete no incluye VODKA (falta la carpeta vodka).';
+      if (btn) btn.disabled = true;
+      if (wizBtn) wizBtn.disabled = true;
+      return;
+    }
+    const sizeMb = Math.round((p.size || 0) / 1048576);
+    const upToDate = versionAtLeast(vcur, pVer) && !!(vodkaStatus.launchers && vodkaStatus.launchers.x !== false);
+    if (st) {
+      st.className = 'upd-status ' + (upToDate ? 'good' : 'available');
+      st.textContent = 'Bease incluye VODKA ' + pVer + ' (' + sizeMb + ' MB, ' + (p.files || 0) + ' archivos) con el overlay Bease. En tu carpeta hay VODKA ' + vcur + (upToDate ? ' (al día).' : ' — pulsa instalar para ponerlo al día.') + (running ? ' Cierra VODKA para instalar.' : '');
+    }
+    if (note) note.textContent = 'Copia VODKA (vodka.exe con overlay Bease claro/oscuro, runtimes y shaders) y crea los dos lanzadores: Series X con --stream-budget 2600 y Series S con 3200. Si ya existe vodka.exe se guarda antes como vodka.exe.bak-bease-<fecha>.';
+    if (btn) { btn.disabled = running; btn.textContent = upToDate ? 'Reinstalar VODKA incluido' : 'Instalar / actualizar VODKA ' + pVer; }
+    if (dest && !dest.value && document.activeElement !== dest) dest.placeholder = 'Por defecto: ' + target;
+    if (wizSum) wizSum.textContent = 'Incluido: VODKA ' + pVer + ' · ' + sizeMb + ' MB · ' + (p.files || 0) + ' archivos (con overlay Bease).';
+    if (wizDest && !wizDest.value && document.activeElement !== wizDest) wizDest.placeholder = target;
+    if (wizBtn) { wizBtn.disabled = running; wizBtn.textContent = upToDate ? 'Reinstalar VODKA aquí' : 'Instalar / actualizar VODKA ' + pVer; }
+    if (wizNote) wizNote.textContent = running ? 'VODKA está abierto: ciérralo para instalar.' : 'Se copia en la carpeta indicada (o en la de VODKA actual) y se crean los lanzadores Series X y Series S.';
+  }
+
+  function installVodkaFrom(destSel, btnSel) {
+    if (!vodkaStatus || !(vodkaStatus.payload && vodkaStatus.payload.available)) { toast('Este paquete de Bease no incluye VODKA.', 'bad'); sfx('error'); return; }
+    if (state && state.game_running) { toast('Cierra VODKA antes de instalar.', 'bad'); sfx('error'); return; }
+    const destInp = $(destSel);
+    const dest = destInp ? destInp.value.trim() : '';
+    const target = dest || (vodkaStatus && vodkaStatus.target) || '';
+    const p = vodkaStatus.payload || {};
+    openModal({
+      title: 'Instalar VODKA ' + (p.version || '0.7.7') + ' desde Bease',
+      text: 'Se copiarán ' + (p.files || 0) + ' archivos (' + Math.round((p.size || 0) / 1048576) + ' MB) en:\n' + target + '\n\nSe crean los lanzadores «Abrir VODKA (Series X).cmd» y «Abrir VODKA.cmd». Si ya existe vodka.exe se guarda una copia .bak-bease antes. Tus mods, partidas y ajustes no se tocan.',
+      confirm: 'Instalar VODKA', cancel: 'Cancelar',
+      onConfirm: async () => {
+        const btn = $(btnSel);
+        if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Instalando VODKA…'; }
+        sfx('save');
+        const r = await api('/api/vodka/install', 'POST', { dest });
+        if (btn) { btn.disabled = false; }
+        if (!r || !r.ok) {
+          toast((r && r.message) || 'No se pudo instalar VODKA.', 'bad'); sfx('error');
+          await loadVodkaStatus();
+          return;
+        }
+        toast(r.message || 'VODKA instalado.', 'good'); sfx('sparkle');
+        await loadVodkaStatus();
+        await refreshConfig();
+        await refreshState(true);
+        if (destInp) destInp.value = '';
+        if (wizard.open) fillWizardFromCfg();
+      },
+    });
+  }
+
+  function initVodkaEvents() {
+    const b = $('#btnVodkaInstall'); if (b) b.addEventListener('click', () => installVodkaFrom('#vodkaInstallDest', '#btnVodkaInstall'));
+    const pk = $('#btnVodkaPickDest'); if (pk) pk.addEventListener('click', () => browseFolder('#vodkaInstallDest', vodkaStatus && vodkaStatus.target, 'Escribe la carpeta destino en el cuadro de texto.'));
+  }
+
+  // ------------------------------------------------------------------ asistente de primera apertura
+  function fillWizardFromCfg() {
+    const c = cfgInfo || {};
+    const gameInp = $('#wizGameDir'), vodInp = $('#wizVodkaDir'), savInp = $('#wizSavesDir');
+    if (gameInp && document.activeElement !== gameInp) gameInp.value = c.game_dir || '';
+    if (vodInp && document.activeElement !== vodInp) vodInp.value = c.vodka_dir || '';
+    wizard.origGame = c.game_dir || '';
+    wizard.origVodka = c.vodka_dir || '';
+    if (savInp && !wizard.savesTouched) savInp.value = '';
+    const gh = $('#wizGameHint'), vh = $('#wizVodkaHint');
+    if (gh) {
+      gh.className = 'wiz-hint ' + (c.game_found ? 'ok' : 'bad');
+      gh.textContent = c.game_found ? 'Detectada: ' + c.game_dir : 'No se ve el ejecutable del juego en esa carpeta; cámbiala aquí o déjala y revísala luego.';
+    }
+    if (vh) {
+      vh.className = 'wiz-hint ' + (c.vodka_found ? 'ok' : 'bad');
+      vh.textContent = c.vodka_found ? 'Detectada: ' + c.vodka_dir + ' (VODKA ' + (c.vodka_version || '0.7.7') + ')' : 'No se ve vodka.exe en esa carpeta. Puedes instalarlo desde abajo o indicar otra carpeta.';
+    }
+    renderWizSaves();
+  }
+
+  function renderWizSaves() {
+    const hint = $('#wizSavesHint'), sum = $('#wizSavesSummary'), inp = $('#wizSavesDir');
+    if (!hint && !sum) return;
+    const s = savesState;
+    const c = cfgInfo || {};
+    const dir = (s && s.dir) || c.saves_dir || '—';
+    if (hint) {
+      hint.className = 'wiz-hint' + (s && s.exists ? ' ok' : '');
+      hint.textContent = (s && s.exists) ? (s.files || 0) + ' archivos en ' + dir : 'Se usará ' + dir + ' (se crea al guardar o importar partidas).';
+    }
+    if (inp) inp.placeholder = 'Automática: ' + dir;
+    if (sum) {
+      const add = (label, val) => '<div class="sum"><span>' + escapeHtml(label) + '</span><strong>' + escapeHtml(val) + '</strong></div>';
+      sum.innerHTML = s ? add('Archivos', String(s.files || 0)) + add('Tamaño', fmtSize(s.size || 0)) + add('Última partida', s.newest || '—') + add('Copias guardadas', String((s.backups || []).length)) : '';
+    }
+    const ex = $('#btnWizSavesExport');
+    if (ex) ex.disabled = !(s && s.exists && s.files) || !!(s && s.game_running);
+  }
+
+  function syncWizStyle() {
+    $$('#wizThemeGrid [data-wiz-theme]').forEach(b => b.classList.toggle('active', b.dataset.wizTheme === wizard.theme));
+    $$('#wizFontGrid [data-wiz-font]').forEach(b => b.classList.toggle('active', b.dataset.wizFont === wizard.font));
+    $$('#wizSoundGrid [data-wiz-sound]').forEach(b => b.classList.toggle('active', b.dataset.wizSound === wizard.sound));
+  }
+
+  function renderWizHardware() {
+    const grid = $('#wizHwGrid'), wrap = $('#wizPerfWrap'), note = $('#wizPerfNote');
+    if (!grid || !wrap) return;
+    if (!hwReport) {
+      grid.innerHTML = '<div class="mini-note" style="grid-column:1/-1">' + (hwLoading ? 'Detectando componentes del PC…' : 'Pulsa «Volver a detectar» en Inicio o espera un momento.') + '</div>';
+      wrap.innerHTML = '';
+      if (note) note.textContent = '';
+      return;
+    }
+    const hw = hwReport.hardware || {};
+    grid.innerHTML = renderHwChips(hw);
+    wrap.innerHTML = perfTableHtml(hwReport.estimates);
+    if (note) note.textContent = hwReport.note || '';
+  }
+
+  function renderWizPresets() {
+    const host = $('#wizPresetGrid');
+    if (!host) return;
+    if (!wizard.preset || !presetsList.some(p => p.id === wizard.preset)) {
+      const match = presetsList.find(p => p.matches);
+      wizard.preset = match ? match.id : (presetsList.some(p => p.id === 'x') ? 'x' : (presetsList[0] || {}).id || 'x');
+    }
+    host.innerHTML = presetsHtml(wizard.preset);
+    bindPresetButtons(host);
+    renderWizSummary();
+  }
+
+  function chooseWizPreset(pid) {
+    const p = presetsList.find(x => x.id === pid);
+    if (!p) return;
+    wizard.preset = pid;
+    $$('#wizPresetGrid .preset-card').forEach(c => c.classList.toggle('active', c.dataset.presetCard === wizard.preset));
+    renderWizSummary();
+    sfx('select');
+  }
+
+  function renderWizSummary() {
+    const host = $('#wizFinalSummary');
+    if (!host) return;
+    const c = cfgInfo || {};
+    const gameInp = $('#wizGameDir'), vodInp = $('#wizVodkaDir'), savInp = $('#wizSavesDir');
+    const game = (gameInp && gameInp.value.trim()) || c.game_dir || '—';
+    const vod = (vodInp && vodInp.value.trim()) || c.vodka_dir || '—';
+    const sav = (savInp && savInp.value.trim()) || (savesState && savesState.dir) || c.saves_dir || '—';
+    const p = presetsList.find(x => x.id === wizard.preset);
+    const items = [
+      ['Carpeta del juego', game],
+      ['Carpeta de VODKA', vod],
+      ['Partidas', sav],
+      ['Tema', wizard.theme === 'dark' ? 'Oscuro pizarra' : 'Claro'],
+      ['Fuentes', FONT_LABELS[wizard.font] || wizard.font],
+      ['Sonido', SOUND_LABELS[wizard.sound] || wizard.sound],
+      ['Perfil a aplicar', p ? p.name : (wizard.preset || 'Sin perfil')],
+    ];
+    host.innerHTML = items.map(it => '<div class="sum"><span>' + escapeHtml(it[0]) + '</span><strong>' + escapeHtml(it[1]) + '</strong></div>').join('');
+  }
+
+  function openWizard(first) {
+    const w = $('#wizard');
+    if (!w) return;
+    initWizardEvents();
+    wizard.open = true;
+    wizard.step = 0;
+    wizard.first = !!first;
+    wizard.theme = prefs.theme === 'dark' ? 'dark' : 'light';
+    wizard.font = prefs.font_pack || 'snow';
+    wizard.sound = prefs.sound_pack || 'snow';
+    wizard.preset = null;
+    wizard.savesTouched = false;
+    const sub = $('#wizard .wiz-title span');
+    if (sub) sub.textContent = first ? 'Primera apertura · todo se puede cambiar después' : 'Asistente de configuración · todo se puede cambiar después';
+    const sk = $('#wizSkip'); if (sk) sk.textContent = first ? 'Saltar por ahora' : 'Cerrar';
+    w.classList.add('show'); w.setAttribute('aria-hidden', 'false');
+    fillWizardFromCfg();
+    syncWizStyle();
+    wizGoto(0);
+    refreshConfig().then(() => { fillWizardFromCfg(); renderWizSummary(); });
+    loadSaves();
+    loadHardware(false);
+    loadVodkaStatus();
+    if (!presetsLoaded) loadPresets().then(renderWizPresets); else renderWizPresets();
+    sfx('open');
+  }
+
+  async function closeWizard(markDone) {
+    const w = $('#wizard');
+    if (!w) return;
+    wizard.open = false;
+    w.classList.remove('show'); w.setAttribute('aria-hidden', 'true');
+    if (markDone) {
+      const r = await api('/api/setup', 'POST', { setup_done: true });
+      if (r && r.ok) { cfgInfo = r; applyConfigInfo(r); if (state) state.setup_done = true; }
+      else { toast((r && (r.message || r.error)) || 'No se pudo guardar la configuración.', 'bad'); sfx('error'); return; }
+      if (wizard.first) toast('Puedes volver a abrir el asistente desde Ajustes.', '');
+    } else if (wizard.first) {
+      toast('Asistente omitido. Volverá a abrirse en el próximo inicio; puedes abrirlo desde Ajustes.', '');
+    }
+  }
+
+  function wizGoto(step) {
+    const total = 5;
+    wizard.step = Math.max(0, Math.min(total - 1, step));
+    $$('#wizard .wiz-pane').forEach(p => p.classList.toggle('active', Number(p.dataset.pane) === wizard.step));
+    $$('#wizSteps .wiz-step').forEach(s => {
+      const i = Number(s.dataset.step);
+      s.classList.toggle('active', i === wizard.step);
+      s.classList.toggle('done', i < wizard.step);
+    });
+    const fill = $('#wizProgressFill'); if (fill) fill.style.width = ((wizard.step + 1) / total * 100) + '%';
+    const cnt = $('#wizCount'); if (cnt) cnt.textContent = 'Paso ' + (wizard.step + 1) + ' de ' + total;
+    const back = $('#wizBack'); if (back) back.disabled = wizard.step === 0;
+    const next = $('#wizNext'); if (next) { next.disabled = false; next.textContent = wizard.step === total - 1 ? 'Terminar y guardar' : 'Siguiente'; }
+    if (wizard.step === 1) loadSaves();
+    if (wizard.step === 3) { if (!hwReport) loadHardware(false); else renderWizHardware(); }
+    if (wizard.step === 4) { if (!presetsLoaded) loadPresets().then(renderWizPresets); else renderWizPresets(); renderWizSummary(); }
+    const pane = $('#wizard .wiz-pane.active'); if (pane) pane.scrollTop = 0;
+  }
+
+  async function wizNext() {
+    const step = wizard.step;
+    const nextBtn = $('#wizNext');
+    if (nextBtn) nextBtn.disabled = true;
+    try {
+      if (step === 0) {
+        const game = ($('#wizGameDir') && $('#wizGameDir').value.trim()) || '';
+        const vod = ($('#wizVodkaDir') && $('#wizVodkaDir').value.trim()) || '';
+        const c = cfgInfo || {};
+        const changes = {};
+        if (game && game !== c.game_dir) changes.game_dir = game;
+        if (vod && vod !== c.vodka_dir) changes.vodka_dir = vod;
+        if (Object.keys(changes).length) {
+          const r = await api('/api/setup', 'POST', changes);
+          if (!r || !r.ok) {
+            toast((r && r.message) || 'Revisa las carpetas.', 'bad'); sfx('error');
+            if (changes.game_dir) { const gh = $('#wizGameHint'); if (gh) { gh.className = 'wiz-hint bad'; gh.textContent = (r && r.message) || 'Carpeta del juego no válida.'; } }
+            if (changes.vodka_dir) { const vh = $('#wizVodkaHint'); if (vh) { vh.className = 'wiz-hint bad'; vh.textContent = (r && r.message) || 'Carpeta de VODKA no válida.'; } }
+            return;
+          }
+          cfgInfo = r; applyConfigInfo(r); fillWizardFromCfg();
+          await refreshState(true);
+        }
+        wizGoto(1);
+        return;
+      }
+      if (step === 1) {
+        const sav = ($('#wizSavesDir') && $('#wizSavesDir').value.trim()) || '';
+        const c = cfgInfo || {};
+        if (wizard.savesTouched && sav && sav !== (c.saves_dir || '')) {
+          const r = await api('/api/setup', 'POST', { saves_dir: sav });
+          if (!r || !r.ok) { toast((r && r.message) || 'Carpeta de partidas no válida.', 'bad'); sfx('error'); return; }
+          cfgInfo = r; applyConfigInfo(r);
+          wizard.savesTouched = false;
+          const si = $('#wizSavesDir'); if (si) si.value = '';
+          await loadSaves();
+        } else if (wizard.savesTouched && !sav) {
+          const r = await api('/api/setup', 'POST', { saves_dir: '' });
+          if (!r || !r.ok) {
+            toast((r && (r.message || r.error)) || 'No se pudo restablecer la carpeta de partidas.', 'bad');
+            sfx('error');
+            return;
+          }
+          cfgInfo = r; applyConfigInfo(r); await loadSaves();
+          wizard.savesTouched = false;
+        }
+        wizGoto(2);
+        return;
+      }
+      if (step === 2) {
+        const changes = {};
+        if ((prefs.theme === 'dark' ? 'dark' : 'light') !== wizard.theme) changes.theme = wizard.theme;
+        if ((prefs.font_pack || 'snow') !== wizard.font) changes.font_pack = wizard.font;
+        if ((prefs.sound_pack || 'snow') !== wizard.sound) changes.sound_pack = wizard.sound;
+        if (Object.keys(changes).length) {
+          const ok = await persistPrefs(changes);
+          if (!ok) return;
+        }
+        wizGoto(3);
+        if (!hwReport) await loadHardware(false); else renderWizHardware();
+        return;
+      }
+      if (step === 3) { wizGoto(4); return; }
+      if (step === 4) {
+        if (wizard.preset) {
+          const p = presetsList.find(x => x.id === wizard.preset);
+          if (p && !p.matches) {
+            const pr = await api('/api/preset/apply', 'POST', { preset: wizard.preset });
+            if (!pr || !pr.ok) {
+              toast((pr && (pr.message || pr.error)) || 'No se pudo aplicar el perfil (cierra VODKA si está abierto).', 'bad');
+              sfx('error');
+              return;
+            }
+            if (Array.isArray(pr.presets)) { presetsList = pr.presets; presetsLoaded = true; }
+            await refreshState(true);
+            renderPresetGrids();
+          }
+        }
+        const r = await api('/api/setup', 'POST', { setup_done: true });
+        if (!r || !r.ok) {
+          toast((r && (r.message || r.error)) || 'No se pudo guardar la configuración.', 'bad');
+          sfx('error');
+          return;
+        }
+        cfgInfo = r; applyConfigInfo(r);
+        if (state) state.setup_done = true;
+        wizard.open = false;
+        const w = $('#wizard'); if (w) { w.classList.remove('show'); w.setAttribute('aria-hidden', 'true'); }
+        sfx('sparkle');
+        toast('Configuración guardada. ¡Listo para jugar!', 'good');
+        return;
+      }
+    } finally {
+      if (nextBtn) nextBtn.disabled = false;
+    }
+  }
+
+  function initWizardEvents() {
+    if (wizInited) return;
+    wizInited = true;
+    const w = $('#wizard');
+    if (!w) return;
+    const next = $('#wizNext'); if (next) next.addEventListener('click', wizNext);
+    const back = $('#wizBack'); if (back) back.addEventListener('click', () => { if (wizard.step > 0) wizGoto(wizard.step - 1); });
+    const skip = $('#wizSkip'); if (skip) skip.addEventListener('click', () => closeWizard(false));
+    const ow = $('#btnOpenWizard'); if (ow) ow.addEventListener('click', () => openWizard(false));
+    const da = $('#btnDetectAgain');
+    if (da) da.addEventListener('click', () => loadHardware(true));
+    $$('#wizSteps .wiz-step').forEach(s => s.addEventListener('click', () => { const i = Number(s.dataset.step); if (i < wizard.step) wizGoto(i); }));
+    $$('#wizard [data-browse]').forEach(b => b.addEventListener('click', () => {
+      const k = b.dataset.browse;
+      if (k === 'game') browseFolder('#wizGameDir', ($('#wizGameDir') || {}).value || '', 'Escribe la carpeta del juego en el cuadro de texto.');
+      else if (k === 'vodka') browseFolder('#wizVodkaDir', ($('#wizVodkaDir') || {}).value || '', 'Escribe la carpeta de VODKA en el cuadro de texto.');
+      else if (k === 'saves') browseFolder('#wizSavesDir', (savesState && savesState.dir) || '', 'Escribe la carpeta de partidas en el cuadro de texto.');
+      else if (k === 'dest') browseFolder('#wizInstallDest', (vodkaStatus && vodkaStatus.target) || '', 'Escribe la carpeta destino en el cuadro de texto.');
+    }));
+    ['#wizGameDir', '#wizVodkaDir'].forEach(sel => {
+      const el = $(sel);
+      if (el) el.addEventListener('input', () => {
+        const gh = $('#wizGameHint'), vh = $('#wizVodkaHint');
+        if (sel === '#wizGameDir' && gh) { gh.className = 'wiz-hint'; gh.textContent = 'Se comprobará al pulsar Siguiente.'; }
+        if (sel === '#wizVodkaDir' && vh) { vh.className = 'wiz-hint'; vh.textContent = 'Se comprobará al pulsar Siguiente.'; }
+      });
+    });
+    const sv = $('#wizSavesDir');
+    if (sv) sv.addEventListener('input', () => { wizard.savesTouched = true; });
+    const auto = $('#btnWizSavesAuto');
+    if (auto) auto.addEventListener('click', () => { if (sv) sv.value = ''; wizard.savesTouched = true; loadSaves(); });
+    $$('#wizThemeGrid [data-wiz-theme]').forEach(b => b.addEventListener('click', async () => {
+      wizard.theme = b.dataset.wizTheme === 'dark' ? 'dark' : 'light';
+      syncWizStyle();
+      const ok = await persistPrefs({ theme: wizard.theme });
+      if (!ok) { wizard.theme = prefs.theme === 'dark' ? 'dark' : 'light'; syncWizStyle(); }
+      else syncWizStyle();
+    }));
+    $$('#wizFontGrid [data-wiz-font]').forEach(b => b.addEventListener('click', async () => {
+      wizard.font = b.dataset.wizFont || 'snow';
+      syncWizStyle();
+      const ok = await persistPrefs({ font_pack: wizard.font });
+      if (!ok) { wizard.font = prefs.font_pack || 'snow'; syncWizStyle(); }
+    }));
+    $$('#wizSoundGrid [data-wiz-sound]').forEach(b => b.addEventListener('click', async () => {
+      wizard.sound = b.dataset.wizSound || 'snow';
+      syncWizStyle();
+      const ok = await persistPrefs({ sound_pack: wizard.sound });
+      if (!ok) { wizard.sound = prefs.sound_pack || 'snow'; syncWizStyle(); }
+      unlockAudio();
+      if (ok && prefs.sounds) sfx('sparkle');
+    }));
+    const test = $('#btnWizTestSound');
+    if (test) test.addEventListener('click', () => {
+      if (!prefs.sounds) { toast('Los sonidos están desactivados (actívalos en Ambiente).', 'bad'); return; }
+      unlockAudio();
+      sfx('sparkle');
+      setTimeout(() => sfx('save'), 240);
+    });
+    const so = $('#btnWizSavesOpen');
+    if (so) so.addEventListener('click', async () => {
+      const r = await api('/api/saves/open', 'POST', {});
+      if (!r || !r.ok) { toast((r && r.message) || 'La carpeta de partidas aún no existe.', 'bad'); }
+    });
+    const se = $('#btnWizSavesExport');
+    if (se) se.addEventListener('click', async () => {
+      const r = await api('/api/saves/export', 'POST', {});
+      if (!r || !r.ok) { toast((r && r.error) || 'No se pudieron exportar las partidas.', 'bad'); sfx('error'); return; }
+      toast((r.message || 'Partidas exportadas.') + ' ' + (r.name || ''), 'good'); sfx('save');
+      await loadSaves();
+      if (r.path) api('/api/open_exports', 'POST', { path: r.path });
+    });
+    const wi = $('#btnWizInstall');
+    if (wi) wi.addEventListener('click', () => installVodkaFrom('#wizInstallDest', '#btnWizInstall'));
+    const wp = $('#wizPresetGrid');
+    if (wp) wp.addEventListener('click', (ev) => {
+      const card = ev.target instanceof Element ? ev.target.closest('[data-preset-card]') : null;
+      if (card) chooseWizPreset(card.dataset.presetCard);
+    });
+  }
+
+  // ------------------------------------------------------------------ online (Menyoo) y amigos (Discord)
+  const ONLINE_POLL_MS = 4500;
+  const DISCORD_ICON_SVG = '<svg viewBox="0 0 24 24"><path d="M8.5 6.8C6.9 7.2 5.4 7.9 4.3 8.9 2.8 11.7 2.3 14.6 2.5 17.5c1.6 1.2 3.2 1.9 4.9 2.3.4-.5.7-1.1 1-1.7-.6-.2-1.2-.5-1.8-.9l.4-.3c2.9 1.4 6.1 1.4 9 0l.4.3c-.6.4-1.2.7-1.8.9.3.6.6 1.2 1 1.7 1.7-.4 3.3-1.1 4.9-2.3.2-3.4-.6-6.3-2-9.1-1.1-1-2.6-1.7-4.2-2.1l-.6 1.2c-.9-.2-1.8-.2-2.7 0z"/><circle cx="8.7" cy="13.2" r="1.4" fill="#fff" stroke="none"/><circle cx="15.3" cy="13.2" r="1.4" fill="#fff" stroke="none"/></svg>';
+  const LINK_ICON_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>';
+  const GLOBE_ICON_SVG = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.6 2.3 3.9 5 3.9 8.2s-1.3 5.9-3.9 8.2c-2.6-2.3-3.9-5-3.9-8.2s1.3-5.9 3.9-8.2Z"/></svg>';
+  const SERVER_ICON_SVG = '<svg viewBox="0 0 24 24"><rect x="4" y="4.5" width="16" height="6.2" rx="2"/><rect x="4" y="13.3" width="16" height="6.2" rx="2"/><path d="M7.5 7.6h.01M7.5 16.4h.01M11 7.6h5M11 16.4h5"/></svg>';
+  const FRIEND_ICON_SVG = '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M16 5.2a3 3 0 0 1 0 5.6M17.5 14.7c1.8.5 3 1.9 3.4 4.3"/></svg>';
+
+  let onlineState = null;
+  let onlineBusy = false;
+  let onlineQueued = false;
+  let onlineTimer = 0;
+  let onlineRefreshAt = 0;
+  let onlineLocalPending = null;
+  let pendingOnlineAction = null;
+  let onlineJoinBusy = false;
+  let onlineRoomBusy = false;
+  let onlineLoginBusy = false;
+  let onlineSearch = '';
+  let onlineServerPass = {};
+  let onlineClientIdDraft = '';
+  let friendsAuthMsg = '';
+  let friendsAuthKind = '';
+  let joinCodeMsg = '';
+  let joinCodeKind = '';
+  let createRoomMsg = '';
+  let createRoomKind = '';
+  let beaseJoinBusy = {};
+  let beaseFriendPass = {};
+  let beaseFriendMsg = {};
+  let beaseAddBusy = false;
+  let beaseRotateBusy = false;
+  let friendAddMsg = '';
+  let friendAddKind = '';
+  const FRIEND_ADD_ERR = {
+    invalid_friend_card: 'Código de amigo no válido. Pega el código completo que empieza por bease1.',
+    friend_is_self: 'Ese código es el tuyo.',
+    too_many_friends: 'Límite de amigos alcanzado.',
+  };
+  const MENYOO_ICON_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3.2 5.5 6v5.4c0 4 2.7 7.2 6.5 9.4 3.8-2.2 6.5-5.4 6.5-9.4V6L12 3.2Z"/><path d="M9.2 12.2l2 2 3.7-4.1"/></svg>';
+  const MENYOO_ONLINE_MSG = 'Menyoo DX12 es obligatorio para jugar online. Instálalo en mods desde Bease.';
+  let menyooInstalling = false;
+  let menyooMsg = '';
+  let menyooMsgKind = '';
+
+  function menyooState() {
+    return (onlineState && onlineState.menyoo) || (state && state.menyoo) || null;
+  }
+  function menyooAppState() {
+    return (state && state.menyoo) || (onlineState && onlineState.menyoo) || (modsState && modsState.menyoo) || null;
+  }
+  function menyooReady(forApp) {
+    const m = forApp ? menyooAppState() : menyooState();
+    return !m || m.installed !== false;
+  }
+  function setMenyooObject(m) {
+    if (!m || typeof m !== 'object') return;
+    if (state) state.menyoo = m;
+    if (onlineState) onlineState.menyoo = m;
+    if (modsState) modsState.menyoo = m;
+  }
+  function menyooInstallButtonHtml(m, mode) {
+    const busy = menyooInstalling;
+    const payloadMissing = !!(m && m.payload_present === false);
+    const gameRunning = !!(m && m.game_running);
+    const disabled = busy || payloadMissing || gameRunning;
+    let label;
+    if (busy) label = '<span class="spin" aria-hidden="true"></span> Instalando Menyoo…';
+    else if (payloadMissing) label = 'Paquete de Menyoo no encontrado';
+    else if (gameRunning) label = 'Cierra VODKA para instalar';
+    else label = mode === 'mods' ? (m && m.installed ? 'Reinstalar Menyoo' : 'Instalar Menyoo en mods') : 'Instalar Menyoo DX12 (4.3.1)';
+    const title = budgetTitle(m, busy, payloadMissing, gameRunning);
+    return '<button class="btn btn-primary btn-mini" type="button" data-menyoo-install data-sfx="click" title="' + escapeHtml(title) + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
+  }
+  function budgetTitle(m, busy, payloadMissing, gameRunning) {
+    if (busy) return 'Instalando Menyoo DX12…';
+    if (payloadMissing) return 'Paquete de Menyoo no encontrado';
+    if (gameRunning) return 'Cierra VODKA para instalar Menyoo DX12';
+    return 'Instalar Menyoo DX12 ' + String((m && m.version) || '4.3.1') + ' en la carpeta mods de VODKA';
+  }
+  function menyooStatusHtml(id, m, extraCls) {
+    let msg = menyooMsg;
+    let kind = menyooMsgKind;
+    if (msg && kind === 'good' && m && m.installed === false) { msg = ''; kind = ''; }
+    if (!(msg && kind === 'bad')) {
+      if (m && m.payload_present === false) { msg = 'Paquete de Menyoo no encontrado.'; kind = 'bad'; }
+      else if (m && m.game_running) { msg = 'Cierra VODKA para instalar Menyoo DX12.'; kind = 'warn'; }
+    }
+    return '<span class="online-status' + (extraCls ? ' ' + extraCls : '') + (kind ? ' ' + kind : '') + (msg ? '' : ' hidden') + '" id="' + id + '">' + escapeHtml(msg) + '</span>';
+  }
+  function setMenyooMsg(msg, kind) {
+    menyooMsg = msg || '';
+    menyooMsgKind = kind || '';
+    renderMenyooOnlineGate();
+    renderMenyooFriendsGate();
+    renderMenyooModsCard();
+  }
+  function renderMenyooOnlineGate() {
+    const host = $('#onlineMenyooGate');
+    if (!host) return;
+    const m = menyooState();
+    if (!m || m.installed !== false) { host.classList.add('hidden'); host.__html = ''; return; }
+    host.classList.remove('hidden');
+    const sub = m.disabled
+      ? 'Está desactivado en mods. Actívalo en Mods o reinstálalo aquí.'
+      : 'Instálalo en la carpeta mods de VODKA con un clic. Bease ya incluye Menyoo DX12 4.3.1; no necesitas descargar nada.';
+    const html = '<span class="menyoo-gate-ico" aria-hidden="true">' + MENYOO_ICON_SVG + '</span>' +
+      '<div class="menyoo-gate-text"><strong>Menyoo DX12 es obligatorio para jugar online</strong><span>' + escapeHtml(sub) + '</span></div>' +
+      '<div class="menyoo-gate-actions">' + menyooInstallButtonHtml(m, 'gate') + menyooStatusHtml('onlineMenyooStatus', m, 'menyoo-gate-status') + '</div>';
+    setHTMLIfChanged(host, html);
+  }
+  function renderMenyooFriendsGate() {
+    const host = $('#friendsMenyooGate');
+    if (!host) return;
+    const m = menyooState();
+    if (!m || m.installed !== false) { host.classList.add('hidden'); host.__html = ''; return; }
+    host.classList.remove('hidden');
+    const sub = m.disabled
+      ? 'Está desactivado en mods. Actívalo en Mods o reinstálalo aquí.'
+      : 'Instálalo en la carpeta mods de VODKA para unirte a salas de amigos. Bease ya incluye Menyoo DX12 4.3.1; no necesitas descargar nada.';
+    const html = '<span class="menyoo-gate-ico" aria-hidden="true">' + MENYOO_ICON_SVG + '</span>' +
+      '<div class="menyoo-gate-text"><strong>Menyoo DX12 es obligatorio para jugar online</strong><span>' + escapeHtml(sub) + '</span></div>' +
+      '<div class="menyoo-gate-actions">' + menyooInstallButtonHtml(m, 'gate') + menyooStatusHtml('friendsMenyooStatus', m, 'menyoo-gate-status') + '</div>';
+    setHTMLIfChanged(host, html);
+  }
+  function renderMenyooModsCard() {
+    const host = $('#menyooModsCard');
+    if (!host) return;
+    const m = menyooAppState();
+    if (!m || typeof m !== 'object') { host.classList.add('hidden'); host.__html = ''; return; }
+    host.classList.remove('hidden');
+    const installed = !!m.installed;
+    const disabled = !!m.disabled;
+    let stateCls, stateTxt, sub;
+    if (installed && !disabled) {
+      stateCls = 'good'; stateTxt = 'Instalado y activo';
+      sub = 'Menyoo DX12 está en mods y se cargará al abrir VODKA. Es obligatorio para jugar online.';
+    } else if (installed && disabled) {
+      stateCls = 'warn'; stateTxt = 'Instalado pero desactivado en mods';
+      sub = 'El plugin está en mods pero desactivado; actívalo en la lista de abajo o reinstálalo aquí.';
+    } else if (disabled) {
+      stateCls = 'warn'; stateTxt = 'Desactivado en mods';
+      sub = 'Queda un MenyooDX12.dll.disabled en mods. Reinstálalo para volver a tener Menyoo activo.';
+    } else {
+      stateCls = 'bad'; stateTxt = 'No instalado';
+      sub = 'Aún no está en mods. Instálalo con un clic; Bease ya incluye el paquete Menyoo DX12 4.3.1.';
+    }
+    const verFile = m.version_file ? String(m.version_file) : '';
+    const verHtml = verFile ? ' <span class="menyoo-note">v. <code class="menyoo-path">' + escapeHtml(verFile) + '</code></span>' : '';
+    const modsDir = (modsState && modsState.dir) || m.mods_dir || (m.dll_path ? String(m.dll_path).replace(/\\[^\\]+$/, '') : '') || '—';
+    const dllPath = m.dll_path || '—';
+    const stuffDir = m.stuff_dir || '—';
+    const version = String(m.version || '4.3.1');
+    const html = '<div class="online-card-head menyoo-card-head">' +
+      '<span class="menyoo-gate-ico" aria-hidden="true">' + MENYOO_ICON_SVG + '</span>' +
+      '<div class="menyoo-card-main">' +
+      '<div class="menyoo-card-title"><strong>Menyoo DX12 ' + escapeHtml(version) + '</strong><span class="otag violet menyoo-badge">Obligatorio para jugar online</span></div>' +
+      '<div class="menyoo-state ' + stateCls + '"><i></i>' + escapeHtml(stateTxt) + verHtml + '</div>' +
+      '<p class="menyoo-card-sub">' + escapeHtml(sub) + '</p>' +
+      '<div class="menyoo-paths">' +
+      '<span><b>Carpeta mods:</b> <code class="menyoo-path">' + escapeHtml(modsDir) + '</code></span>' +
+      '<span><b>DLL:</b> <code class="menyoo-path">' + escapeHtml(dllPath) + '</code></span>' +
+      '<span><b>Datos:</b> <code class="menyoo-path">' + escapeHtml(stuffDir) + '</code></span>' +
+      '</div></div></div>' +
+      '<div class="menyoo-card-foot">' + menyooInstallButtonHtml(m, 'mods') + menyooStatusHtml('menyooModsStatus', m, '') + '</div>';
+    setHTMLIfChanged(host, html);
+  }
+  async function installMenyoo() {
+    if (menyooInstalling) return;
+    menyooInstalling = true;
+    menyooMsg = '';
+    menyooMsgKind = '';
+    renderMenyooOnlineGate();
+    renderMenyooFriendsGate();
+    renderMenyooModsCard();
+    let r = null;
+    try { r = await api('/api/mods/menyoo/install', 'POST', {}); } catch (_) { r = null; }
+    menyooInstalling = false;
+    const rm = (r && r.menyoo) || (r && r.mods && r.mods.menyoo) || null;
+    if (rm) setMenyooObject(rm);
+    if (r && r.ok) {
+      if (r.mods && typeof r.mods === 'object') {
+        modsState = Object.assign({}, modsState || { ok: true }, r.mods);
+        if (r.mods.menyoo) modsState.menyoo = r.mods.menyoo;
+        else if (rm) modsState.menyoo = rm;
+        modsLoaded = true;
+      } else if (modsState && rm) {
+        modsState.menyoo = rm;
+      }
+      const okMsg = r.message || 'Menyoo DX12 instalado en mods.';
+      setMenyooMsg(okMsg, 'good');
+      toast(okMsg, 'good');
+      sfx('save');
+      renderOnline(); renderFriends(); renderMods(); renderMenyooModsCard(); renderLaunchState();
+      refreshState(false);
+      loadOnline(true);
+      return;
+    }
+    const errMsg = (r && (r.message || r.error)) || 'No se pudo instalar Menyoo.';
+    setMenyooMsg(errMsg, 'bad');
+    toast(errMsg, 'bad');
+    sfx('error');
+    renderOnline(); renderFriends(); renderMods(); renderMenyooModsCard();
+  }
+  function handleMenyooRequired(r) {
+    if (!r || r.ok || r.error !== 'menyoo_required') return false;
+    if (r.menyoo) setMenyooObject(r.menyoo);
+    pendingOnlineAction = null;
+    const msg = r.message || 'Menyoo DX12 es obligatorio para jugar online.';
+    setMenyooMsg(msg, 'bad');
+    if (onlineState) { renderOnline(); renderFriends(); }
+    toast(msg, 'bad'); sfx('error');
+    return true;
+  }
+  function blockMenyooForOnline() {
+    toast(MENYOO_ONLINE_MSG, 'bad'); sfx('error');
+    if (onlineState) renderOnline(); else renderMenyooOnlineGate();
+    renderMenyooFriendsGate();
+    const sel = activeTab === 'friends' ? '#friendsMenyooGate [data-menyoo-install]' : (activeTab === 'online' ? '#onlineMenyooGate [data-menyoo-install]' : '');
+    if (sel) {
+      const btn = $(sel);
+      if (btn) { try { btn.scrollIntoView({ block: 'nearest' }); btn.focus({ preventScroll: true }); } catch (_) { /* noop */ } }
+    }
+  }
+
+  function numOrNull(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+  function onlineDiscord() { return (onlineState && onlineState.discord) || null; }
+  function onlineLoggedIn() { const d = onlineDiscord(); return !!(d && d.configured && d.logged_in); }
+  function onlineActive() { return !!(onlineState && (onlineState.room || onlineState.pending_join || onlineLocalPending)); }
+  function onlinePaused() { return document.hidden || document.documentElement.classList.contains('fx-paused'); }
+  function onlineBase() { return 'http://127.0.0.1:47821/callback'; }
+
+  function setBtnBusy(btn, busy) {
+    if (!btn) return;
+    btn.classList.toggle('refreshing', !!busy);
+    btn.disabled = !!busy;
+  }
+  function setStatusText(sel, msg, kind) {
+    const el = $(sel);
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'online-status' + (kind ? ' ' + kind : '') + (msg ? '' : ' hidden');
+  }
+  function setHTMLIfChanged(el, html, after) {
+    if (!el) return false;
+    if (el.__html === html) { if (after) after(el); return false; }
+    el.__html = html;
+    el.innerHTML = html;
+    if (after) after(el);
+    return true;
+  }
+  function wireAvatarFallbacks(root) {
+    if (!root) return;
+    const applyFallback = (img) => {
+      const p = img.parentElement;
+      if (!p || !p.dataset || p.dataset.initial === undefined) return;
+      p.textContent = (p.dataset.initial || '?').slice(0, 1).toUpperCase();
+      p.classList.add('fallback');
+    };
+    $$('img[data-avatar]', root).forEach(img => {
+      if (!img.__wired) {
+        img.__wired = true;
+        img.addEventListener('error', () => applyFallback(img), { once: true });
+      }
+      try { if (img.complete && !img.naturalWidth) applyFallback(img); } catch (_) { /* noop */ }
+    });
+  }
+  function avatarHtml(url, name, cls, extra) {
+    const initial = String(name || '?').trim().slice(0, 1).toUpperCase() || '?';
+    const img = url ? '<img data-avatar src="' + escapeHtml(url) + '" alt="" referrerpolicy="no-referrer" loading="lazy">' : '';
+    return '<span class="' + (cls || 'online-row-ico') + '" data-initial="' + escapeHtml(initial) + '"' + (extra || '') + '>' + (img || escapeHtml(initial)) + '</span>';
+  }
+  function statusLabel(status) {
+    const s = String(status || '').toLowerCase();
+    if (s === 'online') return ['En línea', 'good'];
+    if (s === 'idle') return ['Ausente', 'warn'];
+    if (s === 'dnd') return ['No molestar', 'bad'];
+    return ['Desconectado', ''];
+  }
+  function playersText(players, max) {
+    const p = numOrNull(players), m = numOrNull(max);
+    if (p === null && m === null) return 'Jugadores: —';
+    if (m !== null && m > 0) return 'Jugadores: ' + (p === null ? 0 : p) + '/' + m;
+    return 'Jugadores: ' + (p === null ? 0 : p);
+  }
+  function clampInt(v, lo, hi, dflt) {
+    const n = Math.round(Number(v));
+    if (!Number.isFinite(n)) return dflt;
+    return Math.max(lo, Math.min(hi, n));
+  }
+  function pendingName(pj) {
+    if (!pj) return 'Online';
+    const t = pj.target || {};
+    return String(pj.server_name || t.server_name || t.name || t.room_name || t.room_code || pj.name || t.address || pj.address || 'Online');
+  }
+  function bannerInfo() {
+    const st = onlineState;
+    if (!st) return null;
+    const room = st.room || null;
+    const pj = st.pending_join || onlineLocalPending || null;
+    const lo = !room && !pj ? (st.last_online || null) : null;
+    if (!room && !pj && !lo) return null;
+    const src = room || pj || lo;
+    const t = (src && src.target) || {};
+    const name = room ? (room.name || 'Sala privada') : (pj || lo ? (src.server_name || t.server_name || t.name || t.room_name || src.name || t.address || src.room_code || 'Online') : 'Online');
+    const players = room ? room.players : (src.players !== undefined ? src.players : (t.players !== undefined ? t.players : src.player_count));
+    const max = room ? room.max_players : (src.max_players !== undefined ? src.max_players : (t.max_players !== undefined ? t.max_players : src.player_max));
+    const code = room ? (room.invite_code || room.code || '') : (src.invite_code || t.invite_code || t.room_code || src.room_code || '');
+    const address = room ? (room.address || '') : (src.address || t.address || '');
+    return {
+      name: String(name),
+      players: numOrNull(players),
+      max: numOrNull(max),
+      code: String(code || ''),
+      address: String(address || ''),
+      isRoom: !!room,
+      isPending: !room && !!pj,
+      isLast: !room && !pj,
+      publicRoom: !!(room && room.public),
+    };
+  }
+  function renderOnlineBanner() {
+    const el = $('#onlineBanner');
+    if (!el) return;
+    const info = bannerInfo();
+    if (!info) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    const title = $('#onlineBannerTitle'), sub = $('#onlineBannerSub'), chip = $('#onlineBannerChip'), pl = $('#onlineBannerPlayers');
+    if (title) title.textContent = 'Online activo · ' + info.name;
+    if (sub) {
+      let s = '';
+      if (info.isRoom) s = (info.publicRoom ? 'Sala pública' : 'Sala privada') + (info.code ? ' · Código ' + info.code : '') + (info.address ? ' · ' + info.address : '');
+      else if (info.isPending) s = 'Te unirás al entrar al juego' + (info.code ? ' · Código ' + info.code : '') + (info.address ? ' · ' + info.address : '');
+      else s = 'Última sesión online' + (info.code ? ' · Código ' + info.code : '');
+      sub.textContent = s || 'Listo para jugar online';
+    }
+    if (chip) {
+      chip.textContent = info.isRoom ? 'En sala' : (info.isPending ? 'Conectando al entrar…' : 'Online');
+      chip.className = 'stat-chip ' + (info.isRoom ? 'good' : 'warn');
+    }
+    if (pl) pl.textContent = playersText(info.players, info.max);
+  }
+  function maybeAutoRefreshServers(st) {
+    if (!st || st.servers_refreshing) return;
+    const now = Date.now() / 1000;
+    const upd = Number(st.servers_updated || 0);
+    const fresh = upd > 0 && (now - upd) < 25;
+    if (fresh) return;
+    if (now - onlineRefreshAt < 8) return;
+    onlineRefreshAt = now;
+    refreshOnlineServers(true);
+  }
+  async function loadOnline(force) {
+    if (onlineBusy) { onlineQueued = true; return onlineState; }
+    onlineBusy = true;
+    let fresh = null;
+    try {
+      const r = await api('/api/online/state');
+      if (r && r.ok) {
+        onlineState = r;
+        fresh = r;
+        if (r.menyoo && state) state.menyoo = r.menyoo;
+        if (r.menyoo && modsState) modsState.menyoo = r.menyoo;
+        if (!r.pending_join && r.room) onlineLocalPending = null;
+        renderOnline();
+        renderFriends();
+        renderOnlineBanner();
+        renderLaunchState();
+        renderMenyooModsCard();
+        if (activeTab === 'online') maybeAutoRefreshServers(r);
+      }
+    } finally {
+      onlineBusy = false;
+    }
+    if (fresh) await maybeRunPendingOnline();
+    if (onlineQueued) { onlineQueued = false; return loadOnline(true); }
+    return onlineState;
+  }
+  async function refreshOnlineServers(silent) {
+    onlineRefreshAt = Date.now() / 1000;
+    setBtnBusy($('#btnOnlineRefresh'), true);
+    const r = await api('/api/online/servers/refresh', 'POST', {});
+    setBtnBusy($('#btnOnlineRefresh'), false);
+    if (!r || !r.ok) {
+      if (!silent) toast((r && (r.error || r.message)) || 'No se pudieron actualizar los servidores.', 'bad');
+      return r;
+    }
+    if (!silent) { toast('Actualizando servidores de Menyoo…', ''); sfx('click'); }
+    if (onlineState) onlineState.servers_refreshing = true;
+    renderOnlineHead();
+    setTimeout(() => { if (!onlinePaused()) loadOnline(true); }, 700);
+    setTimeout(() => { if (!onlinePaused() && (activeTab === 'online' || onlineActive())) loadOnline(false); }, 1800);
+    return r;
+  }
+
+  // ---------- render Online ----------
+  function renderOnlineHead() {
+    const st = onlineState;
+    const d = (st && st.discord) || null;
+    renderMenyooOnlineGate();
+    const locked = !menyooReady();
+    const lockTitle = 'Menyoo DX12 es obligatorio para jugar online. Instálalo desde la tarjeta de arriba.';
+    [['#btnCreateRoom', 'Crear sala'], ['#btnJoinCode', 'Unirse']].forEach(([sel]) => {
+      const b = $(sel);
+      if (!b) return;
+      b.classList.toggle('menyoo-locked', locked);
+      if (locked) {
+        b.title = lockTitle;
+        b.setAttribute('aria-disabled', 'true');
+        b.dataset.menyooLock = '1';
+      } else if (b.dataset.menyooLock === '1') {
+        b.removeAttribute('title');
+        b.removeAttribute('aria-disabled');
+        b.dataset.menyooLock = '';
+      }
+    });
+    const refreshing = !!(st && st.servers_refreshing);
+    const btn = $('#btnOnlineRefresh'), label = $('#onlineRefreshLabel');
+    if (btn) { btn.classList.toggle('refreshing', refreshing); btn.disabled = refreshing; }
+    if (label) label.textContent = refreshing ? 'Actualizando…' : 'Actualizar';
+    const relays = $('#onlineRelays');
+    if (relays) {
+      const list = (st && Array.isArray(st.relays)) ? st.relays : [];
+      const html = list.map(rv => {
+        const on = !!rv.online;
+        const ping = numOrNull(rv.ping_ms);
+        return '<span class="relay-chip' + (on ? ' on' : ' off') + '" title="' + escapeHtml(rv.endpoint || '') + '"><i></i>' + escapeHtml(rv.label || 'Relé') + (ping !== null ? ' <b>' + Math.round(ping) + ' ms</b>' : '') + '</span>';
+      }).join('');
+      setHTMLIfChanged(relays, html || '<span class="relay-chip off"><i></i>Sin relés</span>');
+    }
+    const gate = $('#onlineGate');
+    if (gate) {
+      if (!st || !d) { gate.classList.add('hidden'); }
+      else if (d.logged_in) { gate.classList.add('hidden'); }
+      else {
+        gate.classList.remove('hidden');
+        const configured = !!d.configured;
+        const pending = !!d.login_pending;
+        const btnG = $('#btnOnlineGateAction');
+        const av = $('#onlineGateAvatar');
+        const title = $('#onlineGateTitle'), sub = $('#onlineGateSub');
+        if (av) av.innerHTML = configured ? DISCORD_ICON_SVG : escapeHtml((d.user && d.user.username || 'D').slice(0, 1).toUpperCase());
+        if (av && configured) av.classList.add('discord');
+        if (!configured) {
+          if (title) title.textContent = 'Necesitas tu cuenta de Discord para jugar online';
+          if (sub) sub.textContent = 'Falta el Client ID de tu app de Discord; se configura en la pestaña Amigos. Solo se usa tu nombre y foto de perfil.';
+          if (btnG) { btnG.textContent = 'Ir a Amigos'; btnG.disabled = false; }
+        } else if (pending) {
+          if (title) title.textContent = 'Esperando autorización de Discord…';
+          if (sub) sub.textContent = 'Autoriza a Bease en la ventana del navegador; la cuenta se conectará sola.';
+          if (btnG) { btnG.textContent = 'Ver en Amigos'; btnG.disabled = false; }
+        } else {
+          if (title) title.textContent = 'Necesitas tu cuenta de Discord para jugar online';
+          if (sub) sub.textContent = 'Solo se usa tu nombre y foto de perfil.';
+          if (btnG) { btnG.textContent = 'Conectar Discord'; btnG.disabled = false; }
+        }
+      }
+    }
+    renderOnlineRoomCard();
+    renderOnlineServers();
+  }
+  function roomCardHtml() {
+    const st = onlineState;
+    const room = st && st.room;
+    if (room) {
+      const code = room.invite_code || room.code || '';
+      const players = numOrNull(room.players), max = numOrNull(room.max_players);
+      const pct = max && max > 0 ? Math.max(0, Math.min(100, Math.round(100 * (players || 0) / max))) : 0;
+      return '<span class="online-room-ico">' + GLOBE_ICON_SVG + '</span>' +
+        '<div class="online-room-main"><strong>' + escapeHtml(room.name || 'Sala privada') + '</strong>' +
+        '<small>' + (room.public ? 'Sala pública' : 'Sala privada') + (room.is_host !== false ? ' · eres el host' : '') + (room.address ? ' · ' + escapeHtml(room.address) : '') + '</small>' +
+        '<div class="online-meta"><span>' + escapeHtml(playersText(players, max)) + '</span><div class="online-mini-bar' + (max && (players || 0) >= max ? ' full' : '') + '"><i style="width:' + pct + '%"></i></div></div></div>' +
+        '<div class="online-room-actions">' +
+        (code ? '<span class="online-room-code"><code>' + escapeHtml(code) + '</code><button class="btn btn-ghost btn-mini" type="button" data-online-action="copy-code" data-code="' + escapeHtml(code) + '" data-sfx="click">Copiar código</button></span>' : '') +
+        '<button class="btn btn-primary btn-mini" type="button" data-online-action="invite-friends" data-sfx="click">Invitar amigos</button>' +
+        '<button class="btn btn-ghost btn-mini" type="button" data-online-action="leave-room" data-sfx="click">Salir de la sala</button></div>';
+    }
+    const pj = st && (st.pending_join || onlineLocalPending);
+    if (pj) {
+      const t = pj.target || {};
+      const code = pj.invite_code || t.invite_code || t.room_code || pj.room_code || '';
+      const players = pj.players !== undefined ? pj.players : t.players;
+      const max = pj.max_players !== undefined ? pj.max_players : t.max_players;
+      return '<span class="online-room-ico">' + GLOBE_ICON_SVG + '</span>' +
+        '<div class="online-room-main"><strong>' + escapeHtml(pendingName(pj)) + '</strong>' +
+        '<small>Conectando al entrar al juego' + (t.address || pj.address ? ' · ' + escapeHtml(t.address || pj.address) : '') + '</small>' +
+        '<div class="online-meta"><span>' + escapeHtml(playersText(players, max)) + '</span></div></div>' +
+        '<div class="online-room-actions">' +
+        (code ? '<span class="online-room-code"><code>' + escapeHtml(code) + '</code><button class="btn btn-ghost btn-mini" type="button" data-online-action="copy-code" data-code="' + escapeHtml(code) + '" data-sfx="click">Copiar código</button></span>' : '') +
+        '<button class="btn btn-primary btn-mini" type="button" data-online-action="invite-friends" data-sfx="click">Invitar amigos</button>' +
+        '<button class="btn btn-ghost btn-mini" type="button" data-online-action="leave-room" data-sfx="click">Salir</button></div>';
+    }
+    return '';
+  }
+  function renderOnlineRoomCard() {
+    const el = $('#onlineRoomCard');
+    if (!el) return;
+    const html = roomCardHtml();
+    if (!html) { el.classList.add('hidden'); el.__html = ''; return; }
+    el.classList.remove('hidden');
+    setHTMLIfChanged(el, html);
+  }
+  function serverMatches(s, q) {
+    if (!q) return true;
+    const hay = [s.name, s.description, s.host_name, s.region, s.address, s.version, s.source_relay].concat(Array.isArray(s.tags) ? s.tags : []).join(' ').toLowerCase();
+    return q.split(/\s+/).every(part => hay.includes(part));
+  }
+  function serverRowHtml(s) {
+    const id = String(s.id == null ? '' : s.id);
+    const players = numOrNull(s.players), max = numOrNull(s.max_players);
+    const pct = max && max > 0 ? Math.max(0, Math.min(100, Math.round(100 * (players || 0) / max))) : 0;
+    const full = !!(max && max > 0 && (players || 0) >= max);
+    const tags = [];
+    if (s.is_dedicated) tags.push('<span class="otag gold">Dedicado</span>');
+    if (s.is_public) tags.push('<span class="otag good">Público</span>');
+    else tags.push('<span class="otag">Privado</span>');
+    if (s.password_required) tags.push('<span class="otag warn">Con contraseña</span>');
+    if (s.has_lua) tags.push('<span class="otag violet">Lua</span>');
+    (Array.isArray(s.tags) ? s.tags : []).slice(0, 4).forEach(t => { if (t) tags.push('<span class="otag">' + escapeHtml(t) + '</span>'); });
+    if (full) tags.push('<span class="otag bad">Lleno</span>');
+    const meta = [];
+    const ping = numOrNull(s.ping_ms);
+    if (ping !== null) meta.push('Ping <b>' + Math.round(ping) + ' ms</b>');
+    if (s.region) meta.push('Región <b>' + escapeHtml(s.region) + '</b>');
+    if (s.version) meta.push('Versión <b>' + escapeHtml(s.version) + '</b>');
+    if (s.host_name) meta.push('Host <b>' + escapeHtml(s.host_name) + '</b>');
+    if (s.is_dedicated && s.address) meta.push('Dirección <b>' + escapeHtml(s.address) + '</b>');
+    if (s.room_code) meta.push('Sala <b>' + escapeHtml(s.room_code) + '</b>');
+    const passVal = onlineServerPass[id] || '';
+    const locked = !menyooReady();
+    const joinCtrl = s.password_required
+      ? '<div class="online-pass-row"><input type="text" data-server-pass="' + escapeHtml(id) + '" maxlength="64" spellcheck="false" autocomplete="off" placeholder="Contraseña" value="' + escapeHtml(passVal) + '"><button class="btn btn-primary btn-mini' + (locked ? ' menyoo-locked' : '') + '" type="button" data-join-server="' + escapeHtml(id) + '" data-sfx="click"' + (full ? ' disabled' : '') + (locked ? ' aria-disabled="true" title="Menyoo DX12 es obligatorio para jugar online. Instálalo desde la tarjeta de arriba."' : '') + '>' + (full ? 'Llena' : 'Unirse') + '</button></div>'
+      : '<button class="btn btn-primary btn-mini' + (locked ? ' menyoo-locked' : '') + '" type="button" data-join-server="' + escapeHtml(id) + '" data-sfx="click"' + (full ? ' disabled' : '') + (locked ? ' aria-disabled="true" title="Menyoo DX12 es obligatorio para jugar online. Instálalo desde la tarjeta de arriba."' : '') + '>' + (full ? 'Llena' : 'Unirse') + '</button>';
+    return '<div class="online-row" data-server-row="' + escapeHtml(id) + '">' +
+      '<span class="online-row-ico server">' + SERVER_ICON_SVG + '</span>' +
+      '<div class="online-row-main"><div class="online-row-title"><strong>' + escapeHtml(s.name || 'Servidor Menyoo') + '</strong></div>' +
+      (s.description ? '<div class="online-row-sub">' + escapeHtml(s.description) + '</div>' : '') +
+      '<div class="online-tags">' + tags.join('') + '</div>' +
+      (meta.length ? '<div class="online-meta">' + meta.map(m => '<span>' + m + '</span>').join('') + '</div>' : '') +
+      '</div>' +
+      '<div class="online-row-side"><span class="online-players">' + escapeHtml(playersText(players, max)) + '</span>' +
+      '<div class="online-mini-bar' + (full ? ' full' : '') + '"><i style="width:' + pct + '%"></i></div>' + joinCtrl + '</div></div>';
+  }
+  function renderOnlineServers() {
+    const host = $('#onlineServersList');
+    if (!host) return;
+    const st = onlineState;
+    const meta = $('#onlineServersMeta');
+    const errEl = $('#onlineServersError');
+    if (!st) {
+      if (meta) meta.textContent = 'Cargando…';
+      if (errEl) errEl.classList.add('hidden');
+      setHTMLIfChanged(host, '<div class="online-empty">Cargando servidores…</div>');
+      return;
+    }
+    const servers = Array.isArray(st.servers) ? st.servers : [];
+    const err = st.servers_error;
+    if (meta) {
+      const upd = numOrNull(st.servers_updated);
+      const when = upd ? new Date(upd * 1000).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' }) : '—';
+      meta.textContent = st.servers_refreshing ? 'Actualizando lista de servidores…' : (servers.length + (servers.length === 1 ? ' servidor disponible' : ' servidores disponibles') + ' · actualizado ' + when);
+    }
+    if (errEl) {
+      if (err) {
+        errEl.classList.remove('hidden');
+        errEl.className = 'online-status bad';
+        errEl.innerHTML = escapeHtml(String(err)) + ' <button class="btn btn-ghost btn-mini" type="button" data-retry-servers data-sfx="click">Reintentar</button>';
+      } else { errEl.classList.add('hidden'); errEl.__html = ''; }
+    }
+    const q = onlineSearch.trim().toLowerCase();
+    const filtered = servers.filter(s => serverMatches(s || {}, q));
+    let html;
+    if (st.servers_refreshing && !servers.length && !err) {
+      html = '<div class="online-empty">Actualizando servidores de Menyoo…</div>';
+    } else if (!servers.length) {
+      html = '<div class="online-empty">' + (err ? 'No se pudo cargar la lista de servidores. Pulsa «Reintentar».' : 'No hay servidores disponibles ahora mismo; crea una sala privada o prueba a actualizar.') + '</div>';
+    } else if (!filtered.length) {
+      html = '<div class="online-empty">Ningún servidor coincide con «' + escapeHtml(onlineSearch.trim()) + '».</div>';
+    } else {
+      html = filtered.map(serverRowHtml).join('');
+    }
+    const active = document.activeElement;
+    const activePass = active && active.dataset ? active.dataset.serverPass : null;
+    setHTMLIfChanged(host, html, () => {
+      if (activePass) {
+        const el = $$('[data-server-pass]', host).find(x => x.dataset.serverPass === activePass);
+        if (el) { try { el.focus({ preventScroll: true }); const n = el.value.length; el.setSelectionRange(n, n); } catch (_) { /* noop */ } }
+      }
+    });
+  }
+  function renderOnline() {
+    renderOnlineHead();
+  }
+
+  // ---------- render Amigos ----------
+  function avatarHtml2(url, name, cls) {
+    return avatarHtml(url, name, cls || 'online-avatar');
+  }
+  const SOCIAL_SDK_URL = 'https://discord.com/developers/applications/select/social-sdk/getting-started';
+  function isDiscordScopeError(err) {
+    const code = String(err == null ? '' : err).trim();
+    return code === 'relationships_scope_required' || code === 'oauth_invalid_scope';
+  }
+  function discordAuthErrorText(err) {
+    const code = String(err == null ? '' : err).trim();
+    if (code === 'oauth_invalid_scope' || code === 'invalid_scope') {
+      return 'Discord rechazó el permiso de amigos; reintenta el login: se pedirá solo tu nombre y avatar.';
+    }
+    return code;
+  }
+  function friendsScopeNoticeHtml() {
+    return 'Discord exige aprobación del Social SDK para leer tu lista de amigos. Mientras tanto, invita con el código de tu sala o comparte tu sala pública. ' +
+      '<a class="online-link" href="' + SOCIAL_SDK_URL + '" target="_blank" rel="noopener noreferrer">Solicitar acceso al Social SDK</a>';
+  }
+  function friendsAuthHtml() {
+    const d = onlineDiscord();
+    if (!d) return '<div class="online-empty">Cargando Discord…</div>';
+    const status = friendsAuthMsg ? '<span class="online-status ' + (friendsAuthKind || '') + '" id="friendsAuthStatus">' + escapeHtml(friendsAuthMsg) + '</span>' : '<span class="online-status hidden" id="friendsAuthStatus"></span>';
+    if (d.logged_in && d.user) {
+      const u = d.user;
+      const name = u.display_name || u.username || 'Usuario de Discord';
+      const modeTxt = d.mode === 'rpc' ? 'Discord RPC' : (d.mode === 'oauth' ? 'OAuth2' : 'Discord');
+      return '<div class="online-profile">' +
+        avatarHtml2(u.avatar_url, name, 'online-avatar') +
+        '<div class="online-profile-main"><strong>' + escapeHtml(name) + '</strong><span>@' + escapeHtml(u.username || 'discord') + '</span></div>' +
+        '<div class="online-chips"><span class="otag good">Conectado con Discord</span><span class="otag">' + escapeHtml(modeTxt) + '</span></div>' +
+        '<button class="btn btn-ghost btn-mini" type="button" data-online-action="logout" data-sfx="click">Cerrar sesión</button></div>' +
+        status;
+    }
+    if (d.login_pending) {
+      return '<div class="online-card-head"><span class="online-card-ico discord">' + DISCORD_ICON_SVG + '</span>' +
+        '<div><strong>Esperando autorización en el navegador…</strong><small>Se abrió la página de Discord. Autoriza a Bease y esta tarjeta se actualizará sola en unos segundos.</small></div></div>' +
+        '<div class="online-card-foot"><span class="online-status"><span class="spin" aria-hidden="true"></span> Esperando autorización de Discord…</span>' +
+        '<button class="btn btn-ghost btn-mini" type="button" data-online-action="cancel-login" data-sfx="click">Cancelar</button></div>' + status;
+    }
+    if (!d.configured) {
+      const setup = d.setup_url || 'https://discord.com/developers/applications';
+      const redir = d.redirect_uri || onlineBase();
+      const draft = onlineClientIdDraft || '';
+      return '<div class="online-card-head"><span class="online-card-ico discord">' + DISCORD_ICON_SVG + '</span>' +
+        '<div><strong>Conecta Discord</strong><small>Se usa tu cuenta solo para tu nombre y avatar (scope identify). La lista de amigos de Discord requiere aprobación del Social SDK; sin ella verás el aviso en esta pestaña y podrás invitar por código. No se pide email ni contraseña.</small></div></div>' +
+        '<ol class="online-steps">' +
+        '<li class="online-step"><span class="online-step-n">1</span><span><strong>Crea una aplicación</strong> en el <a class="online-link" href="' + escapeHtml(setup) + '" target="_blank" rel="noopener">Discord Developer Portal</a> con el nombre <strong>Bease</strong> y el icono <code>assets/bease.png</code>. <a class="online-link" href="' + escapeHtml(setup) + '" target="_blank" rel="noopener">Abrir portal</a></span></li>' +
+        '<li class="online-step"><span class="online-step-n">2</span><span>Añade la <strong>Redirect URI</strong> exacta: <code>' + escapeHtml(redir) + '</code></span></li>' +
+        '<li class="online-step"><span class="online-step-n">3</span><span>Pega aquí el <strong>Client ID</strong> de la app (solo números, 17–20 dígitos).</span></li>' +
+        '</ol>' +
+        '<div class="online-card-foot"><input id="friendsClientId" class="online-client-input" type="text" inputmode="numeric" maxlength="24" spellcheck="false" autocomplete="off" placeholder="Client ID de Discord" value="' + escapeHtml(draft) + '">' +
+        '<button class="btn btn-primary btn-mini" type="button" data-online-action="save-config" data-sfx="click">Guardar Client ID</button>' + status + '</div>';
+    }
+    const errTxt = d.error ? discordAuthErrorText(d.error) : '';
+    const err = errTxt ? '<span class="online-status bad" id="friendsAuthStatus">' + escapeHtml(errTxt) + '</span>' : status;
+    return '<div class="online-card-head"><span class="online-card-ico discord">' + DISCORD_ICON_SVG + '</span>' +
+      '<div><strong>Inicia sesión con Discord</strong><small>Se usa tu cuenta solo para tu nombre y avatar (scope identify). La lista de amigos de Discord requiere aprobación del Social SDK; sin ella verás el aviso en esta pestaña y podrás invitar por código. No se pide email ni contraseña.</small></div></div>' +
+      '<div class="online-card-foot"><button class="btn btn-primary btn-mini" type="button" data-online-action="start-login" data-sfx="click"' + (onlineLoginBusy ? ' disabled' : '') + '>Iniciar sesión con Discord</button>' + err + '</div>';
+  }
+  function renderFriendsAuth() {
+    const host = $('#friendsAuthCard');
+    if (!host) return;
+    const d = onlineDiscord();
+    const sig = d ? JSON.stringify({
+      c: !!d.configured, l: !!d.logged_in, p: !!d.login_pending, m: d.mode || '',
+      u: d.user ? [d.user.id || '', d.user.username || '', d.user.display_name || '', d.user.avatar_url || ''] : null,
+      e: d.error || '', b: onlineLoginBusy,
+    }) : 'none';
+    if (host.__sig === sig) return;
+    host.__sig = sig;
+    host.innerHTML = friendsAuthHtml();
+    wireAvatarFallbacks(host);
+  }
+  function friendsRoomHtml() {
+    const st = onlineState;
+    if (!st) return '';
+    const room = st.room;
+    if (room) {
+      const code = room.invite_code || room.code || '';
+      const players = numOrNull(room.players), max = numOrNull(room.max_players);
+      return '<div class="online-card-head"><span class="online-card-ico">' + GLOBE_ICON_SVG + '</span>' +
+        '<div><strong>Tu sala: ' + escapeHtml(room.name || 'Sala privada') + '</strong><small>' + (room.public ? 'Sala pública' : 'Sala privada') + (room.is_host !== false ? ' · eres el host' : '') + '</small></div></div>' +
+        '<div class="online-meta"><span>' + escapeHtml(playersText(players, max)) + '</span>' + (room.address ? '<span>Dirección <b>' + escapeHtml(room.address) + '</b></span>' : '') + '</div>' +
+        '<div class="online-room-actions">' + (code ? '<code>' + escapeHtml(code) + '</code><button class="btn btn-ghost btn-mini" type="button" data-online-action="copy-code" data-code="' + escapeHtml(code) + '" data-sfx="click">Copiar código</button>' : '') +
+        '<button class="btn btn-ghost btn-mini" type="button" data-online-action="leave-room" data-sfx="click">Salir de la sala</button></div>';
+    }
+    const pj = st.pending_join || onlineLocalPending;
+    if (pj) {
+      const t = pj.target || {};
+      const code = pj.invite_code || t.invite_code || t.room_code || pj.room_code || '';
+      const players = pj.players !== undefined ? pj.players : t.players;
+      const max = pj.max_players !== undefined ? pj.max_players : t.max_players;
+      return '<div class="online-card-head"><span class="online-card-ico">' + GLOBE_ICON_SVG + '</span>' +
+        '<div><strong>Online: ' + escapeHtml(pendingName(pj)) + '</strong><small>' + (t.address || pj.address ? escapeHtml(t.address || pj.address) : 'Te unirás al entrar al juego') + '</small></div></div>' +
+        '<div class="online-meta"><span>' + escapeHtml(playersText(players, max)) + '</span></div>' +
+        '<div class="online-room-actions">' + (code ? '<code>' + escapeHtml(code) + '</code><button class="btn btn-ghost btn-mini" type="button" data-online-action="copy-code" data-code="' + escapeHtml(code) + '" data-sfx="click">Copiar código</button>' : '') +
+        '<button class="btn btn-ghost btn-mini" type="button" data-online-action="leave-room" data-sfx="click">Salir</button></div>';
+    }
+    return '';
+  }
+  function friendRowHtml(f) {
+    const id = String(f.id == null ? '' : f.id);
+    const name = f.display_name || f.username || 'Amigo';
+    const playing = !!f.playing;
+    const players = numOrNull(f.players), max = numOrNull(f.max_players);
+    const full = !!(max && max > 0 && (players || 0) >= max);
+    const stTxt = statusLabel(f.status);
+    const pct = max && max > 0 ? Math.max(0, Math.min(100, Math.round(100 * (players || 0) / max))) : 0;
+    const roomOwner = !!(onlineState && onlineState.room && onlineState.room.is_host !== false);
+    const tags = [];
+    if (playing) {
+      tags.push('<span class="otag good">Jugando con Bease</span>');
+      if (f.room_name) tags.push('<span class="otag gold">' + escapeHtml(f.room_name) + '</span>');
+      if (full) tags.push('<span class="otag bad">Lleno</span>');
+    } else {
+      tags.push('<span class="otag ' + stTxt[1] + '">' + escapeHtml(stTxt[0]) + '</span>');
+    }
+    const side = [];
+    if (playing) {
+      side.push('<span class="online-players">' + escapeHtml(playersText(players, max)) + '</span>');
+      side.push('<div class="online-mini-bar' + (full ? ' full' : '') + '"><i style="width:' + pct + '%"></i></div>');
+      const canJoin = !!f.can_join && !full && !!(f.join_code || f.room_code || (f.room_name && f.id));
+      const locked = !menyooReady();
+      side.push('<button class="btn btn-primary btn-mini' + (locked ? ' menyoo-locked' : '') + '" type="button" data-join-friend="' + escapeHtml(id) + '" data-sfx="click"' + (canJoin ? '' : ' disabled') + (locked ? ' aria-disabled="true" title="Menyoo DX12 es obligatorio para jugar online. Instálalo en Amigos."' : '') + '>' + (full ? 'Llena' : (f.can_join ? 'Unirse' : 'No disponible')) + '</button>');
+    }
+    if (roomOwner) side.push('<button class="btn btn-ghost btn-mini" type="button" data-invite-friend="' + escapeHtml(id) + '" data-sfx="click">Invitar</button>');
+    const sub = '@' + escapeHtml(f.username || 'discord') + (playing && f.room_name ? ' · Sala: ' + escapeHtml(f.room_name) : '');
+    return '<div class="online-row" data-friend-row="' + escapeHtml(id) + '">' +
+      avatarHtml2(f.avatar_url, name, 'online-row-ico') +
+      '<div class="online-row-main"><div class="online-row-title"><strong>' + escapeHtml(name) + '</strong></div>' +
+      '<div class="online-row-sub">' + sub + '</div>' +
+      '<div class="online-tags">' + tags.join('') + '</div></div>' +
+      '<div class="online-row-side">' + side.join('') + '</div></div>';
+  }
+  function renderFriendsRoom() {
+    const el = $('#friendsRoomCard');
+    if (!el) return;
+    const html = friendsRoomHtml();
+    if (!html) { el.classList.add('hidden'); el.__html = ''; return; }
+    el.classList.remove('hidden');
+    setHTMLIfChanged(el, html);
+  }
+  function renderFriendsList() {
+    const host = $('#friendsList');
+    if (!host) return;
+    const st = onlineState;
+    const d = onlineDiscord();
+    const card = $('#friendsDiscordCard');
+    const meta = $('#friendsMeta');
+    const notice = $('#friendsNotice');
+    const live = $('#friendsLive');
+    if (live) live.classList.toggle('paused', onlinePaused());
+    if (!st || !d) {
+      if (card) card.classList.add('hidden');
+      if (meta) meta.textContent = '—';
+      if (notice) notice.classList.add('hidden');
+      setHTMLIfChanged(host, '<div class="online-empty">Cargando amigos…</div>');
+      return;
+    }
+    if (!d.logged_in) {
+      if (card) card.classList.add('hidden');
+      if (meta) meta.textContent = 'Sin sesión de Discord';
+      if (notice) notice.classList.add('hidden');
+      setHTMLIfChanged(host, '<div class="online-empty">Conecta Discord para ver a tus amigos.</div>');
+      return;
+    }
+    if (card) card.classList.remove('hidden');
+    const friends = Array.isArray(st.friends) ? st.friends : [];
+    const playing = friends.filter(f => f && f.playing).length;
+    if (meta) meta.textContent = friends.length + (friends.length === 1 ? ' amigo' : ' amigos') + (d.friends_available === false ? ' · lista no disponible' : ' · ' + playing + ' jugando ahora');
+    const noAvail = d.friends_available === false;
+    if (notice) {
+      if (noAvail) {
+        let noticeHtml;
+        if (isDiscordScopeError(d.error)) {
+          noticeHtml = friendsScopeNoticeHtml();
+        } else {
+          const cleanErr = String(d.error == null ? '' : d.error).trim().slice(0, 120);
+          noticeHtml = 'Discord no ha dado acceso a la lista de amigos' + (cleanErr ? ' (' + escapeHtml(cleanErr) + ')' : '') + '. Puedes invitar a tus amigos con el código de tu sala.';
+        }
+        notice.classList.remove('hidden');
+        notice.className = 'online-status warn';
+        setHTMLIfChanged(notice, noticeHtml);
+      } else { notice.classList.add('hidden'); notice.__html = ''; notice.textContent = ''; }
+    }
+    let html;
+    if (noAvail) html = '<div class="online-empty">Lista de amigos no disponible. Tu sala y tu código de invitación siguen funcionando arriba.</div>';
+    else if (!friends.length) html = '<div class="online-empty">No hay amigos conectados ahora mismo. Invítalos con el código de tu sala o vuelve a actualizar.</div>';
+    else html = friends.map(friendRowHtml).join('');
+    const hadFocusJoin = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.joinFriend : null;
+    setHTMLIfChanged(host, html, () => {
+      wireAvatarFallbacks(host);
+      if (hadFocusJoin) {
+        const b = $$('[data-join-friend]', host).find(x => x.dataset.joinFriend === hadFocusJoin);
+        if (b) { try { b.focus({ preventScroll: true }); } catch (_) { /* noop */ } }
+      }
+    });
+  }
+  // ---------- Amigos Bease (código de amigo + salas P2P) ----------
+  function beaseFriendsData() {
+    const bf = onlineState && onlineState.bease_friends;
+    const me = bf && bf.me && typeof bf.me === 'object' ? bf.me : null;
+    const raw = bf && Array.isArray(bf.items) ? bf.items : [];
+    const items = raw.filter(x => x && typeof x === 'object' && x.pub);
+    return { me, items, count: items.length };
+  }
+  function beaseInitialColor(pub) {
+    const s = String(pub || '');
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return 'c' + (h % 6);
+  }
+  function beaseInitialHtml(name, pub) {
+    const raw = String(name || '?').trim();
+    const ch = (raw.slice(0, 1) || '?').toUpperCase();
+    return '<span class="online-row-ico bease-initial ' + beaseInitialColor(pub) + '" aria-hidden="true">' + escapeHtml(ch) + '</span>';
+  }
+  function setFriendAddStatus(msg, kind) {
+    friendAddMsg = msg || '';
+    friendAddKind = kind || '';
+    const el = $('#friendAddStatus');
+    if (el) {
+      el.textContent = friendAddMsg;
+      el.className = 'online-status' + (friendAddKind ? ' ' + friendAddKind : '') + (friendAddMsg ? '' : ' hidden');
+    }
+  }
+  function renderFriendsLoginBanner() {
+    const el = $('#friendsLoginBanner');
+    if (!el) return;
+    const d = onlineDiscord();
+    if (!onlineState || !d || d.logged_in) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    const title = $('#friendsLoginTitle'), sub = $('#friendsLoginSub'), btn = $('#btnFriendsLoginBanner');
+    if (d.login_pending) {
+      if (title) title.textContent = 'Esperando autorización de Discord…';
+      if (sub) sub.textContent = 'Autoriza a Bease en la ventana de Discord; cuando termine podrás unirte a salas. Tus amigos Bease y tu código funcionan mientras tanto.';
+      if (btn) btn.textContent = 'Ver estado';
+    } else if (!d.configured) {
+      if (title) title.textContent = 'Inicia sesión con Discord para jugar online';
+      if (sub) sub.textContent = 'Configura tu Client ID de Discord abajo (solo se usa tu nombre y avatar). Tus amigos Bease y tu código no dependen de Discord.';
+      if (btn) btn.textContent = 'Configurar Discord';
+    } else {
+      if (title) title.textContent = 'Inicia sesión con Discord para jugar online';
+      if (sub) sub.textContent = 'Solo se usa tu nombre y avatar. Tus amigos Bease, tu código y tu sala funcionan igualmente sin iniciar sesión.';
+      if (btn) btn.textContent = 'Iniciar sesión';
+    }
+  }
+  function onFriendsBannerLogin() {
+    const d = onlineDiscord();
+    if (!d) return;
+    const card = $('#friendsAuthCard');
+    if (!d.configured || d.login_pending) {
+      if (card) { try { card.scrollIntoView({ block: 'nearest' }); } catch (_) { /* noop */ } }
+      const target = d.configured ? card : $('#friendsClientId');
+      if (target) { try { target.focus({ preventScroll: true }); } catch (_) { /* noop */ } }
+      return;
+    }
+    startDiscordLogin(true);
+  }
+  function renderBeaseMe() {
+    const host = $('#beaseMeCard');
+    if (!host) return;
+    if (!onlineState) {
+      setHTMLIfChanged(host, '<div class="online-empty">Cargando tu código de amigo…</div>');
+      return;
+    }
+    const me = beaseFriendsData().me;
+    if (!me || !me.pub) {
+      setHTMLIfChanged(host, '<div class="online-empty">Tu identidad de amigo Bease se creará al conectar con el backend. Pulsa «Actualizar».</div>');
+      return;
+    }
+    const name = String(me.name || 'Jugador');
+    const card = String(me.card || '');
+    const html = '<div class="online-card-head"><span class="online-card-ico">' + FRIEND_ICON_SVG + '</span>' +
+      '<div><strong>Tu código de amigo</strong><small>Identidad local de Bease · <b>@' + escapeHtml(String(me.pub)) + '</b> · ' + escapeHtml(name) + '</small></div></div>' +
+      '<div class="bease-code-block"><code class="bease-card-code" id="beaseMeCode">' + escapeHtml(card) + '</code></div>' +
+      '<div class="online-card-foot bease-me-foot">' +
+      '<button class="btn btn-primary btn-mini" type="button" data-bease-action="copy-code" data-sfx="click">Copiar código</button>' +
+      '<button class="btn btn-ghost btn-mini" type="button" data-bease-action="rotate-code" data-sfx="click">Regenerar código</button>' +
+      '</div>' +
+      '<div class="bease-help">Pásaselo a tus amigos para que te añadan. Quien tenga tu código puede entrar en tus salas privadas (la contraseña se deriva de él). Si lo regeneras, tendrás que dar el nuevo.</div>';
+    setHTMLIfChanged(host, html);
+  }
+  function beaseFriendRowHtml(f) {
+    const pub = String(f.pub || '');
+    const name = String(f.name || f.alias || f.card_name || 'Amigo');
+    const playing = !!f.playing;
+    const room = (playing && f.room && typeof f.room === 'object') ? f.room : null;
+    const roomName = room && room.name ? String(room.name) : '';
+    const players = room ? numOrNull(room.players) : null;
+    const max = room ? numOrNull(room.max_players) : null;
+    const full = !!(room && (room.full || (max && max > 0 && (players || 0) >= max)));
+    const pct = max && max > 0 ? Math.max(0, Math.min(100, Math.round(100 * (players || 0) / max))) : 0;
+    const mode = room ? String(room.password_mode || '') : '';
+    const custom = mode === 'custom';
+    const tags = [];
+    if (playing) {
+      tags.push('<span class="otag good">Jugando en ' + escapeHtml(roomName || 'una sala de Bease') + '</span>');
+      if (custom) tags.push('<span class="otag warn">Con contraseña</span>');
+      if (full) tags.push('<span class="otag bad">Lleno</span>');
+    } else {
+      tags.push('<span class="otag">Sin sala activa</span>');
+    }
+    const side = [];
+    let joinHtml = '';
+    if (playing && room) {
+      side.push('<span class="online-players">' + escapeHtml(playersText(players, max)) + '</span>');
+      side.push('<div class="online-mini-bar' + (full ? ' full' : '') + '"><i style="width:' + pct + '%"></i></div>');
+      const busy = !!beaseJoinBusy[pub];
+      const canJoin = !full && !!f.can_join;
+      let label = 'Unirse';
+      if (full) label = 'Llena';
+      else if (!canJoin) label = 'No disponible';
+      let passHtml = '';
+      if (custom) {
+        const val = beaseFriendPass[pub] || '';
+        passHtml = '<input type="text" class="bease-pass-input" data-bease-friend-pass="' + escapeHtml(pub) + '" maxlength="24" spellcheck="false" autocomplete="off" placeholder="Contraseña" value="' + escapeHtml(val) + '" aria-label="Contraseña de la sala de ' + escapeHtml(name) + '">';
+      }
+      const locked = !menyooReady();
+      joinHtml = '<div class="bease-row-actions">' + passHtml +
+        '<button class="btn btn-primary btn-mini' + (locked ? ' menyoo-locked' : '') + '" type="button" data-bease-friend-join="' + escapeHtml(pub) + '" data-sfx="click"' + ((full || !canJoin || busy) ? ' disabled' : '') + (locked ? ' aria-disabled="true" title="Menyoo DX12 es obligatorio para jugar online. Instálalo en Amigos."' : '') + '>' + escapeHtml(busy && canJoin && !full ? 'Uniendo…' : label) + '</button></div>';
+    }
+    const msg = beaseFriendMsg[pub] ? '<div class="online-status bad bease-row-msg" data-bease-friend-msg="' + escapeHtml(pub) + '">' + escapeHtml(beaseFriendMsg[pub]) + '</div>' : '';
+    return '<div class="online-row bease-friend-row" data-bease-friend-row="' + escapeHtml(pub) + '">' +
+      beaseInitialHtml(name, pub) +
+      '<div class="online-row-main"><div class="online-row-title"><strong>' + escapeHtml(name) + '</strong></div>' +
+      '<div class="online-row-sub">@' + escapeHtml(pub) + '</div>' +
+      '<div class="online-tags">' + tags.join('') + '</div></div>' +
+      '<div class="online-row-side bease-row-side">' + side.join('') + joinHtml + msg +
+      '<button class="btn btn-ghost btn-mini bease-remove-btn" type="button" data-bease-friend-remove="' + escapeHtml(pub) + '" data-sfx="click">Quitar</button></div></div>';
+  }
+  function renderBeaseFriendsList() {
+    const host = $('#beaseFriendsList');
+    if (!host) return;
+    const meta = $('#beaseFriendsMeta');
+    const live = $('#beaseFriendsLive');
+    if (live) live.classList.toggle('paused', onlinePaused());
+    if (!onlineState) {
+      if (meta) meta.textContent = 'Cargando…';
+      setHTMLIfChanged(host, '<div class="online-empty">Cargando amigos Bease…</div>');
+      return;
+    }
+    const items = beaseFriendsData().items;
+    const playing = items.filter(x => x && x.playing).length;
+    if (meta) meta.textContent = items.length
+      ? items.length + (items.length === 1 ? ' amigo' : ' amigos') + ' · ' + playing + ' jugando ahora'
+      : '0 amigos · pega un código para añadir a alguien';
+    const active = document.activeElement;
+    const activePass = active && active.dataset ? active.dataset.beaseFriendPass : null;
+    const html = items.length
+      ? items.map(beaseFriendRowHtml).join('')
+      : '<div class="online-empty">Aún no tienes amigos Bease. Copia tu código de arriba y pásaselo a un amigo, o pega el suyo en «Añadir amigo» para empezar.</div>';
+    setHTMLIfChanged(host, html, () => {
+      if (activePass) {
+        const el = $$('[data-bease-friend-pass]', host).find(x => x.dataset.beaseFriendPass === activePass);
+        if (el) {
+          try {
+            el.focus({ preventScroll: true });
+            const n = el.value.length;
+            el.setSelectionRange(n, n);
+          } catch (_) { /* noop */ }
+        }
+      }
+    });
+  }
+  function renderBeaseFriends() {
+    renderBeaseMe();
+    renderBeaseFriendsList();
+  }
+  function renderFriends() {
+    renderFriendsLoginBanner();
+    renderMenyooFriendsGate();
+    renderBeaseFriends();
+    renderFriendsAuth();
+    renderFriendsRoom();
+    renderFriendsList();
+  }
+  function setFriendsAuthStatus(msg, kind) {
+    friendsAuthMsg = msg || '';
+    friendsAuthKind = kind || '';
+    const el = $('#friendsAuthStatus');
+    if (el) {
+      el.textContent = friendsAuthMsg;
+      el.className = 'online-status' + (friendsAuthKind ? ' ' + friendsAuthKind : '') + (friendsAuthMsg ? '' : ' hidden');
+    }
+  }
+
+  // ---------- acciones ----------
+  async function copyText(text, silent) {
+    const s = String(text || '');
+    if (!s) return false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(s);
+        if (!silent) toast('Copiado: ' + s, 'good');
+        return true;
+      }
+    } catch (_) { /* fallback */ }
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = s; ta.style.position = 'fixed'; ta.style.opacity = '0'; ta.style.left = '-9999px';
+      document.body.appendChild(ta); ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      if (ok) { if (!silent) toast('Copiado: ' + s, 'good'); return true; }
+    } catch (_) { /* noop */ }
+    if (!silent) toast('No se pudo copiar. Código: ' + s, 'bad');
+    return false;
+  }
+  async function gateOnline(action, reason) {
+    if (action) pendingOnlineAction = action;
+    const d = onlineDiscord();
+    toast('Conecta Discord para jugar online.', '');
+    if (!d || !d.configured) {
+      switchTab('friends');
+      renderFriends();
+      setTimeout(() => { const inp = $('#friendsClientId'); if (inp) { try { inp.focus({ preventScroll: true }); } catch (_) { /* noop */ } } }, 120);
+      return;
+    }
+    if (d.login_pending) {
+      switchTab('friends');
+      renderFriends();
+      toast('Esperando autorización en el navegador…', '');
+      return;
+    }
+    if (d.logged_in) return;
+    switchTab('friends');
+    await startDiscordLogin(true);
+  }
+  async function startDiscordLogin(fromGate) {
+    const d = onlineDiscord();
+    if (!d) return;
+    if (!d.configured) { toast('Falta el Client ID de Discord: configúralo en Amigos.', 'bad'); if (activeTab !== 'friends') switchTab('friends'); return; }
+    if (d.login_pending) { if (!fromGate) toast('Esperando autorización en el navegador…', ''); return; }
+    if (onlineLoginBusy) return;
+    onlineLoginBusy = true;
+    setFriendsAuthStatus('');
+    renderFriendsAuth();
+    const r = await api('/api/online/discord/login', 'POST', {});
+    onlineLoginBusy = false;
+    if (r && r.ok) {
+      if (r.auth_url) { try { window.open(r.auth_url, '_blank', 'noopener'); } catch (_) { /* noop */ } }
+      if (onlineState && onlineState.discord) {
+        onlineState.discord.login_pending = true;
+        onlineState.discord.mode = r.mode || onlineState.discord.mode;
+        if (r.auth_url) onlineState.discord.auth_url = r.auth_url;
+      }
+      toast(r.message || 'Esperando autorización en el navegador…', 'good');
+      renderFriendsAuth();
+      renderOnline();
+      loadOnline(true);
+    } else {
+      const authErr = String((r && r.error) || '').trim();
+      const msg = (authErr === 'oauth_invalid_scope' || authErr === 'invalid_scope')
+        ? discordAuthErrorText(authErr)
+        : ((r && (r.message || r.error)) || 'No se pudo iniciar sesión con Discord.');
+      setFriendsAuthStatus(msg, 'bad');
+      toast(msg, 'bad');
+      sfx('error');
+      renderFriendsAuth();
+    }
+  }
+  async function saveDiscordConfig() {
+    const inp = $('#friendsClientId');
+    const val = String((inp && inp.value) || onlineClientIdDraft || '').trim();
+    if (!/^\d{17,20}$/.test(val)) {
+      setFriendsAuthStatus('El Client ID debe tener 17–20 dígitos numéricos.', 'bad');
+      toast('Client ID no válido (17–20 dígitos).', 'bad');
+      sfx('error');
+      return;
+    }
+    const r = await api('/api/online/discord/config', 'POST', { client_id: val });
+    if (!r || !r.ok) {
+      const msg = (r && (r.message || r.error)) || 'No se pudo guardar el Client ID.';
+      setFriendsAuthStatus(msg, 'bad');
+      toast(msg, 'bad'); sfx('error');
+      return;
+    }
+    if (r.discord && onlineState) onlineState.discord = Object.assign({}, onlineState.discord, r.discord);
+    onlineClientIdDraft = '';
+    setFriendsAuthStatus('');
+    toast('Client ID guardado. Ya puedes iniciar sesión con Discord.', 'good');
+    sfx('toggleOn');
+    if (onlineState && onlineState.discord) onlineState.discord.configured = true;
+    renderOnline(); renderFriends();
+    loadOnline(true);
+  }
+  async function logoutDiscord() {
+    const r = await api('/api/online/discord/logout', 'POST', {});
+    if (r && r.ok) {
+      if (onlineState && onlineState.discord) {
+        onlineState.discord.logged_in = false;
+        onlineState.discord.user = null;
+        onlineState.discord.login_pending = false;
+        onlineState.discord.friends_available = false;
+        onlineState.discord.friends_source = 'none';
+        onlineState.friends = [];
+      }
+      pendingOnlineAction = null;
+      toast('Sesión de Discord cerrada.', 'good');
+      renderOnline(); renderFriends(); renderOnlineBanner(); renderLaunchState();
+      loadOnline(true);
+    } else {
+      toast((r && (r.message || r.error)) || 'No se pudo cerrar la sesión de Discord.', 'bad');
+    }
+  }
+  async function leaveOnline(askConfirm) {
+    const hasRoom = !!(onlineState && onlineState.room);
+    const doLeave = async () => {
+      const r = await api('/api/online/room/leave', 'POST', {});
+      onlineLocalPending = null;
+      pendingOnlineAction = null;
+      if (onlineState) { onlineState.room = null; onlineState.pending_join = null; onlineState.last_online = null; }
+      if (r && r.ok) toast('Has salido de la sala online.', 'good');
+      else if (r && (r.error || r.message)) toast(r.error || r.message, 'bad');
+      renderOnline(); renderFriends(); renderOnlineBanner(); renderLaunchState();
+      loadOnline(true);
+    };
+    if (askConfirm !== false && hasRoom) {
+      openModal({
+        title: '¿Salir de la sala online?',
+        text: 'Se cerrará tu sala online y se limpiará la conexión. El juego seguirá abierto si ya estaba en marcha.',
+        confirm: 'Salir de la sala', cancel: 'Cancelar',
+        onConfirm: doLeave,
+      });
+    } else {
+      doLeave();
+    }
+  }
+  function optimisticPending(r, fallbackName) {
+    const t = (r && r.target) || {};
+    const name = t.server_name || t.name || t.room_name || t.address || fallbackName || 'Online';
+    return {
+      target: Object.assign({}, t, { name, server_name: name }),
+      server_name: name,
+      started_at: Math.floor(Date.now() / 1000),
+      launching: !!(r && r.launching),
+      already_running: !!(r && r.already_running),
+      players: (r && r.room && r.room.players) !== undefined ? r.room.players : t.players,
+      max_players: (r && r.room && r.room.max_players) !== undefined ? r.room.max_players : t.max_players,
+    };
+  }
+  function joinSuccess(r, fallbackName) {
+    const pj = optimisticPending(r, fallbackName);
+    onlineLocalPending = pj;
+    if (onlineState) {
+      onlineState.pending_join = r.pending_join || pj;
+      onlineState.last_error = null;
+    }
+    toast((r && r.message) || 'Te unirás al entrar al juego.', 'good');
+    sfx('toggleOn');
+    switchTab('home');
+    renderOnlineBanner();
+    renderLaunchState();
+    loadOnline(true);
+  }
+  function handleDiscordRequired(r, action) {
+    if (r && !r.ok && r.error === 'discord_required') {
+      if (onlineState && onlineState.discord) {
+        onlineState.discord.logged_in = false;
+        onlineState.discord.login_pending = false;
+        onlineState.discord.user = null;
+      }
+      gateOnline(action, 'join_blocked');
+      return true;
+    }
+    return false;
+  }
+  async function doJoinServer(id, password) {
+    const action = { type: 'join_server', id: String(id), password: password || '' };
+    if (!onlineLoggedIn()) { await gateOnline(action); return; }
+    if (!menyooReady()) { blockMenyooForOnline(); return; }
+    const body = { kind: 'server', id: String(id) };
+    if (password) body.password = password;
+    const r = await api('/api/online/join', 'POST', body);
+    if (!r || !r.ok) {
+      if (handleDiscordRequired(r, action)) return;
+      if (handleMenyooRequired(r)) return;
+      const msg = (r && (r.message || r.error)) || 'No se pudo unir al servidor.';
+      toast(msg, 'bad'); sfx('error');
+      return;
+    }
+    const s = onlineState && (onlineState.servers || []).find(x => String(x.id) === String(id));
+    joinSuccess(r, s && s.name);
+  }
+  async function doJoinFriend(userId) {
+    const action = { type: 'join_friend', user_id: String(userId) };
+    if (!onlineLoggedIn()) { await gateOnline(action); return; }
+    if (!menyooReady()) { blockMenyooForOnline(); return; }
+    const r = await api('/api/online/join', 'POST', { kind: 'friend', user_id: String(userId) });
+    if (!r || !r.ok) {
+      if (handleDiscordRequired(r, action)) return;
+      if (handleMenyooRequired(r)) return;
+      const msg = (r && (r.message || r.error)) || 'No se pudo unir a la sala del amigo.';
+      toast(msg, 'bad'); sfx('error');
+      return;
+    }
+    const f = onlineState && (onlineState.friends || []).find(x => String(x.id) === String(userId));
+    joinSuccess(r, f && (f.room_name || ('Sala de ' + (f.display_name || f.username || 'amigo'))));
+  }
+  async function doAddBeaseFriend() {
+    if (beaseAddBusy) return;
+    const inp = $('#friendCardInput');
+    const val = String((inp && inp.value) || '').trim();
+    if (!val) {
+      const emptyMsg = 'Pega el código de amigo que te ha pasado tu amigo.';
+      setFriendAddStatus(emptyMsg, 'bad');
+      toast(emptyMsg, 'bad'); sfx('error');
+      if (inp) { try { inp.focus({ preventScroll: true }); } catch (_) { /* noop */ } }
+      return;
+    }
+    beaseAddBusy = true;
+    const btn = $('#btnAddBeaseFriend');
+    if (btn) btn.disabled = true;
+    setFriendAddStatus('Añadiendo amigo…', '');
+    const r = await api('/api/online/friends/add', 'POST', { card: val });
+    beaseAddBusy = false;
+    if (btn) btn.disabled = false;
+    if (!r || !r.ok) {
+      const code = String((r && r.error) || '');
+      let msg = String(FRIEND_ADD_ERR[code] || (r && (r.message || r.error)) || 'No se pudo añadir al amigo.');
+      if (val && msg.indexOf(val) >= 0) msg = 'No se pudo añadir al amigo.';
+      setFriendAddStatus(msg, 'bad');
+      toast(msg, 'bad'); sfx('error');
+      return;
+    }
+    const fr = (r.friend && typeof r.friend === 'object') ? r.friend : null;
+    if (r.bease_friends && typeof r.bease_friends === 'object' && onlineState) onlineState.bease_friends = r.bease_friends;
+    if (inp) inp.value = '';
+    const fname = fr ? String(fr.name || fr.alias || fr.card_name || '') : '';
+    const okMsg = 'Amigo añadido' + (fname ? ': ' + fname : '');
+    setFriendAddStatus(okMsg, 'good');
+    toast(okMsg, 'good'); sfx('toggleOn');
+    renderBeaseFriends();
+    loadOnline(true);
+  }
+  async function copyBeaseCode() {
+    const me = beaseFriendsData().me;
+    const card = me && me.card ? String(me.card) : '';
+    if (!card) { toast('Aún no hay código de amigo para copiar.', 'bad'); return; }
+    const ok = await copyText(card, true);
+    if (ok) { toast('Código de amigo copiado.', 'good'); sfx('select'); }
+    else toast('No se pudo copiar el código. Selecciónalo y cópialo a mano.', 'bad');
+  }
+  function rotateBeaseCode() {
+    if (beaseRotateBusy) return;
+    openModal({
+      title: '¿Regenerar tu código de amigo?',
+      text: 'Tu código actual dejará de funcionar: quien lo tenga tendrá que usar el nuevo. Las salas que ya hayas creado mantienen el código anterior hasta que crees otra.',
+      confirm: 'Regenerar código', cancel: 'Cancelar',
+      onConfirm: async () => {
+        if (beaseRotateBusy) return;
+        beaseRotateBusy = true;
+        const r = await api('/api/online/friends/rotate', 'POST', {});
+        beaseRotateBusy = false;
+        if (!r || !r.ok) {
+          toast((r && (r.message || r.error)) || 'No se pudo regenerar el código de amigo.', 'bad'); sfx('error');
+          return;
+        }
+        if (onlineState) {
+          const bf = (onlineState.bease_friends && typeof onlineState.bease_friends === 'object')
+            ? onlineState.bease_friends : { me: null, items: [], count: 0 };
+          bf.me = (r.me && typeof r.me === 'object') ? r.me : bf.me;
+          onlineState.bease_friends = bf;
+        }
+        toast('Código de amigo regenerado.', 'good'); sfx('toggleOn');
+        renderBeaseFriends();
+        loadOnline(true);
+      },
+    });
+  }
+  function askRemoveBeaseFriend(pub) {
+    const p = String(pub || '');
+    if (!p) return;
+    const item = beaseFriendsData().items.find(x => String(x.pub) === p);
+    const nm = item ? String(item.name || item.alias || item.card_name || p) : p;
+    openModal({
+      title: '¿Quitar a ' + nm + '?',
+      text: 'Dejará de aparecer en tus amigos Bease. Podrás volver a añadirlo con su código.',
+      confirm: 'Quitar', cancel: 'Cancelar',
+      onConfirm: async () => {
+        const r = await api('/api/online/friends/remove', 'POST', { pub: p });
+        if (!r || !r.ok) {
+          toast((r && (r.message || r.error)) || 'No se pudo quitar al amigo.', 'bad'); sfx('error');
+          return;
+        }
+        delete beaseFriendPass[p];
+        delete beaseFriendMsg[p];
+        if (onlineState && onlineState.bease_friends && Array.isArray(onlineState.bease_friends.items)) {
+          onlineState.bease_friends.items = onlineState.bease_friends.items.filter(x => x && String(x.pub) !== p);
+          onlineState.bease_friends.count = onlineState.bease_friends.items.length;
+        }
+        toast(r.removed === false ? 'Ese amigo ya no estaba en tu lista.' : 'Amigo quitado.', 'good'); sfx('toggleOn');
+        renderBeaseFriends();
+        loadOnline(true);
+      },
+    });
+  }
+  async function doJoinBeaseFriend(pub, password) {
+    const p = String(pub || '').trim();
+    if (!p) return;
+    const pw = String(password == null ? '' : password);
+    const action = { type: 'join_bease_friend', pub: p, password: pw };
+    if (!onlineLoggedIn()) { await gateOnline(action); return; }
+    if (!menyooReady()) { blockMenyooForOnline(); return; }
+    if (beaseJoinBusy[p]) return;
+    beaseJoinBusy[p] = true;
+    delete beaseFriendMsg[p];
+    renderBeaseFriendsList();
+    const body = { pub: p };
+    if (pw) body.password = pw;
+    const r = await api('/api/online/friends/join', 'POST', body);
+    delete beaseJoinBusy[p];
+    if (!r || !r.ok) {
+      if (handleDiscordRequired(r, action)) { renderBeaseFriendsList(); return; }
+      if (handleMenyooRequired(r)) { renderBeaseFriendsList(); return; }
+      const code = String((r && r.error) || '');
+      const msg = (r && (r.message || r.error)) || 'No se pudo unir a la sala del amigo.';
+      beaseFriendMsg[p] = msg;
+      renderBeaseFriendsList();
+      if (code === 'friend_room_password_required') {
+        const input = $$('[data-bease-friend-pass]', $('#beaseFriendsList') || document).find(x => x.dataset.beaseFriendPass === p);
+        if (input) { try { input.focus({ preventScroll: true }); input.select(); } catch (_) { /* noop */ } }
+      }
+      toast(msg, 'bad'); sfx('error');
+      if (code === 'friend_not_playing' || code === 'friend_room_full' || code === 'friend_not_found') loadOnline(true);
+      return;
+    }
+    delete beaseFriendPass[p];
+    delete beaseFriendMsg[p];
+    const item = beaseFriendsData().items.find(x => String(x.pub) === p);
+    const roomName = (item && item.room && item.room.name) ||
+      (r && r.target && (r.target.server_name || r.target.name)) ||
+      ('Sala de ' + (item ? item.name : 'tu amigo'));
+    joinSuccess(r, roomName);
+  }
+  async function doJoinCode(code, password) {
+    code = String(code || '').trim();
+    if (!code) {
+      joinCodeMsg = 'Escribe un código de invitación o una dirección ip:puerto.'; joinCodeKind = 'bad';
+      setStatusText('#joinCodeStatus', joinCodeMsg, joinCodeKind);
+      toast(joinCodeMsg, 'bad'); sfx('error');
+      return false;
+    }
+    const action = { type: 'join_code', code, password: password || '' };
+    if (!onlineLoggedIn()) { await gateOnline(action); return false; }
+    if (!menyooReady()) { blockMenyooForOnline(); return false; }
+    if (onlineJoinBusy) return false;
+    onlineJoinBusy = true;
+    joinCodeMsg = 'Conectando…'; joinCodeKind = '';
+    setStatusText('#joinCodeStatus', joinCodeMsg, joinCodeKind);
+    const body = { kind: 'code', code };
+    if (password) body.password = String(password);
+    const r = await api('/api/online/join', 'POST', body);
+    onlineJoinBusy = false;
+    if (!r || !r.ok) {
+      if (handleDiscordRequired(r, action)) { joinCodeMsg = ''; setStatusText('#joinCodeStatus', '', ''); return false; }
+      if (handleMenyooRequired(r)) { joinCodeMsg = ''; setStatusText('#joinCodeStatus', '', ''); return false; }
+      const msg = (r && (r.message || r.error)) || 'Código no válido.';
+      joinCodeMsg = msg; joinCodeKind = 'bad';
+      setStatusText('#joinCodeStatus', msg, 'bad');
+      toast(msg, 'bad'); sfx('error');
+      return false;
+    }
+    joinCodeMsg = 'Te unirás al entrar al juego.'; joinCodeKind = 'good';
+    setStatusText('#joinCodeStatus', joinCodeMsg, joinCodeKind);
+    const t = r.target || {};
+    joinSuccess(r, t.name || t.server_name || code);
+    return true;
+  }
+  async function doCreateRoom(payload) {
+    const action = { type: 'create_room', payload };
+    if (!onlineLoggedIn()) { await gateOnline(action); return false; }
+    if (!menyooReady()) { blockMenyooForOnline(); return false; }
+    if (onlineRoomBusy) return false;
+    onlineRoomBusy = true;
+    createRoomMsg = 'Creando sala y entrando…'; createRoomKind = '';
+    setStatusText('#createRoomStatus', createRoomMsg, createRoomKind);
+    const btn = $('#btnCreateRoom'); if (btn) btn.disabled = true;
+    const r = await api('/api/online/room/create', 'POST', payload);
+    onlineRoomBusy = false;
+    if (btn) btn.disabled = false;
+    if (!r || !r.ok) {
+      if (handleDiscordRequired(r, action)) { createRoomMsg = ''; setStatusText('#createRoomStatus', '', ''); return false; }
+      if (handleMenyooRequired(r)) { createRoomMsg = ''; setStatusText('#createRoomStatus', '', ''); return false; }
+      const msg = (r && (r.message || r.error)) || 'No se pudo crear la sala privada.';
+      createRoomMsg = msg; createRoomKind = 'bad';
+      setStatusText('#createRoomStatus', msg, 'bad');
+      toast(msg, 'bad'); sfx('error');
+      return false;
+    }
+    if (r.room && onlineState) {
+      onlineState.room = r.room;
+      onlineState.pending_join = onlineState.pending_join || null;
+    }
+    createRoomMsg = (r.room && (r.room.invite_code || r.room.code)) ? 'Sala creada · código listo para invitar.' : 'Sala creada y unida.';
+    createRoomKind = 'good';
+    setStatusText('#createRoomStatus', createRoomMsg, createRoomKind);
+    toast(r.message || 'Sala privada creada y unida.', 'good');
+    sfx('toggleOn');
+    const pj = optimisticPending(r, r.room && r.room.name);
+    if (!r.room) onlineLocalPending = pj;
+    if (onlineState) { onlineState.pending_join = r.pending_join || pj; }
+    switchTab('home');
+    renderOnlineBanner();
+    renderLaunchState();
+    renderOnline(); renderFriends();
+    loadOnline(true);
+    return true;
+  }
+  async function inviteFriend(userId) {
+    if (!onlineLoggedIn()) { await gateOnline(null); return; }
+    const r = await api('/api/online/room/invite', 'POST', { user_id: String(userId) });
+    if (!r || !r.ok) {
+      if (handleDiscordRequired(r, null)) return;
+      toast((r && (r.message || r.error)) || 'No se pudo enviar la invitación.', 'bad');
+      sfx('error');
+      return;
+    }
+    const code = r.invite_code || (onlineState && onlineState.room && (onlineState.room.invite_code || onlineState.room.code)) || '';
+    if (r.sent_via_discord) toast('Invitación enviada por Discord.', 'good');
+    else {
+      if (code) copyText(code, true);
+      toast(code ? 'Copia el código y pásaselo: ' + code : 'Copia el código de tu sala y pásaselo.', '');
+    }
+    sfx('select');
+  }
+  async function maybeRunPendingOnline() {
+    if (!pendingOnlineAction) return;
+    const d = onlineDiscord();
+    if (!d || !d.configured || !d.logged_in) return;
+    const action = pendingOnlineAction;
+    pendingOnlineAction = null;
+    toast('Discord conectado. Reanudando la acción online…', 'good');
+    if (action.type === 'join_code') await doJoinCode(action.code, action.password);
+    else if (action.type === 'join_server') await doJoinServer(action.id, action.password);
+    else if (action.type === 'join_friend') await doJoinFriend(action.user_id);
+    else if (action.type === 'join_bease_friend') await doJoinBeaseFriend(action.pub, action.password);
+    else if (action.type === 'create_room') await doCreateRoom(action.payload);
+  }
+  function onOnlineGateAction() {
+    const d = onlineDiscord();
+    if (!d || !d.configured || d.login_pending || d.logged_in) { switchTab('friends'); return; }
+    switchTab('friends');
+    startDiscordLogin(true);
+  }
+  function startOnlinePoll() {
+    if (onlineTimer) return;
+    onlineTimer = setInterval(() => {
+      if (onlinePaused()) return;
+      if (!onlineState) { loadOnline(false); return; }
+      if (activeTab === 'online' || activeTab === 'friends' || onlineActive()) loadOnline(false);
+      else if (onlineState.discord && onlineState.discord.login_pending) loadOnline(false);
+    }, ONLINE_POLL_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) return;
+      if (onlineState && (activeTab === 'online' || activeTab === 'friends' || onlineActive() || (onlineState.discord && onlineState.discord.login_pending))) loadOnline(true);
+      renderFriendsList();
+    });
+    window.addEventListener('focus', () => {
+      renderFriendsList();
+      if (activeTab === 'online' || activeTab === 'friends') loadOnline(true);
+    });
+  }
+  function initOnlineEvents() {
+    const refresh = $('#btnOnlineRefresh');
+    if (refresh) refresh.addEventListener('click', () => { refreshOnlineServers(false); });
+    const createBtn = $('#btnCreateRoom');
+    if (createBtn) createBtn.addEventListener('click', () => {
+      const name = String(($('#roomName') || {}).value || '').trim();
+      const max = clampInt(($('#roomMax') || {}).value, 2, 16, 8);
+      const pass = String(($('#roomPass') || {}).value || '');
+      const pub = !!($('#roomPublic') || {}).checked;
+      doCreateRoom({ name, max_players: max, public: pub, password: pass });
+    });
+    const joinBtn = $('#btnJoinCode');
+    const joinGo = () => {
+      const code = String(($('#joinCode') || {}).value || '').trim();
+      const pass = String(($('#joinCodePass') || {}).value || '');
+      doJoinCode(code, pass);
+    };
+    if (joinBtn) joinBtn.addEventListener('click', joinGo);
+    ['#joinCode', '#joinCodePass'].forEach(sel => {
+      const inp = $(sel);
+      if (inp) inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); joinGo(); } });
+    });
+    const search = $('#onlineServerSearch');
+    if (search) search.addEventListener('input', () => { onlineSearch = search.value || ''; renderOnlineServers(); });
+    const list = $('#onlineServersList');
+    if (list) {
+      list.addEventListener('click', (ev) => {
+        const btn = ev.target instanceof Element ? ev.target.closest('[data-join-server]') : null;
+        if (!btn || btn.disabled) return;
+        const id = btn.dataset.joinServer;
+        doJoinServer(id, onlineServerPass[id] || '');
+      });
+      list.addEventListener('input', (ev) => {
+        const t = ev.target;
+        if (t && t.dataset && t.dataset.serverPass !== undefined) onlineServerPass[t.dataset.serverPass] = t.value;
+      });
+      list.addEventListener('keydown', (ev) => {
+        const t = ev.target;
+        if (ev.key === 'Enter' && t && t.dataset && t.dataset.serverPass !== undefined) {
+          ev.preventDefault();
+          doJoinServer(t.dataset.serverPass, onlineServerPass[t.dataset.serverPass] || t.value || '');
+        }
+      });
+    }
+    const errEl = $('#onlineServersError');
+    if (errEl) errEl.addEventListener('click', (ev) => {
+      if (ev.target instanceof Element && ev.target.closest('[data-retry-servers]')) refreshOnlineServers(false);
+    });
+    const gateBtn = $('#btnOnlineGateAction');
+    if (gateBtn) gateBtn.addEventListener('click', onOnlineGateAction);
+    const bannerLeave = $('#btnOnlineBannerLeave');
+    if (bannerLeave) bannerLeave.addEventListener('click', () => leaveOnline(true));
+    const roomActions = (ev) => {
+      const btn = ev.target instanceof Element ? ev.target.closest('[data-online-action]') : null;
+      if (!btn) return;
+      const act = btn.dataset.onlineAction;
+      if (act === 'copy-code') { copyText(btn.dataset.code || '', false); sfx('click'); }
+      else if (act === 'invite-friends') {
+        const d = onlineDiscord();
+        const friends = onlineState && Array.isArray(onlineState.friends) ? onlineState.friends : [];
+        const noAvail = !d || d.friends_available === false || !d.logged_in;
+        if (noAvail || !friends.length) {
+          const room = onlineState && (onlineState.room || onlineState.pending_join);
+          const tgt = (room && room.target) || {};
+          const code = (room && (room.invite_code || room.code || room.room_code)) || tgt.invite_code || tgt.room_code || '';
+          if (code) copyText(code, true);
+          toast(code
+            ? 'No hay lista de amigos de Discord disponible. Copia el código y pásaselo: ' + code
+            : 'No hay lista de amigos de Discord disponible. Copia el código de tu sala y pásaselo.', '');
+          sfx('select');
+          return;
+        }
+        switchTab('friends'); setTimeout(() => { const el = $('#friendsList'); if (el) { try { el.scrollIntoView({ block: 'nearest' }); } catch (_) { /* noop */ } } }, 60);
+      }
+      else if (act === 'leave-room') leaveOnline(true);
+      else if (act === 'logout') logoutDiscord();
+      else if (act === 'start-login') startDiscordLogin(false);
+      else if (act === 'save-config') saveDiscordConfig();
+      else if (act === 'cancel-login') {
+        api('/api/online/discord/logout', 'POST', {}).then(() => { if (onlineState && onlineState.discord) onlineState.discord.login_pending = false; friendsAuthMsg = ''; renderFriends(); loadOnline(true); });
+      }
+    };
+    ['#onlineRoomCard', '#friendsRoomCard', '#friendsAuthCard'].forEach(sel => {
+      const el = $(sel);
+      if (el) el.addEventListener('click', roomActions);
+    });
+    const auth = $('#friendsAuthCard');
+    if (auth) auth.addEventListener('input', (ev) => {
+      const t = ev.target;
+      if (t && t.id === 'friendsClientId') onlineClientIdDraft = t.value;
+    });
+    const authKey = (ev) => { if (ev.key === 'Enter' && ev.target && ev.target.id === 'friendsClientId') { ev.preventDefault(); saveDiscordConfig(); } };
+    if (auth) auth.addEventListener('keydown', authKey);
+    const fRefresh = $('#btnFriendsRefresh');
+    if (fRefresh) fRefresh.addEventListener('click', () => { loadOnline(true); });
+    const flist = $('#friendsList');
+    if (flist) flist.addEventListener('click', (ev) => {
+      const t = ev.target instanceof Element ? ev.target : null;
+      if (!t) return;
+      const j = t.closest('[data-join-friend]');
+      if (j && !j.disabled) { doJoinFriend(j.dataset.joinFriend); return; }
+      const inv = t.closest('[data-invite-friend]');
+      if (inv && !inv.disabled) inviteFriend(inv.dataset.inviteFriend);
+    });
+    const bme = $('#beaseMeCard');
+    if (bme) bme.addEventListener('click', (ev) => {
+      const btn = ev.target instanceof Element ? ev.target.closest('[data-bease-action]') : null;
+      if (!btn || btn.disabled) return;
+      const act = btn.dataset.beaseAction;
+      if (act === 'copy-code') copyBeaseCode();
+      else if (act === 'rotate-code') rotateBeaseCode();
+    });
+    const bfl = $('#beaseFriendsList');
+    if (bfl) {
+      bfl.addEventListener('click', (ev) => {
+        const t = ev.target instanceof Element ? ev.target : null;
+        if (!t) return;
+        const j = t.closest('[data-bease-friend-join]');
+        if (j && !j.disabled) {
+          const pub = j.dataset.beaseFriendJoin;
+          const passInp = $$('[data-bease-friend-pass]', bfl).find(x => x.dataset.beaseFriendPass === pub);
+          if (passInp) beaseFriendPass[pub] = passInp.value;
+          doJoinBeaseFriend(pub, passInp ? passInp.value : (beaseFriendPass[pub] || ''));
+          return;
+        }
+        const rm = t.closest('[data-bease-friend-remove]');
+        if (rm && !rm.disabled) askRemoveBeaseFriend(rm.dataset.beaseFriendRemove);
+      });
+      bfl.addEventListener('input', (ev) => {
+        const t = ev.target;
+        if (t && t.dataset && t.dataset.beaseFriendPass !== undefined) {
+          const pub = t.dataset.beaseFriendPass;
+          beaseFriendPass[pub] = t.value;
+          if (beaseFriendMsg[pub]) {
+            delete beaseFriendMsg[pub];
+            const m = $$('[data-bease-friend-msg]', bfl).find(x => x.dataset.beaseFriendMsg === pub);
+            if (m) m.remove();
+          }
+        }
+      });
+      bfl.addEventListener('keydown', (ev) => {
+        const t = ev.target;
+        if (ev.key === 'Enter' && t && t.dataset && t.dataset.beaseFriendPass !== undefined) {
+          ev.preventDefault();
+          const pub = t.dataset.beaseFriendPass;
+          beaseFriendPass[pub] = t.value;
+          doJoinBeaseFriend(pub, t.value || '');
+        }
+      });
+    }
+    const addBtn = $('#btnAddBeaseFriend');
+    if (addBtn) addBtn.addEventListener('click', () => { doAddBeaseFriend(); });
+    const cardInp = $('#friendCardInput');
+    if (cardInp) cardInp.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); doAddBeaseFriend(); }
+    });
+    const bannerBtn = $('#btnFriendsLoginBanner');
+    if (bannerBtn) bannerBtn.addEventListener('click', () => { onFriendsBannerLogin(); });
+  }
+
+  // ------------------------------------------------------------------ estado en vivo
+  let pollTimer = 0;
+  let pollBusy = false;
+
+  async function refreshState(force = false) {
+    const r = await api('/api/state');
+    if (!r || !r.ok) return false;
+    const wasRunning = state ? !!state.game_running : null;
+    state = r;
+    if (state.menyoo && modsState) modsState.menyoo = state.menyoo;
+    if (force) {
+      draft = { ...(state.settings || {}) };
+      draftStream = state.stream_budget ?? 2600;
+    }
+    for (const s of catalog) {
+      if (!(s.key in draft)) draft[s.key] = (state.settings && state.settings[s.key]) ?? '';
+    }
+    syncSettingsUI(force);
+    renderAll();
+    if (force && rawLoaded) {
+      if (rawDirty) {
+        if (!rawStale) {
+          rawStale = true;
+          updateRawNote();
+          pushRawWarning('warn', 'Hay cambios sin guardar en el editor de texto libre; no se recargó settings.ini para no perderlos.');
+        }
+      } else {
+        loadRaw();
+      }
+    }
+    if (wasRunning === true && !state.game_running) {
+      toast('VODKA se ha cerrado.', 'good');
+      sfx('toggleOff');
+      if (backupsLoaded) loadBackups();
+      if (rawLoaded && !rawDirty) loadRaw();
+      if (modsLoaded) loadMods();
+      if (savesLoaded) loadSaves();
+      if (vodkaStatus) loadVodkaStatus();
+    } else if (wasRunning === false && state.game_running && !launching) {
+      toast('VODKA está abierto.', 'good');
+      if (modsLoaded) renderMods();
+      if (savesLoaded) renderSaves();
+      if (vodkaStatus) renderVodkaStatus();
+    }
+    return true;
+  }
+
+  async function pollState() {
+    if (pollBusy || launching || document.hidden) return;
+    pollBusy = true;
+    try { await refreshState(false); } finally { pollBusy = false; }
+  }
+
+  function renderAll() {
+    if (!state) return;
+    renderStatus();
+    renderHome();
+    renderMonitor(state.log);
+    renderLaunchState();
+    const fv = $('#footVersion'); if (fv && state.version) fv.textContent = 'v' + state.version;
+    const vv = $('#footVodka'); if (vv) vv.textContent = 'VODKA ' + (state.vodka_version || '0.7.7');
+    const uv = $('#updVodkaVer'); if (uv) uv.textContent = 'v' + (state.vodka_version || '0.7.7');
+    const av = $('#updBeaseVer'); if (av && state.version) av.textContent = 'v' + state.version;
+    if (backupsLoaded && activeTab === 'backups') renderBackups();
+    if (savesLoaded && activeTab === 'backups') renderSaves();
+    if (modsLoaded && activeTab === 'mods') renderMods();
+    renderOnlineBanner();
+  }
+
+  function tickClock() {
+    if (document.hidden) return;
+    const el = $('#clock');
+    if (!el) return;
+    const d = new Date();
+    const date = d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
+    const time = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    el.textContent = date + ' · ' + time;
+  }
+
+  // ------------------------------------------------------------------ teclado y sonidos
+  function initKeys() {
+    const menu = $('#ddMenu');
+    if (menu) menu.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    document.addEventListener('pointerdown', (ev) => {
+      if (openDD) closeDropdown(true);
+      const pop = $('#ambPop'), amb = $('#btnAmbience');
+      if (pop && pop.classList.contains('show')) {
+        const t = ev.target instanceof Element ? ev.target : null;
+        if (t && !t.closest('#ambPop') && !(amb && amb.contains(t))) closePopover(true);
+      }
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (openDD) {
+        const k = ev.key;
+        if (k === 'Escape') { ev.preventDefault(); closeDropdown(); return; }
+        if (k === 'Tab') { closeDropdown(true); return; }
+        if (k === 'ArrowDown') { ev.preventDefault(); setDDActive(openDD.active + 1, true); return; }
+        if (k === 'ArrowUp') { ev.preventDefault(); setDDActive(openDD.active - 1, true); return; }
+        if (k === 'Home') { ev.preventDefault(); setDDActive(0, true); return; }
+        if (k === 'End') { ev.preventDefault(); setDDActive(openDD.items.length - 1, true); return; }
+        if (k === 'Enter' || k === ' ') { ev.preventDefault(); ev.stopPropagation(); chooseDD(openDD.active); return; }
+        if (k.length === 1) {
+          const ch = k.toLowerCase();
+          let idx = -1;
+          for (let i = 0; i < openDD.items.length; i++) {
+            const lab = (openDD.items[i].textContent || '').trim().toLowerCase();
+            if (lab.startsWith(ch)) { idx = i; break; }
+          }
+          if (idx >= 0) { ev.preventDefault(); setDDActive(idx, true); }
+          return;
+        }
+      }
+      if (ev.key === 'Escape') {
+        const modal = $('#modal');
+        if (modal && modal.classList.contains('show')) { ev.preventDefault(); closeModal(); return; }
+        const pop = $('#ambPop');
+        if (pop && pop.classList.contains('show')) { ev.preventDefault(); closePopover(); }
+      }
+    });
+  }
+
+  function initDelegation() {
+    document.addEventListener('click', (ev) => {
+      const el = ev.target instanceof Element ? ev.target.closest('[data-menyoo-install]') : null;
+      if (!el || el.disabled) return;
+      installMenyoo();
+    });
+    document.addEventListener('click', (ev) => {
+      const el = ev.target instanceof Element ? ev.target.closest('[data-sfx]') : null;
+      if (!el || el.disabled) return;
+      const kind = el.dataset.sfx;
+      if (!kind || kind === 'none') return;
+      sfx(kind === 'toggle' ? 'select' : kind);
+    });
+    let lastHover = null;
+    document.addEventListener('pointerover', (ev) => {
+      const el = ev.target instanceof Element
+        ? ev.target.closest('button, .tab, .dropdown, .f10-link, .seg-btn, .backup-row, .switch, .range, .chip-btn')
+        : null;
+      if (!el || el === lastHover) return;
+      lastHover = el;
+      if (el.disabled || el.classList.contains('disabled')) return;
+      sfx('hover');
+    });
+    document.addEventListener('pointerout', (ev) => { if (!ev.relatedTarget) lastHover = null; }, true);
+    document.addEventListener('pointerdown', unlockAudio, true);
+    document.addEventListener('keydown', unlockAudio, true);
+  }
+
+  // ------------------------------------------------------------------ arranque
+  async function init() {
+    const q = new URLSearchParams(location.search);
+    if (q.get('host') === '1' || window.pywebview) document.body.classList.add('host');
+    if (q.get('nomotion') === '1') document.documentElement.classList.add('no-motion');
+    if (window.BeaseFX && typeof window.BeaseFX.initInteractions === 'function') {
+      try { window.BeaseFX.initInteractions(); } catch (_) { /* noop */ }
+    }
+
+    initDelegation();
+    initKeys();
+    initModal();
+    initWindowControls();
+    initTabs();
+    initSettingsEvents();
+    initF10Events();
+    initRawEvents();
+    initAmbienceEvents();
+    initUpdatesEvents();
+    initConfigEvents();
+    initFeedbackEvents();
+    initExportEvents();
+    initLaunchEvents();
+    initModsEvents();
+    initModwebsEvents();
+    initSavesEvents();
+    initVodkaEvents();
+    initWizardEvents();
+    initOnlineEvents();
+
+    const [st, cat, pr, up, cfg] = await Promise.all([
+      api('/api/state'),
+      api('/api/catalog'),
+      api('/api/prefs'),
+      api('/api/updates'),
+      api('/api/config'),
+    ]);
+    if (cfg && cfg.ok) applyConfigInfo(cfg);
+
+    if (pr && pr.ok) prefs = { ...DEFAULT_PREFS, ...(pr.prefs || {}) };
+    applyPrefs();
+
+    if (cat && cat.ok) {
+      catalog = Array.isArray(cat.settings) ? cat.settings : [];
+      catalogAllowed = cat.allowed || {};
+    }
+    if (st && st.ok) {
+      state = st;
+      draft = { ...(state.settings || {}) };
+      draftStream = state.stream_budget ?? 2600;
+      for (const s of catalog) if (!(s.key in draft)) draft[s.key] = state.settings[s.key] ?? '';
+    }
+    applyUpdatesData(up);
+
+    if (state) {
+      buildSettings();
+      buildF10();
+      syncSettingsUI(true);
+      renderAll();
+      switchTab('home', { silent: true });
+      positionIndicator();
+      loadHardware(false);
+      loadPresets();
+      loadVodkaStatus();
+    }
+    tickClock();
+    setInterval(tickClock, 20000);
+    pollTimer = setInterval(pollState, 5000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickClock(); pollState(); } });
+    startOnlinePoll();
+    loadOnline(false);
+    if (prefs.christmas) buildGarland();
+    refreshMaxIcon();
+    runIntro();
+    checkFeedback();
+  }
+
+  init();
+})();

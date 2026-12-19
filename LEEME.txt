@@ -1,0 +1,73 @@
+BEASE 0.3.7 · VODKA CONTROL (incluye VODKA 0.7.7 con overlay Bease)
+==========================================================================
+
+Bease es una app de escritorio con interfaz propia para gestionar tu juego
+con VODKA 0.7.7. Esta versión incluye VODKA para instalarlo TODO de una, con
+actualizaciones de Bease y de VODKA.
+
+CÓMO ABRIRLA
+1. Descomprime TODO el ZIP en una carpeta (no la ejecutes desde dentro del ZIP).
+   Ocupa unos 285 MB descomprimido (el ZIP pesa unos 145 MB: no cabe en Discord
+   gratis; usa GitHub Releases, Google Drive, Mega o similar).
+2. Doble clic en "Abrir Bease.cmd".
+No hace falta instalar Python ni nada: el paquete incluye su propio Python y se abre como Bease.exe (sin proceso Python visible).
+Necesita Windows 10 u 11. Usa WebView2 (Edge); si no está disponible, se abre con Edge o Chrome.
+
+PRIMERA APERTURA (ASISTENTE)
+Al abrirla por primera vez (o desde Ajustes -> Asistente de configuración) te guía en 5 pasos:
+  1. Carpetas del juego y de VODKA. Si no tienes VODKA, puedes instalarlo desde ahí mismo.
+  2. Carpeta de partidas guardadas: ver cuánto ocupa, abrirla y exportarla a ZIP.
+  3. Estilo: tema claro u oscuro pizarra, paquete de fuentes y paquete de sonido.
+  4. Tu PC: detecta GPU, VRAM, CPU y RAM y estima los fps con Series X y Series S en 1080p, 1440p y 4K.
+  5. Perfil recomendado: Series X (el estable usado) o Series S (más ligero); se aplica con un clic y copia de seguridad.
+El asistente se puede saltar y volver a abrir desde Ajustes.
+
+VODKA INCLUIDO (INSTALACIÓN TODO DE UNA)
+La carpeta "vodka" del paquete contiene VODKA 0.7.7 con overlay estilo Bease ya
+recompilado, runtimes (DLSS, FSR, MFG, Streamline, D3D12...) y shaders.
+Desde Novedades -> "Instalar o reparar VODKA desde Bease" (o desde el asistente) se copia
+en tu carpeta de VODKA, se guarda una copia del vodka.exe anterior (vodka.exe.bak-bease-fecha)
+y se crean dos lanzadores:
+  - "Abrir VODKA (Series X).cmd"  -> --console series-x --stream-budget 2600
+  - "Abrir VODKA.cmd"             -> --console series-s --stream-budget 3200
+Tus mods, partidas y settings.ini no se tocan.
+
+OVERLAY BEASE EN VODKA (opción 2, embebido en vodka.exe)
+- Ventana "BEASE | Settings" con bordes redondeados, banda de selección tipo píldora y tema claro.
+- Con el tema oscuro de Bease activado, Bease lanza VODKA con LARP_OVERLAY_THEME=bease-dark:
+  pizarra con relieve, letras blancas con bloom y acentos dorados también con bloom.
+- Los .cmd ya no llevan la línea LARP_OVERLAY_THEME (el tema va por entorno al lanzar desde Bease).
+- Si quieres el overlay original de VODKA una vez: define LARP_OVERLAY_THEME=preset=ember.
+
+QUÉ HACE BEASE 0.3.7
+- Inicio: lanza VODKA (Series X / Series S), lo detiene, estado en vivo (fps, VRAM, reflejos)
+  y tarjeta "Tu PC y rendimiento estimado" con perfiles recomendados.
+- Mods (nueva pestaña): lista los plugins .asi/.dll y carpetas de la carpeta mods de VODKA.
+  Activar/desactivar (renombra a .disabled), instalar un ZIP de mod (va a parar a la carpeta mods)
+  y borrar con copia ZIP automática en la carpeta de datos de Bease. Bloqueado con VODKA abierto.
+- Ajustes: edita settings.ini con validación y copia de seguridad (con VODKA cerrado).
+- Config libre: los 126 ajustes del menú F10 y un editor de texto completo de settings.ini.
+- Monitor: gráfica de fps, VRAM frente a presupuesto, margen, DLSS, reflejos y avisos.
+- Copias: copias de settings.ini + "Partidas guardadas": exportar a ZIP, importar (con copia previa
+  automática de las partidas actuales) y abrir la carpeta de partidas.
+- Novedades: actualizaciones de Bease y de VODKA, historial de cambios y "VODKA incluido".
+  * Bease: se descarga, se aplica al cerrarse y se vuelve a abrir solo (script auxiliar).
+  * VODKA: se descarga y se aplica sobre tu carpeta conservando mods, ajustes y partidas.
+- Ambiente (botón de controles arriba a la derecha): tema claro/oscuro, fuentes (Snow, Moderna,
+  Clásica, Mono), sonido (Snow, Cristal, Retro 8-bit), Navidad, sonidos, volumen y nieve.
+
+DETALLES Y LIMITACIONES
+- La primera vez que se abre puede tardar unos segundos más.
+- El rendimiento estimado es orientativo (según GPU, VRAM, CPU y RAM); los fps son con FG 3x y tope 60.
+- En el 4.º o 5.º arranque aparece una pregunta opcional: "¿Te está gustando Bease?". El voto es
+  anónimo: solo suma 1 al contador (Sí o No). No se envía ningún dato personal.
+- No cierres Bease mientras guarda ajustes. Si VODKA está abierto, ajustes, mods, partidas,
+  instalar y actualizar quedan bloqueados.
+- El modo online queda para más adelante (no incluido en esta versión).
+- VODKA es software GPL-3.0-or-later (proyecto LARP/VODKA). El vodka.exe recompilado que incluye
+  Bease solo cambia el overlay (crates/larp-gpu/src/overlay.rs) y el título del menú de ajustes
+  (crates/larp-hle/src/settings/menu.rs); los archivos modificados y su licencia están en
+  vodka/fuente y vodka/LICENSE. Fuente original: https://github.com/larpcity/larp
+- Actualizar Bease: descomprime la versión nueva encima con Bease cerrado o usa Novedades.
+
+Bease no está afiliado a los desarrolladores ni editores del juego. Úsalo bajo tu responsabilidad.

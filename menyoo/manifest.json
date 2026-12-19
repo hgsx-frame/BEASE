@@ -1,0 +1,17 @@
+{
+  "version": "4.3.1",
+  "dll": "MenyooDX12.dll",
+  "dll_sha256": "01f2ddbaa677c048b7412e42ab86be23cdde111d6d088c0b5a028ff8e86c0676",
+  "dll_size": 12710912,
+  "payload": "menyoo-4.3.1-mods.zip",
+  "payload_sha256": "758ff9bc8d09194f4439d082c3ff400cf9f547f86c04c26063088f4629c55f73",
+  "payload_size": 69550879,
+  "stuff_files": 837,
+  "stuff_dirs": 17,
+  "stuff_required": [
+    "rvas.json",
+    "names.json"
+  ],
+  "source_zip_sha256": "b10c54a61245d25622aab6ddca90e62f3e88004e08f414527b92a77dfb0a797e",
+  "built_at": "2026-12-18T22:46:43Z"
+}

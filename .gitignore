@@ -1,0 +1,47 @@
+# Binaries and build artifacts (published on GitHub Releases, not in the repo)
+*.exe
+*.dll
+*.pyd
+*.zip
+dist/
+build/
+*.spec
+*.msi
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.bease-tmp-*
+temp/
+tmp/
+
+# Personal / user data (never upload)
+settings.ini
+prefs.json
+config.json
+feedback.json
+online_state.json
+online_settings.json
+friends.json
+friends_identity.json
+auto_join.json
+*.ini.bak-*
+vodka-ultima-sesion.log
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store

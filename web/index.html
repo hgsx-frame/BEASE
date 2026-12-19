@@ -1,0 +1,1204 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bease · VODKA Control 0.3.7</title>
+  <link rel="icon" type="image/png" href="assets/bease.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="christmas-on booting">
+
+  <!-- ===================== SVG DEFS ===================== -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="gHat" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ff7a7a"/><stop offset=".55" stop-color="#e23333"/><stop offset="1" stop-color="#a31414"/>
+      </linearGradient>
+      <linearGradient id="gTree" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#46d693"/><stop offset="1" stop-color="#0b7845"/>
+      </linearGradient>
+      <radialGradient id="gPom" cx=".35" cy=".3" r=".85">
+        <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d5e6ff"/>
+      </radialGradient>
+      <linearGradient id="gFlake" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#cfe3ff"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <canvas id="fx" aria-hidden="true"></canvas>
+
+  <div class="aurora" aria-hidden="true">
+    <span class="orb orb-a"></span>
+    <span class="orb orb-b"></span>
+    <span class="orb orb-c"></span>
+    <span class="orb orb-d"></span>
+    <div class="drift"></div>
+  </div>
+
+  <!-- ===================== DECORACION NAVIDEÑA ===================== -->
+  <div class="decor" id="decor" aria-hidden="true">
+    <div class="garland-wrap" id="garlandWrap">
+      <svg id="garlandWire" class="garland-wire" preserveAspectRatio="none"></svg>
+      <div id="garlandBulbs" class="garland-bulbs"></div>
+    </div>
+    <div class="shooting-star" id="shootingStar"></div>
+    <svg class="pine pine-left" viewBox="0 0 220 160">
+      <path d="M-10 170 C30 120 70 96 130 78 C110 96 92 112 82 128 C104 118 128 112 152 112 C124 126 104 142 92 158 C112 152 130 150 148 152 C124 160 100 170 82 182 Z" fill="url(#gTree)" opacity=".9"/>
+      <path d="M-10 170 C30 120 70 96 130 78 C112 94 98 108 88 122" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+      <circle cx="96" cy="128" r="9" fill="url(#gBallRed)"/><circle cx="122" cy="112" r="7" fill="url(#gBallGold)"/>
+    </svg>
+    <svg class="pine pine-right" viewBox="0 0 220 160">
+      <path d="M230 170 C190 120 150 96 90 78 C110 96 128 112 138 128 C116 118 92 112 68 112 C96 126 116 142 128 158 C108 152 90 150 72 152 C96 160 120 170 138 182 Z" fill="url(#gTree)" opacity=".9"/>
+      <path d="M230 170 C190 120 150 96 90 78 C108 94 122 108 132 122" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+      <circle cx="124" cy="128" r="9" fill="url(#gBallBlue)"/><circle cx="98" cy="112" r="7" fill="url(#gBallGold)"/>
+    </svg>
+    <div class="gifts" aria-hidden="true">
+      <span class="gift gift-a"><i></i></span>
+      <span class="gift gift-b"><i></i></span>
+    </div>
+  </div>
+
+  <div id="defs2" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <svg><defs>
+      <radialGradient id="gBallRed" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".28" stop-color="#ff8a8a"/><stop offset=".7" stop-color="#e0243a"/><stop offset="1" stop-color="#8f0d20"/></radialGradient>
+      <radialGradient id="gBallGold" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#fffbe8"/><stop offset=".3" stop-color="#ffe07a"/><stop offset=".7" stop-color="#e0a41f"/><stop offset="1" stop-color="#8a5a08"/></radialGradient>
+      <radialGradient id="gBallBlue" cx=".34" cy=".28" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#8fc2ff"/><stop offset=".7" stop-color="#2464ea"/><stop offset="1" stop-color="#0b2f9a"/></radialGradient>
+    </defs></svg>
+  </div>
+
+  <!-- ===================== INTRO ===================== -->
+  <div class="intro" id="intro" role="presentation">
+    <div class="intro-aurora"><i></i><i></i><i></i></div>
+    <div class="intro-inner">
+      <div class="intro-flake" aria-hidden="true">
+        <img class="intro-logo" src="assets/bease.png" alt="" width="64" height="64" decoding="async">
+      </div>
+      <div class="intro-word" id="introWord" aria-label="Bease">
+        <span style="--i:0">B</span><span style="--i:1">E</span><span style="--i:2">A</span><span style="--i:3">S</span><span style="--i:4">E</span>
+      </div>
+      <div class="intro-gold">
+        <i class="gold-line"></i>
+        <span class="gold-text intro-edition">SNOW EDITION</span>
+        <i class="gold-line"></i>
+      </div>
+      <div class="intro-sub">VODKA CONTROL · 0.3.7</div>
+      <div class="intro-bar"><i></i></div>
+      <div class="intro-hint">clic para entrar</div>
+    </div>
+  </div>
+
+  <!-- ===================== VELO DE LANZAMIENTO ===================== -->
+  <div class="launch-veil" id="launchVeil" aria-hidden="true">
+    <div class="launch-card glass">
+      <button class="launch-skip" id="launchSkip" type="button" data-sfx="click">Ocultar</button>
+      <div class="launch-orb">
+        <span class="ring ring-1"></span>
+        <span class="ring ring-2"></span>
+        <span class="ring ring-3"></span>
+        <span class="launch-flake">
+          <svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
+            <path d="M24 6v36M8.4 15l31.2 18M39.6 15 8.4 33"/>
+            <path d="M24 12l-4-3.5M24 12l4-3.5M24 36l-4 3.5M24 36l4 3.5"/>
+            <path d="M13.2 19.3l-5 .4M13.2 28.7l-5-.4M34.8 19.3l5 .4M34.8 28.7l5-.4"/>
+          </g></svg>
+        </span>
+        <span class="launch-check" id="launchCheck">
+          <svg viewBox="0 0 24 24"><path d="m5 12.5 4.4 4.4L19 7.3" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </div>
+      <div class="launch-kicker gold-text">SNOW EDITION</div>
+      <h3 id="launchTitle">Iniciando VODKA</h3>
+      <p id="launchSub">Perfil Series X · clima dinámico</p>
+      <div class="launch-steps" id="launchSteps">
+        <div class="lstep" data-step="1"><span class="lstep-dot"></span><span>Preparando lanzador</span></div>
+        <div class="lstep" data-step="2"><span class="lstep-dot"></span><span>Arrancando VODKA</span></div>
+        <div class="lstep" data-step="3"><span class="lstep-dot"></span><span>Esperando proceso</span></div>
+      </div>
+      <div class="launch-bar"><i id="launchBarFill"></i></div>
+    </div>
+  </div>
+
+  <!-- ===================== APP ===================== -->
+  <div class="app" id="app">
+
+    <!-- barra de titulo propia (solo ventana nativa) -->
+    <div class="titlebar" id="titlebar">
+      <div class="tb-left">
+        <span class="tb-flake"><img class="tb-logo" src="assets/bease.png" alt="" width="22" height="22" decoding="async"></span>
+        <span class="tb-name">BEASE</span>
+        <span class="tb-gold gold-text">SNOW EDITION</span>
+        <span class="tb-tree" id="tbTree" title="Feliz Navidad">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3 6.6 9.2h2.2L4.8 14.6h2.6L3.2 20h17.6l-4.2-5.4h2.6l-4-5.4h2.2z" fill="url(#gTree)"/>
+            <rect x="10.5" y="19.4" width="3" height="2.4" rx=".9" fill="#8b5a2b"/>
+            <circle cx="12" cy="3.2" r="1.7" fill="#ffd45c"/>
+          </svg>
+        </span>
+        <span class="tb-ver">v0.3.7 · VODKA 0.7.7</span>
+      </div>
+      <div class="tb-drag" id="tbDrag" title="Arrastra la ventana"></div>
+      <div class="tb-controls no-drag">
+        <button class="tb-btn tb-xmas" id="btnChristmas" type="button" title="Activar / desactivar modo navideño" data-sfx="none">
+          <svg viewBox="0 0 24 24"><path d="M12 3 6.6 9.2h2.2L4.8 14.6h2.6L3.2 20h17.6l-4.2-5.4h2.6l-4-5.4h2.2z" fill="currentColor" stroke="none"/><rect x="10.5" y="19.4" width="3" height="2.4" rx=".9" fill="currentColor" stroke="none" opacity=".6"/></svg>
+        </button>
+        <button class="tb-btn" id="btnAmbience" type="button" title="Ambiente: Navidad, sonidos, volumen y nieve" data-sfx="none">
+          <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 12h3M11 12h9M4 17h7M15 17h5"/><circle cx="16" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="13" cy="17" r="2.2"/></svg>
+        </button>
+        <span class="tb-sep"></span>
+        <button class="tb-btn win" id="winMin" type="button" title="Minimizar" data-sfx="winclick">
+          <svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
+        </button>
+        <button class="tb-btn win" id="winMax" type="button" title="Maximizar" data-sfx="winclick">
+          <svg viewBox="0 0 24 24" id="winMaxIcon"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/></svg>
+        </button>
+        <button class="tb-btn win close" id="winClose" type="button" title="Cerrar" data-sfx="winclick">
+          <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- topbar -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <img class="brand-logo" src="assets/bease.png" alt="" width="48" height="48" decoding="async">
+          <svg class="santa-hat" viewBox="0 0 72 64">
+            <path d="M15 46 C23 26 37 12 58 7 C52 19 50 34 54 48 C41 42 28 42 15 46 Z" fill="url(#gHat)"/>
+            <path d="M26 38 C31 26 40 16 51 11" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/>
+            <rect x="7" y="42" width="54" height="15" rx="7.5" fill="#fff" transform="rotate(6 34 49.5)"/>
+            <circle cx="60" cy="8" r="8" fill="url(#gPom)"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>BEASE</h1>
+          <span>VODKA CONTROL · v0.3.7</span>
+        </div>
+      </div>
+
+      <nav class="tabs" id="tabs" role="tablist" aria-label="Secciones">
+        <span class="tab-indicator" id="tabIndicator"></span>
+        <button class="tab active" data-tab="home" role="tab" data-sfx="tab">
+          <svg viewBox="0 0 24 24"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
+          Inicio
+        </button>
+        <button class="tab" data-tab="online" role="tab" data-sfx="tab">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.6 2.3 3.9 5 3.9 8.2s-1.3 5.9-3.9 8.2c-2.6-2.3-3.9-5-3.9-8.2s1.3-5.9 3.9-8.2Z"/></svg>
+          Online
+        </button>
+        <button class="tab" data-tab="friends" role="tab" data-sfx="tab">
+          <svg viewBox="0 0 24 24"><circle cx="9" cy="8.2" r="3.2"/><path d="M3.2 19c.6-3.2 2.8-5 5.8-5s5.2 1.8 5.8 5"/><circle cx="17.2" cy="9.4" r="2.5"/><path d="M15.6 14.5c2.8-.4 4.8 1.2 5.4 4.1"/></svg>
+          Amigos
+        </button>
+        <button class="tab" data-tab="mods" role="tab" data-sfx="tab">
+          <svg viewBox="0 0 24 24"><path d="M9 3.5h6v3.2a2.3 2.3 0 0 0 0 4.6v9.2H9v-9.2a2.3 2.3 0 0 0 0-4.6z"/><path d="M9 9.5h6"/></svg>
+          Mods
+        </button>
+        <button class="tab" data-tab="settings" role="tab" data-sfx="tab">
+          <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.4"/><circle cx="9" cy="17" r="2.4"/></svg>
+          Ajustes
+        </button>
+        <button class="tab" data-tab="freedom" role="tab" data-sfx="tab">
+          <svg viewBox="0 0 24 24"><path d="m9 8-4 4 4 4M15 8l4 4-4 4M13.2 5.5l-2.4 13"/></svg>
+          Config libre
+        </button>
+        <button class="tab" data-tab="monitor" role="tab" data-sfx="tab">
+          <svg viewBox="0 0 24 24"><path d="M4 18V9M9 18V5M14 18v-7M19 18V8"/></svg>
+          Monitor
+        </button>
+        <button class="tab" data-tab="backups" role="tab" data-sfx="tab">
+          <svg viewBox="0 0 24 24"><path d="M4 8c0-2 3.6-3.5 8-3.5S20 6 20 8s-3.6 3.5-8 3.5S4 10 4 8Z"/><path d="M4 8v8c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5V8"/><path d="M4 12c0 2 3.6 3.5 8 3.5s8-1.5 8-3.5"/></svg>
+          Copias
+        </button>
+        <button class="tab" data-tab="updates" role="tab" data-sfx="tab">
+          <svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>
+          Novedades
+        </button>
+      </nav>
+
+      <div class="status-pill" id="statusPill" title="Estado de VODKA">
+        <span class="dot"></span>
+        <span id="statusText">En espera</span>
+      </div>
+    </header>
+
+    <main>
+      <!-- ============================== INICIO ============================== -->
+      <section class="panel active" id="panel-home">
+        <div class="online-banner hidden" id="onlineBanner">
+          <span class="online-banner-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M3.8 12h16.4M12 3.8c2.6 2.3 3.9 5 3.9 8.2s-1.3 5.9-3.9 8.2c-2.6-2.3-3.9-5-3.9-8.2s1.3-5.9 3.9-8.2Z"/></svg>
+          </span>
+          <div class="online-banner-text">
+            <strong id="onlineBannerTitle">Online activo</strong>
+            <span id="onlineBannerSub">—</span>
+          </div>
+          <span class="stat-chip good" id="onlineBannerChip">Conectando al entrar…</span>
+          <span class="online-banner-players" id="onlineBannerPlayers">Jugadores: —</span>
+          <button class="btn btn-ghost btn-mini" id="btnOnlineBannerLeave" type="button" data-sfx="click">Salir</button>
+        </div>
+        <div class="hero glass tilt">
+          <div class="hero-left">
+            <div class="kicker gold-pill">
+              <svg viewBox="0 0 24 24"><path d="M12 2v20M4 6l16 12M20 6 4 18"/><path d="M12 6 9.5 4M12 6l2.5-2M12 18l-2.5 2M12 18l2.5 2"/></svg>
+              <span class="gold-text">SNOW EDITION</span>
+              <svg viewBox="0 0 24 24" class="k-stars"><path d="m12 3 2.2 5.4 5.8.5-4.4 3.8 1.3 5.7L12 15.2 7.1 18.4l1.3-5.7L4 8.9l5.8-.5z"/></svg>
+            </div>
+            <h2 id="heroTitle"><span class="t-line">Bienvenido a</span> <span class="t-grad grad">Bease</span></h2>
+            <p class="lead">Un mando limpio, futurista y minimalista para tu VODKA. Lanza el juego, ajusta la imagen como quieras y vigila la VRAM sin tocar archivos a mano.</p>
+
+            <div class="profile-block">
+              <span class="field-label">Perfil de lanzamiento</span>
+              <div class="segmented" id="profileSeg" role="group" aria-label="Perfil">
+                <button class="seg-btn active" data-profile="x" data-sfx="toggle">
+                  <strong>Series X</strong>
+                  <small>stream 2600 · recomendado</small>
+                </button>
+                <button class="seg-btn" data-profile="s" data-sfx="toggle">
+                  <strong>Series S</strong>
+                  <small>lanzador clásico</small>
+                </button>
+              </div>
+            </div>
+
+            <div class="hero-actions">
+              <button class="btn btn-primary btn-hero" id="btnLaunch" data-sfx="none">
+                <span class="btn-ico"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor" stroke="none"/></svg></span>
+                <span class="btn-labels">
+                  <span id="launchLabel">Jugar · Series X</span>
+                  <small>VODKA 0.7.7 · clima dinámico</small>
+                </span>
+                <span class="btn-spark" aria-hidden="true"></span>
+              </button>
+              <div class="hero-subactions">
+                <button class="btn btn-ghost" id="btnStop" data-sfx="click">
+                  <svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none"/></svg>
+                  Detener juego
+                </button>
+                <button class="btn btn-ghost" id="btnGoMonitor" data-sfx="click">
+                  <svg viewBox="0 0 24 24"><path d="M4 18V9M9 18V5M14 18v-7M19 18V8"/></svg>
+                  Ver monitor
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-right">
+            <div class="live-head">
+              <span class="live-title">ESTADO EN VIVO</span>
+              <span class="live-sub" id="homeUpdated">—</span>
+            </div>
+
+            <div class="stat-grid">
+              <div class="stat-card tilt">
+                <span class="stat-label">FPS base</span>
+                <div class="stat-value" id="homeFps">—</div>
+                <span class="stat-foot" id="homeMs">— ms / fotograma</span>
+              </div>
+              <div class="stat-card stat-blue tilt">
+                <span class="stat-label">Presentados aprox.</span>
+                <div class="stat-value" id="homePresented">—</div>
+                <span class="stat-foot" id="homeFg">FG 3x</span>
+              </div>
+              <div class="stat-card span-2 tilt">
+                <div class="stat-row">
+                  <span class="stat-label">VRAM</span>
+                  <span class="stat-chip" id="homeVramChip">—</span>
+                </div>
+                <div class="stat-value small" id="homeVram">— <span>/ — MB</span></div>
+                <div class="bar"><div class="bar-fill" id="homeVramBar"></div></div>
+                <span class="stat-foot" id="homeHeadroom">—</span>
+              </div>
+              <div class="stat-card span-2 soft tilt">
+                <div class="stat-row">
+                  <span class="stat-label">Reflejos de agua</span>
+                  <span class="stat-chip" id="homeWaterChip">—</span>
+                </div>
+                <div class="stat-value small" id="homeWater">—</div>
+                <span class="stat-foot" id="homeDlss">DLSS — · GI —</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-card glass" id="perfCard">
+          <div class="card-head">
+            <div>
+              <span class="kicker plain" style="margin-bottom:4px">TU PC Y RENDIMIENTO ESTIMADO</span>
+              <strong style="font-family:var(--display);font-size:16px">Componentes detectados y perfiles recomendados</strong>
+            </div>
+            <div class="head-actions">
+              <button class="btn btn-ghost btn-mini" id="btnDetectAgain" type="button" data-sfx="click">
+                <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+                Volver a detectar
+              </button>
+            </div>
+          </div>
+          <div id="homePerfBody"><div class="mini-note">Detectando componentes del PC…</div></div>
+        </div>
+      </section>
+
+      <!-- ============================== ONLINE ============================== -->
+      <section class="panel" id="panel-online">
+        <div class="panel-head">
+          <div>
+            <span class="kicker plain">MENYOO ONLINE · SALAS Y SERVIDORES</span>
+            <h2>Online</h2>
+            <p>Juega online con Menyoo 4.3.1: crea una sala privada, únete con un código de invitación o entra en un servidor de la lista pública. Para jugar online Bease te pedirá conectar tu cuenta de Discord (solo nombre y foto de perfil).</p>
+          </div>
+          <div class="head-actions">
+            <div class="relay-chips" id="onlineRelays"></div>
+            <button class="btn btn-ghost btn-mini" id="btnOnlineRefresh" type="button" data-sfx="click">
+              <svg viewBox="0 0 24 24" id="onlineRefreshIco"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+              <span id="onlineRefreshLabel">Actualizar</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="banner locked hidden online-gate menyoo-gate" id="onlineMenyooGate"></div>
+
+        <div class="banner locked hidden online-gate" id="onlineGate">
+          <span class="online-gate-ico" aria-hidden="true" id="onlineGateAvatar"></span>
+          <div class="online-gate-text">
+            <strong id="onlineGateTitle">Necesitas tu cuenta de Discord para jugar online</strong>
+            <span id="onlineGateSub">Solo se usa tu nombre y foto de perfil.</span>
+          </div>
+          <button class="btn btn-primary btn-mini" id="btnOnlineGateAction" type="button" data-sfx="click">Conectar Discord</button>
+        </div>
+
+        <div class="online-actions">
+          <div class="card glass online-card">
+            <div class="online-card-head">
+              <span class="online-card-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M4 20V9.5L12 4l8 5.5V20"/><path d="M9 20v-6h6v6"/><path d="M12 8.5v3M10.5 10h3"/></svg>
+              </span>
+              <div><strong>Crear sala privada</strong><small>Tu PC hospeda la sala con Menyoo Online y tú entras como host. El código te lo puedes pasar a tus amigos o invitarlos desde Amigos.</small></div>
+            </div>
+            <div class="online-form-grid">
+              <label class="online-field online-field-wide"><span>Nombre de la sala (opcional)</span>
+                <input id="roomName" type="text" maxlength="40" spellcheck="false" autocomplete="off" placeholder="Ej. Noche de coleo">
+              </label>
+              <label class="online-field"><span>Máx. jugadores (2–16)</span>
+                <input id="roomMax" type="number" min="2" max="16" step="1" value="8">
+              </label>
+              <label class="online-field"><span>Contraseña (opcional)</span>
+                <input id="roomPass" type="text" maxlength="64" spellcheck="false" autocomplete="off" placeholder="Se genera una si lo dejas vacío">
+              </label>
+              <label class="online-check"><input type="checkbox" id="roomPublic"> <span>Listar en servidores públicos</span></label>
+            </div>
+            <div class="online-card-foot">
+              <button class="btn btn-primary btn-mini" id="btnCreateRoom" type="button" data-sfx="click">Crear sala privada</button>
+              <span class="online-status" id="createRoomStatus"></span>
+            </div>
+          </div>
+
+          <div class="card glass online-card">
+            <div class="online-card-head">
+              <span class="online-card-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/></svg>
+              </span>
+              <div><strong>Unirse por código</strong><small>Pega un código de invitación, un código de sala de 6 caracteres o una dirección <code>ip:puerto</code>. Si el servidor pide contraseña, escríbela aquí.</small></div>
+            </div>
+            <div class="online-form-grid">
+              <label class="online-field online-field-wide"><span>Código o dirección</span>
+                <input id="joinCode" type="text" maxlength="200" spellcheck="false" autocomplete="off" placeholder="Código de invitación, sala o 127.0.0.1:27025">
+              </label>
+              <label class="online-field"><span>Contraseña (si la pide)</span>
+                <input id="joinCodePass" type="text" maxlength="64" spellcheck="false" autocomplete="off" placeholder="Opcional">
+              </label>
+            </div>
+            <div class="online-card-foot">
+              <button class="btn btn-primary btn-mini" id="btnJoinCode" type="button" data-sfx="click">Unirse</button>
+              <span class="online-status" id="joinCodeStatus"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card glass online-room hidden" id="onlineRoomCard"></div>
+
+        <div class="card glass online-servers">
+          <div class="card-head">
+            <div>
+              <span class="kicker plain" style="margin-bottom:4px">LISTA PÚBLICA · RELÉS OFICIALES</span>
+              <strong class="online-h">Servidores Menyoo</strong>
+              <div class="online-sub" id="onlineServersMeta">—</div>
+            </div>
+            <div class="head-actions">
+              <div class="online-search">
+                <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m15.8 15.8 4.2 4.2"/></svg>
+                <input id="onlineServerSearch" type="search" placeholder="Filtrar por nombre, región o etiqueta…" spellcheck="false" autocomplete="off">
+              </div>
+            </div>
+          </div>
+          <div class="online-status hidden" id="onlineServersError"></div>
+          <div class="online-list online-servers-list" id="onlineServersList"><div class="online-empty">Cargando servidores…</div></div>
+        </div>
+      </section>
+
+      <!-- ============================== AMIGOS ============================== -->
+      <section class="panel" id="panel-friends">
+        <div class="panel-head">
+          <div>
+            <span class="kicker plain">AMIGOS BEASE · SALAS P2P</span>
+            <h2>Amigos</h2>
+            <p>Añade amigos con su código Bease, mira quién está jugando y únete a su sala con un clic. Los amigos de Bease no dependen de Discord; Discord se usa solo para tu nombre y avatar al jugar online.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost btn-mini" id="btnFriendsRefresh" type="button" data-sfx="click">
+              <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+              Actualizar
+            </button>
+          </div>
+        </div>
+
+        <div class="friends-login-banner hidden" id="friendsLoginBanner">
+          <span class="online-card-ico discord friends-login-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 6.8C6.9 7.2 5.4 7.9 4.3 8.9 2.8 11.7 2.3 14.6 2.5 17.5c1.6 1.2 3.2 1.9 4.9 2.3.4-.5.7-1.1 1-1.7-.6-.2-1.2-.5-1.8-.9l.4-.3c2.9 1.4 6.1 1.4 9 0l.4.3c-.6.4-1.2.7-1.8.9.3.6.6 1.2 1 1.7 1.7-.4 3.3-1.1 4.9-2.3.2-3.4-.6-6.3-2-9.1-1.1-1-2.6-1.7-4.2-2.1l-.6 1.2c-.9-.2-1.8-.2-2.7 0z"/><circle cx="8.7" cy="13.2" r="1.4" fill="#fff" stroke="none"/><circle cx="15.3" cy="13.2" r="1.4" fill="#fff" stroke="none"/></svg></span>
+          <div class="friends-login-text">
+            <strong id="friendsLoginTitle">Inicia sesión con Discord para jugar online</strong>
+            <span id="friendsLoginSub">Tus amigos Bease y tu código funcionan sin Discord; para unirte a salas o crear la tuya necesitas tu perfil de Discord.</span>
+          </div>
+          <button class="btn btn-primary btn-mini" id="btnFriendsLoginBanner" type="button" data-sfx="click">Iniciar sesión</button>
+        </div>
+
+        <div class="banner locked hidden online-gate menyoo-gate menyoo-gate-compact" id="friendsMenyooGate"></div>
+
+        <div class="friends-bease-grid">
+          <div class="card glass bease-card" id="beaseMeCard"><div class="online-empty">Cargando tu código de amigo…</div></div>
+          <div class="card glass bease-card bease-add-card">
+            <div class="online-card-head">
+              <span class="online-card-ico"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3 2.8-4.6 5.5-4.6s4.9 1.6 5.5 4.6"/><path d="M18.5 8v6M15.5 11h6"/></svg></span>
+              <div>
+                <strong>Añadir amigo</strong>
+                <small>Pega el código <code>bease1…</code> que te haya pasado tu amigo. El tuyo está en la tarjeta de al lado.</small>
+              </div>
+            </div>
+            <textarea id="friendCardInput" class="bease-card-input" rows="2" spellcheck="false" autocomplete="off" placeholder="bease1… (código de amigo completo)" aria-label="Código de amigo Bease"></textarea>
+            <div class="online-card-foot">
+              <button class="btn btn-primary btn-mini" id="btnAddBeaseFriend" type="button" data-sfx="click">Añadir amigo</button>
+              <span class="online-status hidden" id="friendAddStatus"></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card glass bease-friends-card" id="beaseFriendsCard">
+          <div class="card-head">
+            <div>
+              <span class="kicker plain" style="margin-bottom:4px">TUS AMIGOS BEASE</span>
+              <strong class="online-h">Amigos Bease</strong>
+              <div class="online-sub" id="beaseFriendsMeta">—</div>
+            </div>
+            <span class="online-live" id="beaseFriendsLive"><i></i> En vivo</span>
+          </div>
+          <div class="online-list" id="beaseFriendsList"><div class="online-empty">Cargando amigos…</div></div>
+        </div>
+
+        <div class="friends-discord-head">
+          <span class="kicker plain">DISCORD · PERFIL Y LOGIN</span>
+          <p>Discord se usa solo para tu nombre y avatar. Es obligatorio tener la sesión iniciada para jugar online; tus amigos Bease y tu código no dependen de Discord.</p>
+        </div>
+
+        <div class="friends-top">
+          <div class="card glass friends-auth" id="friendsAuthCard"></div>
+          <div class="card glass friends-room hidden" id="friendsRoomCard"></div>
+        </div>
+
+        <div class="card glass friends-list-card hidden" id="friendsDiscordCard">
+          <div class="card-head">
+            <div>
+              <span class="kicker plain" style="margin-bottom:4px">DISCORD · LISTA DE AMIGOS</span>
+              <strong class="online-h">Amigos en Discord</strong>
+              <div class="online-sub" id="friendsMeta">—</div>
+            </div>
+            <span class="online-live" id="friendsLive"><i></i> En vivo</span>
+          </div>
+          <div class="online-status hidden" id="friendsNotice"></div>
+          <div class="online-list" id="friendsList"><div class="online-empty">Conecta Discord para ver a tus amigos.</div></div>
+        </div>
+      </section>
+
+      <!-- ============================== MODS ============================== -->
+      <section class="panel" id="panel-mods">
+        <div class="panel-head">
+          <div>
+            <span class="kicker plain">PLUGINS Y AÑADIDOS DE VODKA</span>
+            <h2>Mods</h2>
+            <p>Todo lo que hay en la carpeta <code>mods</code> de VODKA. Activa o desactiva plugins <code>.asi</code> / <code>.dll</code>, instala un ZIP y borra con copia de seguridad. Se aplica al abrir VODKA (ciérralo para cambiar).</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost btn-mini" id="btnModsRefresh" type="button" data-sfx="click">
+              <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+              Refrescar
+            </button>
+            <button class="btn btn-ghost btn-mini" id="btnModsOpen" type="button" data-sfx="click">
+              <svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg>
+              Abrir carpeta
+            </button>
+          </div>
+        </div>
+
+        <div class="banner locked hidden" id="modsBanner">
+          <svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="9" rx="2.5"/></svg>
+          <span>VODKA está abierto: ciérralo para activar, desactivar, instalar o borrar mods.</span>
+        </div>
+
+        <div class="segmented mw-seg" id="modsSegment" role="group" aria-label="Vista de mods">
+          <button class="seg-btn active" id="modsSegLocal" type="button" data-sfx="select" aria-pressed="true">Instalados</button>
+          <button class="seg-btn" id="modsSegExplore" type="button" data-sfx="select" aria-pressed="false">Explorar mods</button>
+        </div>
+
+        <div id="modsLocalView">
+          <div class="card glass menyoo-card hidden" id="menyooModsCard"></div>
+
+          <div class="mods-toolbar glass-soft">
+            <input id="modsZipPath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Ruta de un archivo o carpeta de mod, o ZIP (ej. C:\Descargas\MiMod\ o C:\Descargas\MiMod.asi)">
+            <button class="btn btn-ghost btn-mini" id="btnModsPick" type="button" data-sfx="click">Elegir archivo…</button>
+            <button class="btn btn-ghost btn-mini" id="btnModsPickFolder" type="button" data-sfx="click">Elegir carpeta…</button>
+            <button class="btn btn-primary btn-mini" id="btnModsInstall" type="button" data-sfx="click">Instalar mod</button>
+          </div>
+          <div class="mini-note" id="modsSummary" style="margin:2px 6px 12px">Cargando mods…</div>
+          <div class="mod-list" id="modsList"></div>
+        </div>
+
+        <div id="modwebsPanel" class="mw-panel hidden" hidden>
+          <div class="mw-head">
+            <h3 class="mw-title">Explorar mods</h3>
+            <p class="mw-lead">Catálogos de ViceMods y PortWatch. Descarga y previsualiza antes de instalar en mods.</p>
+          </div>
+          <div class="mw-sources" id="modwebsSources" role="group" aria-label="Fuente de catálogo">
+            <button class="mw-source active" type="button" data-mw-source="vicemods" data-sfx="select" aria-pressed="true">ViceMods</button>
+            <button class="mw-source" type="button" data-mw-source="portwatch" data-sfx="select" aria-pressed="false">PortWatch</button>
+          </div>
+          <div class="mw-controls glass-soft">
+            <div class="mw-search">
+              <input id="modwebsSearch" class="mods-input mw-search-input" type="search" maxlength="80" spellcheck="false" autocomplete="off" placeholder="Buscar mod..." aria-label="Buscar mod">
+              <button class="btn btn-primary btn-mini" id="modwebsSearchBtn" type="button" data-sfx="click">Buscar</button>
+            </div>
+            <select id="modwebsCat" class="mw-select" aria-label="Categoría">
+              <option value="">Todo</option>
+            </select>
+            <select id="modwebsSort" class="mw-select" aria-label="Orden">
+              <option value="relevance">Relevancia</option>
+            </select>
+          </div>
+          <div class="mw-status-row">
+            <span class="online-status mw-status" id="modwebsStatus" aria-live="polite"></span>
+            <button class="btn btn-ghost btn-mini hidden" id="modwebsRetry" type="button" data-sfx="click">Reintentar</button>
+          </div>
+          <div class="mw-list" id="modwebsList"></div>
+          <div class="mw-more-row">
+            <button class="btn btn-ghost btn-mini hidden" id="modwebsMore" type="button" data-sfx="click">Cargar más</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================== AJUSTES ============================== -->
+      <section class="panel" id="panel-settings">
+        <div class="panel-head">
+          <div>
+            <span class="kicker plain">CONFIGURACIÓN DE VODKA</span>
+            <h2>Ajustes</h2>
+            <p>Los cambios se escriben en <code>settings.ini</code> con copia de seguridad automática. Se aplican al relanzar el juego. ¿Buscas algo más concreto? Prueba <strong>Config libre</strong>.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost btn-mini" id="btnDiscard" data-sfx="click" disabled>Descartar</button>
+            <button class="btn btn-primary btn-mini" id="btnSave" data-sfx="none" disabled>Guardar cambios</button>
+          </div>
+        </div>
+
+        <div class="banner locked hidden" id="settingsBanner">
+          <svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="9" rx="2.5"/></svg>
+          <span id="settingsBannerText">Cierra el juego para poder editar los ajustes.</span>
+        </div>
+
+        <div class="card glass config-tools" id="configToolsCard">
+          <div class="config-tools-info">
+            <strong>Copias y traslado de configuración</strong>
+            <span>Exporta un ZIP con tu configuración de Bease o importa los ajustes de una instalación de VODKA o MioLauncherVI.</span>
+          </div>
+          <div class="config-tools-actions">
+            <button class="btn btn-ghost btn-mini" id="btnConfigExport" type="button" data-sfx="click">
+              <svg viewBox="0 0 24 24"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg>
+              Exportar configuración
+            </button>
+            <button class="btn btn-ghost btn-mini" id="btnConfigMigrate" type="button" data-sfx="click">
+              <svg viewBox="0 0 24 24"><path d="M4 7h11M12 4l3 3M20 17H9M12 20l-3-3M4 7v10M20 17V7"/></svg>
+              Migrar configuración
+            </button>
+          </div>
+        </div>
+
+        <div id="settingsGroups"></div>
+
+        <div class="dirty-note" id="dirtyNote">Cambios sin guardar</div>
+
+        <details class="raw-card glass folder-card" id="folderDetails">
+          <summary>
+            <span class="raw-ico"><svg viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h3.6l2 2.2h7.4a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span>
+            <span class="raw-summary-text">
+              <strong>Carpeta de VODKA</strong>
+              <small id="vodkaDirSummary">Comprobando…</small>
+            </span>
+            <span class="raw-chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+          </summary>
+          <div class="raw-body">
+            <div class="folder-row">
+              <input id="vodkaDirInput" type="text" spellcheck="false" autocomplete="off" placeholder="C:\...\VODKA">
+              <button class="btn btn-ghost btn-mini" id="btnAutoVodkaDir" type="button" data-sfx="click">Automático</button>
+              <button class="btn btn-primary btn-mini" id="btnSaveVodkaDir" type="button" data-sfx="click">Guardar</button>
+            </div>
+            <div class="raw-note" id="vodkaDirNote">Carpeta donde está instalado VODKA (con vodka.exe y los lanzadores). Se detecta sola; cámbiala si lo tienes en otro sitio.</div>
+          </div>
+        </details>
+
+        <button class="f10-link glass-soft" id="btnOpenWizard" type="button" data-sfx="tab">
+          <span class="f10-link-ico"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></span>
+          <span class="f10-link-text"><strong>Asistente de configuración</strong><small>Vuelve a abrir el asistente: carpetas del juego/partidas, tema, fuentes, sonido, rendimiento de tu PC y perfil recomendado.</small></span>
+          <svg class="f10-link-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+
+        <button class="f10-link glass-soft" id="btnGoFreedom" type="button" data-sfx="tab">
+          <span class="f10-link-ico"><svg viewBox="0 0 24 24"><path d="m9 8-4 4 4 4M15 8l4 4-4 4M13.2 5.5l-2.4 13"/></svg></span>
+          <span class="f10-link-text"><strong>Config libre · estilo F10</strong><small>Los 126 ajustes del menú F10 de VODKA y un editor de texto libre para <code>settings.ini</code>.</small></span>
+          <svg class="f10-link-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </section>
+
+      <!-- ============================== CONFIG LIBRE (F10) ============================== -->
+      <section class="panel" id="panel-freedom">
+        <div class="panel-head">
+          <div>
+            <span class="kicker plain">CONFIG LIBRE · ESTILO F10</span>
+            <h2>Config libre</h2>
+            <p>Los <strong id="f10Total">126</strong> ajustes que VODKA ofrece en su menú <strong>F10</strong>, más un editor de texto libre de <code>settings.ini</code>. Copia de seguridad automática en cada guardado.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost btn-mini" id="btnDiscardF10" data-sfx="click" disabled>Descartar</button>
+            <button class="btn btn-primary btn-mini" id="btnSaveF10" data-sfx="none" disabled>Guardar cambios</button>
+          </div>
+        </div>
+
+        <div class="banner locked hidden" id="f10Banner">
+          <svg viewBox="0 0 24 24"><path d="M7 11V8a5 5 0 0 1 10 0v3"/><rect x="5" y="11" width="14" height="9" rx="2.5"/></svg>
+          <span id="f10BannerText">VODKA está abierto: cierra el juego para editar la configuración.</span>
+        </div>
+
+        <div class="f10-toolbar glass-soft">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m15.8 15.8 4.2 4.2"/></svg>
+            <input id="f10Search" type="search" placeholder="Buscar por nombre, clave o valor…" spellcheck="false" autocomplete="off">
+            <button id="f10SearchClear" class="search-clear" type="button" title="Limpiar búsqueda" data-sfx="click">✕</button>
+          </div>
+          <div class="f10-filters" id="f10Filters">
+            <button class="chip-btn active" data-filter="all" type="button" data-sfx="tab">Todos</button>
+            <button class="chip-btn" data-filter="picture" type="button" data-sfx="tab">Menú F10</button>
+            <button class="chip-btn" data-filter="untested" type="button" data-sfx="tab">Sin probar</button>
+            <button class="chip-btn" data-filter="changed" type="button" data-sfx="tab">Modificados</button>
+          </div>
+          <span class="f10-count" id="f10Count">—</span>
+        </div>
+
+        <div id="f10List" class="f10-list"></div>
+        <div class="dirty-note" id="dirtyNoteF10">Cambios sin guardar</div>
+
+        <details class="raw-card glass" id="rawDetails">
+          <summary>
+            <span class="raw-ico"><svg viewBox="0 0 24 24"><path d="m9 8-4 4 4 4M15 8l4 4-4 4"/></svg></span>
+            <span class="raw-summary-text">
+              <strong>Editor libre de <code>settings.ini</code></strong>
+              <small>Texto completo del archivo: escribe cualquier <code>clave = valor</code> sin límites de menú. Se valida el formato, se avisa de claves o valores raros y se guarda con backup.</small>
+            </span>
+            <span class="raw-chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+          </summary>
+          <div class="raw-body">
+            <textarea id="rawEditor" spellcheck="false" autocomplete="off" placeholder="Cargando settings.ini…"></textarea>
+            <div class="raw-actions">
+              <span class="raw-note" id="rawNote">Se guarda con copia de seguridad automática. Bloqueado con VODKA abierto.</span>
+              <button class="btn btn-ghost btn-mini" id="btnReloadRaw" type="button" data-sfx="click">Recargar</button>
+              <button class="btn btn-primary btn-mini" id="btnSaveRaw" type="button" data-sfx="none">Guardar texto</button>
+            </div>
+            <div class="raw-warnings" id="rawWarnings"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ============================== MONITOR ============================== -->
+      <section class="panel" id="panel-monitor">
+        <div class="panel-head">
+          <div>
+            <span class="kicker plain">TELEMETRÍA EN VIVO</span>
+            <h2>Monitor</h2>
+            <p>Se actualiza solo leyendo el log de la última sesión de VODKA.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-ghost btn-mini" id="btnExportLogs" type="button" data-sfx="click">
+              <svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg>
+              Exportar logs
+            </button>
+            <button class="btn btn-ghost btn-mini" id="btnRefreshMonitor" type="button" data-sfx="click">
+              <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+              Refrescar
+            </button>
+          </div>
+        </div>
+
+        <div class="monitor-grid">
+          <div class="card glass monitor-fps tilt">
+            <div class="card-head">
+              <span class="stat-label">Rendimiento base</span>
+              <span class="stat-chip" id="monUpdated">—</span>
+            </div>
+            <div class="fps-big"><span id="monFps">—</span><small>fps</small></div>
+            <div class="fps-sub" id="monMs">Sin datos de la sesión</div>
+            <canvas id="sparkline" height="120"></canvas>
+          </div>
+
+          <div class="card glass monitor-vram tilt">
+            <div class="card-head">
+              <span class="stat-label">Memoria de la tarjeta</span>
+              <span class="stat-chip" id="monLevel">—</span>
+            </div>
+            <div class="vram-numbers">
+              <div><span class="stat-label">En uso</span><strong id="monCard">—</strong></div>
+              <div><span class="stat-label">Presupuesto</span><strong id="monBudget">—</strong></div>
+              <div><span class="stat-label">Margen mínimo</span><strong id="monHeadroom">—</strong></div>
+            </div>
+            <div class="bar big"><div class="bar-fill" id="monVramBar"></div></div>
+            <div class="chip-row" id="monChips"></div>
+          </div>
+
+          <div class="card glass monitor-signals tilt">
+            <div class="card-head"><span class="stat-label">Señales de imagen</span></div>
+            <div class="signal-row"><span>DLSS</span><strong id="monDlss">—</strong></div>
+            <div class="signal-row"><span>Reflejos de agua</span><strong id="monWater">—</strong></div>
+            <div class="signal-row"><span>Generación de frames</span><strong id="monFg">—</strong></div>
+            <div class="signal-row"><span>Resolución de salida</span><strong id="monOutput">—</strong></div>
+          </div>
+
+          <div class="card glass monitor-issues tilt">
+            <div class="card-head">
+              <span class="stat-label">Avisos y errores</span>
+              <span class="stat-chip" id="monIssuesChip">—</span>
+            </div>
+            <div id="monIssues" class="issues-list"></div>
+          </div>
+        </div>
+
+        <div class="card glass mon-solver-card" id="monSolver" role="region" aria-label="Solucionador de problemas">
+          <div class="card-head">
+            <span class="stat-label">Solucionador de problemas</span>
+            <span class="stat-chip" id="monSolverChip">—</span>
+          </div>
+          <div id="monSolverBody" class="solver-body"></div>
+        </div>
+      </section>
+
+      <!-- ============================== COPIAS ============================== -->
+      <section class="panel" id="panel-backups">
+        <div class="panel-head">
+          <div>
+            <span class="kicker plain">HISTORIAL DE CONFIGURACIÓN</span>
+            <h2>Copias de seguridad</h2>
+            <p>Copias de <code>settings.ini</code>. Restaurar crea antes una copia del estado actual.</p>
+          </div>
+        </div>
+        <div class="saves-card" id="savesCard">
+          <div class="saves-head">
+            <span class="saves-ico"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1z"/><path d="M8 4v5h7V4M8 15h8"/></svg></span>
+            <div class="saves-title">
+              <strong>Partidas guardadas</strong>
+              <small id="savesDirText">Comprobando…</small>
+            </div>
+            <div class="head-actions">
+              <button class="btn btn-ghost btn-mini" id="btnSavesOpen" type="button" data-sfx="click">Abrir carpeta</button>
+            </div>
+          </div>
+          <div class="saves-stats" id="savesStats"></div>
+          <div class="mods-toolbar" style="padding:8px 10px;margin:8px 0 0;background:transparent;border:0;box-shadow:none">
+            <button class="btn btn-primary btn-mini" id="btnSavesExport" type="button" data-sfx="click">Exportar partidas (.zip)</button>
+            <input id="savesImportPath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Ruta de un ZIP de partidas para importar">
+            <button class="btn btn-ghost btn-mini" id="btnSavesPick" type="button" data-sfx="click">Elegir ZIP…</button>
+            <button class="btn btn-ghost btn-mini" id="btnSavesImport" type="button" data-sfx="click">Importar</button>
+          </div>
+          <div class="saves-backups" id="savesBackups"></div>
+        </div>
+        <div class="backup-list" id="backupList"></div>
+      </section>
+
+      <!-- ============================== NOVEDADES ============================== -->
+      <section class="panel" id="panel-updates">
+        <div class="panel-head">
+          <div>
+            <span class="kicker plain">ACTUALIZACIONES E HISTORIAL</span>
+            <h2>Novedades</h2>
+            <p>Historial de cambios de Bease y comprobación de nuevas versiones.</p>
+          </div>
+          <div class="head-actions">
+            <span class="version-pill">Versión actual <strong id="updateVersion">—</strong></span>
+          </div>
+        </div>
+
+        <div class="upd-grid">
+          <div class="upd-box" id="updBease">
+            <h4>Bease <span class="upd-ver" id="updBeaseVer">v—</span></h4>
+            <p>Aplicación, interfaz y asistente. La actualización se descarga y se aplica sola al cerrar Bease (se vuelve a abrir).</p>
+            <div class="upd-status" id="updBeaseStatus">Sin comprobar.</div>
+            <div class="card-actions">
+              <button class="btn btn-primary btn-mini" id="btnUpdBease" type="button" data-sfx="click" disabled>Descargar y aplicar</button>
+            </div>
+          </div>
+          <div class="upd-box" id="updVodka">
+            <h4>VODKA <span class="upd-ver" id="updVodkaVer">v—</span></h4>
+            <p>Motor y overlay Bease recompilado. Se actualiza sobre tu carpeta de VODKA conservando mods, partidas y ajustes.</p>
+            <div class="upd-status" id="updVodkaStatus">Sin comprobar.</div>
+            <div class="card-actions">
+              <button class="btn btn-primary btn-mini" id="btnUpdVodka" type="button" data-sfx="click" disabled>Descargar y aplicar</button>
+            </div>
+          </div>
+        </div>
+        <div class="card glass update-card">
+          <div class="update-row">
+            <div class="setting-info">
+              <strong>Buscar actualizaciones</strong>
+              <span>Comprueba si hay versiones nuevas de Bease y de VODKA en el repositorio oficial.</span>
+            </div>
+            <button class="btn btn-primary btn-mini" id="btnCheckUpdates" type="button" data-sfx="click">
+              <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
+              Buscar actualizaciones
+            </button>
+          </div>
+          <div class="update-status" id="updateStatus">Pulsa «Buscar actualizaciones» para comprobar si hay una versión nueva.</div>
+        </div>
+        <div class="mini-note" id="updNote" style="margin:-6px 6px 14px"></div>
+
+        <div class="section-card glass" id="vodkaBox" style="margin:0 0 16px">
+          <div class="card-head">
+            <div>
+              <span class="kicker plain" style="margin-bottom:4px">VODKA INCLUIDO · INSTALACIÓN TODO DE UNA</span>
+              <strong style="font-family:var(--display);font-size:16px">Instalar o reparar VODKA desde Bease</strong>
+            </div>
+            <div class="head-actions">
+              <button class="btn btn-ghost btn-mini" id="btnVodkaPickDest" type="button" data-sfx="click">Elegir carpeta…</button>
+            </div>
+          </div>
+          <div class="card-actions" style="margin-top:0">
+            <input id="vodkaInstallDest" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta destino (por defecto, la de VODKA actual)">
+            <button class="btn btn-primary btn-mini" id="btnVodkaInstall" type="button" data-sfx="click">Instalar VODKA incluido</button>
+          </div>
+          <div class="upd-status" id="vodkaInstallStatus" style="margin-top:9px"></div>
+          <div class="mini-note" id="vodkaInstallNote" style="margin-top:6px"></div>
+        </div>
+
+        <div class="changelog-head-row">
+          <span class="group-title"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h9"/></svg>Historial de cambios</span>
+        </div>
+        <div class="changelog-list" id="changelogList"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span class="foot-brand">BEASE</span>
+      <span class="foot-gold gold-text">VODKA CONTROL</span>
+      <span class="dot-sep"></span>
+      <span id="footVersion">v0.3.7</span>
+      <span class="dot-sep"></span>
+      <span id="footVodka">VODKA 0.7.7</span>
+      <span class="dot-sep"></span>
+      <span id="clock">—</span>
+      <button class="link-btn" id="btnCloseApp" type="button" data-sfx="click">Cerrar app</button>
+      <a id="btnSuggestions" class="link-btn suggestions-link" href="https://discord.gg/uRyqwdjZH" target="_blank" rel="noopener noreferrer" data-sfx="click" title="Sugerencias y avisos en Discord">Sugerencias</a>
+      <a id="kofiTipBtn" class="kofi-fab" href="https://ko-fi.com/S2P42COIXY" target="_blank" rel="noopener noreferrer" data-sfx="click" aria-label="Enviar propina por Ko-fi (abre ko-fi.com en el navegador)" title="Enviar propina por Ko-fi">
+        <svg class="kofi-fab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <path d="M4.6 9.4h10.9v5.1a4.4 4.4 0 0 1-4.4 4.4H9a4.4 4.4 0 0 1-4.4-4.4V9.4Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M15.5 10.3h1.6a2.4 2.4 0 0 1 0 4.8h-1.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M8.2 6.7c-.9-.9.7-1.7-.1-2.9M11.7 6.7c-.9-.9.7-1.7-.1-2.9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          <path d="M10.5 13.2c.45-.85.95-1.35 1.45-1.75.5.4 1 .9 1.45 1.75-.4.75-.95 1.25-1.45 1.55-.5-.3-1.05-.8-1.45-1.55Z" fill="currentColor" stroke="none"/>
+        </svg>
+        <span class="kofi-fab-label">Enviar propina</span>
+      </a>
+    </footer>
+  </div>
+
+  <!-- ===================== POPOVER AMBIENTE ===================== -->
+  <div class="popover" id="ambPop" role="dialog" aria-label="Ambiente" aria-hidden="true">
+    <div class="pop-head">
+      <span class="gold-text pop-title">AMBIENTE</span>
+      <button class="pop-close" id="ambClose" type="button" title="Cerrar" data-sfx="close">✕</button>
+    </div>
+    <div class="pop-row col">
+      <div class="pop-info"><strong>Tema de Bease</strong><span>Claro, Oscuro, Rosa chicle o Verde lima. Solo cambia la interfaz de Bease; el overlay de VODKA mantiene sus 2 temas (azul, blanco y negro).</span></div>
+      <div class="segmented pop-seg" id="themeSeg" role="group" aria-label="Tema">
+        <button class="seg-btn" type="button" data-theme="light" data-sfx="select"><strong>Claro</strong></button>
+        <button class="seg-btn" type="button" data-theme="dark" data-sfx="select"><strong>Oscuro</strong></button>
+        <button class="seg-btn" type="button" data-theme="bubblegum" data-sfx="select"><strong>Rosa chicle</strong></button>
+        <button class="seg-btn" type="button" data-theme="lime" data-sfx="select"><strong>Verde lima</strong></button>
+      </div>
+    </div>
+    <div class="pop-row col">
+      <div class="pop-info"><strong>Paquete de fuentes</strong><span id="fontPackLabel">Snow</span></div>
+      <div class="pop-chips" id="fontPackChips">
+        <button class="chip-btn" type="button" data-font="snow" data-sfx="select">Snow</button>
+        <button class="chip-btn" type="button" data-font="modern" data-sfx="select">Moderna</button>
+        <button class="chip-btn" type="button" data-font="classic" data-sfx="select">Clásica</button>
+        <button class="chip-btn" type="button" data-font="mono" data-sfx="select">Mono</button>
+      </div>
+    </div>
+    <div class="pop-row col">
+      <div class="pop-info"><strong>Paquete de sonido</strong><span id="soundPackLabel">Campanillas de invierno</span></div>
+      <div class="pop-chips" id="soundPackChips">
+        <button class="chip-btn" type="button" data-sound="snow" data-sfx="none">Snow</button>
+        <button class="chip-btn" type="button" data-sound="crystal" data-sfx="none">Cristal</button>
+        <button class="chip-btn" type="button" data-sound="retro" data-sfx="none">Retro 8-bit</button>
+      </div>
+    </div>
+    <div class="pop-row">
+      <div class="pop-info"><strong>Modo navideño</strong><span>Guirnalda, gorro, árbol, bola, regalos y destellos.</span></div>
+      <label class="switch"><input type="checkbox" id="chkChristmas"><span class="slider"></span></label>
+    </div>
+    <div class="pop-row">
+      <div class="pop-info"><strong>Sonidos</strong><span>Campanillas, clics y efectos distintos en cada botón.</span></div>
+      <label class="switch"><input type="checkbox" id="chkSounds"><span class="slider"></span></label>
+    </div>
+    <div class="pop-row">
+      <div class="pop-info"><strong>Volumen</strong><span id="volLabel">70%</span></div>
+      <input type="range" id="rngVolume" class="range" min="0" max="100" step="5" value="70">
+    </div>
+    <div class="pop-row">
+      <div class="pop-info"><strong>Nieve</strong><span>Copos y ventisca de fondo.</span></div>
+      <label class="switch"><input type="checkbox" id="chkSnow"><span class="slider"></span></label>
+    </div>
+    <button class="btn btn-ghost btn-mini pop-test" id="btnTestSound" type="button" data-sfx="none">
+      <svg viewBox="0 0 24 24"><path d="M5 10v4h3l4 3.5v-11L8 10z"/><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10"/></svg>
+      Probar sonido
+    </button>
+  </div>
+
+  <!-- ===================== ASISTENTE DE PRIMERA APERTURA ===================== -->
+  <div id="wizard" class="wizard" aria-hidden="true">
+    <div class="wiz-card glass" role="dialog" aria-modal="true" aria-labelledby="wizTitle">
+      <div class="wiz-head">
+        <div class="wiz-badge" aria-hidden="true">
+          <svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M24 6v36M8.4 15l31.2 18M39.6 15 8.4 33"/><path d="M24 12l-4-3.5M24 12l4-3.5M24 36l-4 3.5M24 36l4 3.5"/></g></svg>
+        </div>
+        <div class="wiz-title">
+          <strong id="wizTitle">Configura Bease en 1 minuto</strong>
+          <span>Primera apertura · todo se puede cambiar después</span>
+        </div>
+        <button class="wiz-skip" id="wizSkip" type="button" data-sfx="close">Saltar por ahora</button>
+      </div>
+      <div class="wiz-progress"><i id="wizProgressFill"></i></div>
+      <div class="wiz-steps" id="wizSteps">
+        <span class="wiz-step" data-step="0"><i class="wiz-dot">1</i>Carpetas</span>
+        <span class="wiz-step" data-step="1"><i class="wiz-dot">2</i>Partidas</span>
+        <span class="wiz-step" data-step="2"><i class="wiz-dot">3</i>Estilo</span>
+        <span class="wiz-step" data-step="3"><i class="wiz-dot">4</i>Tu PC</span>
+        <span class="wiz-step" data-step="4"><i class="wiz-dot">5</i>Perfil</span>
+      </div>
+      <div class="wiz-body">
+        <!-- Paso 1: carpetas -->
+        <div class="wiz-pane" data-pane="0">
+          <h3>¿Dónde están el juego y VODKA?</h3>
+          <p>Bease usa estas dos carpetas para lanzar el juego, editar los ajustes y gestionar los mods. Se detectan solas; cámbialas si las tienes en otro disco.</p>
+          <div class="wiz-field">
+            <label for="wizGameDir">Carpeta del juego (donde está el ejecutable del juego)</label>
+            <div class="wiz-input-row">
+              <input class="wiz-input" id="wizGameDir" type="text" spellcheck="false" autocomplete="off" placeholder="C:\Games\YourGame">
+              <button class="btn btn-ghost btn-mini" type="button" data-browse="game" data-sfx="click">Examinar…</button>
+            </div>
+            <div class="wiz-hint" id="wizGameHint">—</div>
+          </div>
+          <div class="wiz-field">
+            <label for="wizVodkaDir">Carpeta de VODKA (donde está <code>vodka.exe</code>)</label>
+            <div class="wiz-input-row">
+              <input class="wiz-input" id="wizVodkaDir" type="text" spellcheck="false" autocomplete="off" placeholder="C:\VODKA">
+              <button class="btn btn-ghost btn-mini" type="button" data-browse="vodka" data-sfx="click">Examinar…</button>
+            </div>
+            <div class="wiz-hint" id="wizVodkaHint">—</div>
+          </div>
+          <details class="raw-card glass-soft" id="wizInstallBox" style="margin-top:4px">
+            <summary>
+              <span class="raw-ico"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg></span>
+              <span class="raw-summary-text"><strong>¿No tienes VODKA? Instálalo desde Bease</strong><small id="wizInstallSummary">Comprobando si Bease incluye VODKA…</small></span>
+              <span class="raw-chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="raw-body">
+              <div class="wiz-input-row">
+                <input class="wiz-input" id="wizInstallDest" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta donde instalar VODKA (ej. C:\VODKA)">
+                <button class="btn btn-ghost btn-mini" type="button" data-browse="dest" data-sfx="click">Examinar…</button>
+              </div>
+              <div class="card-actions">
+                <button class="btn btn-primary btn-mini" id="btnWizInstall" type="button" data-sfx="click">Instalar VODKA incluido</button>
+                <span class="mini-note" id="wizInstallNote">Copia VODKA (con el overlay Bease) y crea los dos lanzadores. Si ya existe, guarda copia de vodka.exe.</span>
+              </div>
+            </div>
+          </details>
+        </div>
+
+        <!-- Paso 2: partidas -->
+        <div class="wiz-pane" data-pane="1">
+          <h3>Tus partidas guardadas</h3>
+          <p>Aquí se guardan las partidas del juego. Desde <strong>Copias</strong> podrás exportarlas a un ZIP para pasarlas a otro PC o recuperarlas, con copia de seguridad automática.</p>
+          <div class="wiz-field">
+            <label for="wizSavesDir">Carpeta de partidas</label>
+            <div class="wiz-input-row">
+              <input class="wiz-input" id="wizSavesDir" type="text" spellcheck="false" autocomplete="off" placeholder="Déjalo vacío para usar la carpeta automática de VODKA">
+              <button class="btn btn-ghost btn-mini" type="button" data-browse="saves" data-sfx="click">Examinar…</button>
+              <button class="btn btn-ghost btn-mini" id="btnWizSavesAuto" type="button" data-sfx="click">Automática</button>
+            </div>
+            <div class="wiz-hint" id="wizSavesHint">—</div>
+          </div>
+          <div class="wiz-summary" id="wizSavesSummary"></div>
+          <div class="card-actions">
+            <button class="btn btn-ghost btn-mini" id="btnWizSavesOpen" type="button" data-sfx="click">Abrir carpeta</button>
+            <button class="btn btn-primary btn-mini" id="btnWizSavesExport" type="button" data-sfx="click">Exportar partidas</button>
+          </div>
+          <div class="mini-note" style="margin-top:8px">Cierra VODKA antes de exportar o importar partidas.</div>
+        </div>
+
+        <!-- Paso 3: estilo -->
+        <div class="wiz-pane" data-pane="2">
+          <h3>Ponle tu estilo</h3>
+          <p>Elige tema, fuentes y sonido. Puedes cambiarlo cuando quieras desde el botón de <strong>Ambiente</strong> de la barra superior.</p>
+          <div class="wiz-field">
+            <label>Tema</label>
+            <div class="wiz-choice-grid" id="wizThemeGrid">
+              <button class="wiz-choice" type="button" data-wiz-theme="light" data-sfx="select">
+                <span class="swatch"><i style="background:#ffffff"></i><i style="background:#e8f0fc"></i><i style="background:#1f66ff"></i></span>
+                <strong>Claro</strong><small>Blanco y azul, como siempre.</small>
+              </button>
+              <button class="wiz-choice" type="button" data-wiz-theme="dark" data-sfx="select">
+                <span class="swatch"><i style="background:#1b212b"></i><i style="background:#2b3442"></i><i style="background:#f5c451"></i></span>
+                <strong>Oscuro pizarra</strong><small>Relieve, letras blancas con bloom y dorados brillantes.</small>
+              </button>
+            </div>
+          </div>
+          <div class="wiz-field">
+            <label>Paquete de fuentes</label>
+            <div class="wiz-choice-grid" id="wizFontGrid">
+              <button class="wiz-choice" type="button" data-wiz-font="snow" data-sfx="select"><strong style="font-family:'Segoe UI Black','Arial Black',sans-serif">Snow</strong><small>Deportiva y llamativa (por defecto).</small></button>
+              <button class="wiz-choice" type="button" data-wiz-font="modern" data-sfx="select"><strong style="font-family:'Segoe UI Variable Display','Segoe UI',sans-serif;letter-spacing:.02em">Moderna</strong><small>Limpia, con menos contraste de grosor.</small></button>
+              <button class="wiz-choice" type="button" data-wiz-font="classic" data-sfx="select"><strong style="font-family:'Segoe UI',Tahoma,sans-serif;font-weight:600">Clásica</strong><small>Clásica de Windows, suave.</small></button>
+              <button class="wiz-choice" type="button" data-wiz-font="mono" data-sfx="select"><strong style="font-family:'Cascadia Mono',Consolas,monospace">Mono</strong><small>Técnica, tipo terminal.</small></button>
+            </div>
+          </div>
+          <div class="wiz-field">
+            <label>Paquete de sonido</label>
+            <div class="wiz-choice-grid" id="wizSoundGrid">
+              <button class="wiz-choice" type="button" data-wiz-sound="snow" data-sfx="none"><strong>Snow</strong><small>Campanillas de invierno (por defecto).</small></button>
+              <button class="wiz-choice" type="button" data-wiz-sound="crystal" data-sfx="none"><strong>Cristal</strong><small>Tonos agudos y brillantes.</small></button>
+              <button class="wiz-choice" type="button" data-wiz-sound="retro" data-sfx="none"><strong>Retro 8-bit</strong><small>Sonidos de chip cuadrado.</small></button>
+            </div>
+            <div class="card-actions"><button class="btn btn-ghost btn-mini" id="btnWizTestSound" type="button" data-sfx="none">Probar sonido</button></div>
+          </div>
+        </div>
+
+        <!-- Paso 4: hardware y rendimiento -->
+        <div class="wiz-pane" data-pane="3">
+          <h3>Tu PC y el rendimiento que puedes esperar</h3>
+          <p id="wizHwIntro">Componentes detectados en este PC y estimación orientativa con los 6 modos de juego disponibles (Series X, Series S, Series X optimizado, Series X ultra calidad, Ultra rendimiento y Series S de serie) en varias resoluciones.</p>
+          <div class="hw-grid" id="wizHwGrid"></div>
+          <div class="glass-soft perf-table-wrap" id="wizPerfWrap"></div>
+          <div class="mini-note" id="wizPerfNote" style="margin-top:8px"></div>
+        </div>
+
+        <!-- Paso 5: resumen y perfil -->
+        <div class="wiz-pane" data-pane="4">
+          <h3>Todo listo: elige tu perfil recomendado</h3>
+          <p>El modo cambia <code>settings.ini</code> (con copia de seguridad). <strong>Series X</strong> es el recomendado y el más bonito; <strong>Series S</strong> es la usada y más ligera si tu PC va justo. También tienes <strong>Series X optimizado</strong> (más fluidez en ciudad con FG 4x), <strong>Series X ultra calidad</strong> (DLSS native + DLSS 5 Neural Rendering), <strong>Ultra rendimiento</strong> (16 GB de RAM / 6 GB de VRAM con DLSS Performance) y <strong>Series S de serie</strong> (valores de serie sin overrides). El lanzador usa el presupuesto de VRAM de la familia del modo (Series X 2600 / Series S 3200).</p>
+          <div class="preset-grid" id="wizPresetGrid"></div>
+          <div class="wiz-summary" id="wizFinalSummary" style="margin-top:14px"></div>
+        </div>
+      </div>
+      <div class="wiz-foot">
+        <span class="wiz-count" id="wizCount">Paso 1 de 5</span>
+        <div class="wiz-foot-actions">
+          <button class="btn btn-ghost btn-mini" id="wizBack" type="button" data-sfx="click">Anterior</button>
+          <button class="btn btn-primary btn-mini" id="wizNext" type="button" data-sfx="click">Siguiente</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODWEBS: FICHA Y VISTA PREVIA ===================== -->
+  <div id="modwebsModal" class="modal mw-modal" aria-hidden="true">
+    <div class="modal-card glass mw-modal-card" id="modwebsDialog" role="dialog" aria-modal="true" aria-labelledby="modwebsModalTitle">
+      <div class="mw-modal-head">
+        <div class="mw-modal-headtext">
+          <span class="mw-modal-kicker" id="modwebsModalSource"></span>
+          <h3 id="modwebsModalTitle">Ficha del mod</h3>
+        </div>
+        <button class="fb-close mw-modal-close" id="modwebsModalClose" type="button" data-sfx="close" aria-label="Cerrar ficha" title="Cerrar">✕</button>
+      </div>
+      <div class="mw-modal-body" id="modwebsModalBody"></div>
+      <div class="mw-modal-foot" id="modwebsModalFoot"></div>
+    </div>
+  </div>
+
+  <!-- ===================== MIGRAR CONFIGURACIÓN ===================== -->
+  <div id="migrateModal" class="modal mw-modal" aria-hidden="true">
+    <div class="modal-card glass mw-modal-card migrate-card" id="migrateDialog" role="dialog" aria-modal="true" aria-labelledby="migrateTitle">
+      <div class="mw-modal-head">
+        <div class="mw-modal-headtext">
+          <span class="mw-modal-kicker">AJUSTES · IMPORTAR DESDE VODKA O MIOLAUNCHERVI</span>
+          <h3 id="migrateTitle">Migrar configuración</h3>
+        </div>
+        <button class="fb-close mw-modal-close" id="migrateClose" type="button" data-sfx="close" aria-label="Cerrar" title="Cerrar">✕</button>
+      </div>
+      <div class="mw-modal-body migrate-body" id="migrateBody"></div>
+      <div class="mw-modal-foot migrate-foot" id="migrateFoot"></div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST / MODAL / MENU DESPLEGABLE ===================== -->
+  <div id="toast" class="toast"></div>
+
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="modal-card glass">
+      <div class="modal-ico">
+        <svg viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 4.3 2.8 17.5A2 2 0 0 0 4.5 20.5h15a2 2 0 0 0 1.7-3L13.7 4.3a2 2 0 0 0-3.4 0Z"/></svg>
+      </div>
+      <h3 id="modalTitle">¿Seguro?</h3>
+      <p id="modalText"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost btn-mini" id="modalCancel" type="button" data-sfx="close">Cancelar</button>
+        <button class="btn btn-primary btn-mini" id="modalConfirm" type="button" data-sfx="click">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== POPUP DE VALORACION (4.º/5.º arranque) ===================== -->
+  <div id="feedbackModal" class="modal" aria-hidden="true">
+    <div class="modal-card glass fb-card" role="dialog" aria-modal="true" aria-labelledby="fbTitle">
+      <button class="fb-close" id="fbClose" type="button" title="Ahora no" data-sfx="close">✕</button>
+      <div class="fb-badge" aria-hidden="true">
+        <svg viewBox="0 0 48 48"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M24 6v36M8.4 15l31.2 18M39.6 15 8.4 33"/><path d="M24 12l-4-3.5M24 12l4-3.5M24 36l-4 3.5M24 36l4 3.5"/><path d="M13.2 19.3l-5 .4M13.2 28.7l-5-.4M34.8 19.3l5 .4M34.8 28.7l5-.4"/></g></svg>
+      </div>
+      <span class="fb-kicker gold-text">BEASE · SNOW EDITION</span>
+      <h3 id="fbTitle">¿Te está gustando Bease?</h3>
+      <p>Tu respuesta es anónima: solo suma un voto al contador.</p>
+      <div class="modal-actions fb-actions">
+        <button class="btn btn-ghost btn-mini" id="fbNo" type="button" data-sfx="click">No</button>
+        <button class="btn btn-primary btn-mini" id="fbYes" type="button" data-sfx="none">Sí, me gusta</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- menú desplegable personalizado -->
+  <div id="ddMenu" class="dd-menu" role="listbox" aria-hidden="true"></div>
+
+  <!-- tiradores de redimensionado (ventana sin marco) -->
+  <div class="rz rz-n" data-edge="top"></div>
+  <div class="rz rz-s" data-edge="bottom"></div>
+  <div class="rz rz-e" data-edge="right"></div>
+  <div class="rz rz-w" data-edge="left"></div>
+  <div class="rz rz-nw" data-edge="topleft"></div>
+  <div class="rz rz-ne" data-edge="topright"></div>
+  <div class="rz rz-sw" data-edge="bottomleft"></div>
+  <div class="rz rz-se" data-edge="bottomright"></div>
+
+  <script src="fx.js"></script>
+  <script src="snow.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
