@@ -86,17 +86,80 @@
         { key: 'reflex', label: 'NVIDIA Reflex', hint: 'Reduce la latencia; Boost mantiene el reloj alto.', type: 'dropdown' },
         { key: 'frame_warp', label: 'Reflex 2 · Frame Warp', hint: 'Corrige la vista según tu cámara antes de presentar.', type: 'toggle' },
         { key: 'motion_blur', label: 'Motion blur', hint: 'Desenfoque de movimiento del motor.', type: 'toggle' },
-        { key: 'rain_fix', label: 'Rain Fix', hint: 'Arreglo oficial de lluvia de VODKA 0.7.7.', type: 'toggle' },
+        { key: 'rain_fix', label: 'Rain Fix', hint: 'Arreglo oficial de lluvia de VODKA.', type: 'toggle' },
         { key: '__stream_budget', label: 'Stream budget (Series X)', hint: 'Presupuesto de streaming en el lanzador de Series X; menor = menos VRAM.', type: 'number' },
       ],
     },
   ];
 
   const DEFAULT_PREFS = {
-    christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light', font_pack: 'snow', sound_pack: 'snow', lang: 'es',
-    overlay_style: 'classic', overlay_theme: 'auto', overlay_accent: 'auto', overlay_lang: 'auto',
+    christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light-blue', font_pack: 'snow', sound_pack: 'snow', lang: 'es',
+    overlay_style: 'classic', overlay_theme: 'auto', overlay_lang: 'auto',
     overlay_scale: 100, overlay_position: 'center', overlay_logo: true, overlay_radius: 18, overlay_shadow: true,
   };
+  const THEME_KEYS = ['light-blue', 'light-pink', 'light-green', 'dark-blue', 'dark-pink', 'dark-green'];
+  const THEME_ALIASES = {
+    light: 'light-blue', dark: 'dark-blue', bubblegum: 'light-pink', lime: 'light-green',
+    bease: 'light-blue', 'bease-light': 'light-blue', 'bease-dark': 'dark-blue',
+  };
+  const THEME_LABELS = {
+    'light-blue': 'Claro · Azul', 'light-pink': 'Claro · Rosa', 'light-green': 'Claro · Verde',
+    'dark-blue': 'Oscuro · Azul', 'dark-pink': 'Oscuro · Rosa', 'dark-green': 'Oscuro · Verde',
+  };
+  function normalizeTheme(v) {
+    if (THEME_KEYS.indexOf(v) >= 0) return v;
+    if (typeof v === 'string' && Object.prototype.hasOwnProperty.call(THEME_ALIASES, v)) return THEME_ALIASES[v];
+    return 'light-blue';
+  }
+  function normalizeOvTheme(v) {
+    if (v === 'auto') return 'auto';
+    if (THEME_KEYS.indexOf(v) >= 0) return v;
+    if (typeof v === 'string' && Object.prototype.hasOwnProperty.call(THEME_ALIASES, v)) return THEME_ALIASES[v];
+    return 'auto';
+  }
+  function themeAccent(v) {
+    const m = /-(blue|pink|green)$/.exec(normalizeTheme(v));
+    return m ? m[1] : 'blue';
+  }
+  function applyThemeLogos() {
+    const src = 'assets/bease-' + themeAccent(prefs.theme) + '.png';
+    for (const img of $$('img.brand-logo, img.tb-logo, img.intro-logo')) {
+      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+    }
+    const icon = $('link[rel="icon"]');
+    if (icon && icon.getAttribute('href') !== src) icon.setAttribute('href', src);
+    syncWindowIcon();
+  }
+  const BOOT_PREFS_KEY = 'bease.bootPrefs.v1';
+  const BOOT_PREF_FIELDS = ['theme', 'christmas', 'snow', 'font_pack', 'lang', 'sound_pack', 'volume'];
+  function readBootPrefs() {
+    try {
+      const raw = localStorage.getItem(BOOT_PREFS_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+      return normalizeLoadedPrefs(parsed);
+    } catch (_) { return null; }
+  }
+  function saveBootPrefs() {
+    try {
+      const out = {};
+      for (const k of BOOT_PREF_FIELDS) out[k] = prefs[k];
+      out.theme = normalizeTheme(prefs.theme);
+      out.lang = prefs.lang === 'en' ? 'en' : 'es';
+      localStorage.setItem(BOOT_PREFS_KEY, JSON.stringify(out));
+    } catch (_) { /* noop */ }
+  }
+  function normalizeLoadedPrefs(raw) {
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    const out = { ...DEFAULT_PREFS };
+    for (const k of Object.keys(DEFAULT_PREFS)) {
+      if (Object.prototype.hasOwnProperty.call(src, k)) out[k] = src[k];
+    }
+    out.theme = normalizeTheme(src.theme);
+    out.overlay_theme = normalizeOvTheme(src.overlay_theme);
+    return out;
+  }
   const FONT_LABELS = { snow: 'Snow', modern: 'Moderna', classic: 'Clásica', mono: 'Mono' };
   const SOUND_LABELS = { snow: 'Campanillas de invierno', crystal: 'Cristal', retro: 'Retro 8-bit' };
 
@@ -144,13 +207,118 @@
   let hwLoading = false;
   let presetsList = [];
   let presetsLoaded = false;
+  // v0.3.7: configuraciones personalizadas de settings.ini
+  let customConfigs = [];
+  let customConfigsLoaded = false;
+  let customConfigsError = false;
+  let customConfigMode = 'create';
+  let customConfigEditingId = null;
+  let customConfigSubmitting = false;
   let savesState = null;
   let savesLoaded = false;
   let modsState = null;
   let modsLoaded = false;
   let vodkaStatus = null;
-  let wizard = { open: false, step: 0, first: false, theme: 'light', font: 'snow', sound: 'snow', preset: null, origGame: '', origVodka: '', origSaves: '', savesTouched: false, hw: null };
+  let wizard = { open: false, step: 0, first: false, theme: 'light-blue', font: 'snow', sound: 'snow', preset: null, origGame: '', origVodka: '', origSaves: '', savesTouched: false, packUltimate: false, packVice: false, packsTouched: false, hw: null };
   let wizInited = false;
+
+  // ------------------------------------------------------------------ launcher generico (VODKA, Tequila, LARP, GUI/custom)
+  function normalizeLauncher(src) {
+    const root = (src && typeof src === 'object') ? src : {};
+    let l = (root.launcher && typeof root.launcher === 'object') ? root.launcher : null;
+    if (!l) {
+      const found = !!root.vodka_found;
+      l = {
+        found,
+        dir: root.launcher_dir || root.vodka_dir || '',
+        exe: found ? 'vodka.exe' : '',
+        kind: found ? 'vodka' : '',
+        name: found ? 'VODKA' : '—',
+        version: root.vodka_version || '',
+        mode: 'cli', cli_family: true,
+        launchers: root.launchers || {},
+      };
+    }
+    const found = l.found !== undefined ? !!l.found : !!(l.dir || l.exe || l.name);
+    let name = l.name;
+    if (!name || (!found && (name === '-' || name === '—')) || name === '-' || name === '—') {
+      if (!found) name = '—';
+      else if (l.kind === 'tequila') name = 'Tequila';
+      else if (l.kind === 'larp') name = 'LARP';
+      else if (l.kind === 'vodka') name = 'VODKA';
+      else name = 'Launcher';
+    }
+    return {
+      found,
+      dir: l.dir || '',
+      exe: l.exe || '',
+      exe_path: l.exe_path || '',
+      kind: l.kind || '',
+      name,
+      version: l.version || '',
+      mode: l.mode || '',
+      cli_family: l.cli_family !== false,
+      supports: l.supports || {},
+      launchers: l.launchers || root.launchers || {},
+      configuredKind: root.launcher_kind || '',
+      configuredExe: root.launcher_exe || '',
+    };
+  }
+  function launcherDisplayName(l) {
+    if (l && l.found && l.name && l.name !== '—' && l.name !== '-') return l.name;
+    return 'Launcher';
+  }
+  function launcherLabelFrom(l) {
+    const nm = launcherDisplayName(l);
+    const ver = (l && l.version) ? l.version : '—';
+    return nm + ' ' + ver;
+  }
+  function launcherFromState() {
+    if (state) return normalizeLauncher(state);
+    if (cfgInfo) return normalizeLauncher(cfgInfo);
+    return null;
+  }
+  function launcherLabel() {
+    const l = launcherFromState();
+    return l ? launcherLabelFrom(l) : 'Launcher —';
+  }
+  function launcherName() {
+    const l = state ? normalizeLauncher(state) : null;
+    if (l && l.found && l.name && l.name !== '—') return l.name;
+    return 'VODKA';
+  }
+  function launchNameUpper() { return String(launcherName()).toUpperCase(); }
+  function launcherVersionFromState() {
+    if (!state) return '';
+    const l = normalizeLauncher(state);
+    return l.version || state.vodka_version || '';
+  }
+  function applyLauncherVersionUI() {
+    const l = state ? normalizeLauncher(state) : null;
+    const label = l ? launcherLabelFrom(l) : 'Launcher —';
+    const ver = l ? (l.version || state.vodka_version || '') : '';
+    const tb = $('#tbVer') || $('.tb-ver');
+    if (tb) {
+      const v = (state && state.version) ? state.version : '0.4.0';
+      const s = 'v' + v + ' · ' + label;
+      if (tb.textContent !== s) tb.textContent = s;
+    }
+    const fv = $('#footVodka');
+    if (fv && fv.textContent !== label) fv.textContent = label;
+    const uv = $('#updVodkaVer');
+    if (uv) uv.textContent = 'v' + (ver || '—');
+    const sub = $('#btnLaunch .btn-labels small');
+    if (sub && !launching) {
+      const s = label + ' · clima dinámico';
+      if (sub.textContent !== s) sub.textContent = s;
+    }
+  }
+  function launcherKindForUi(info, l) {
+    const raw = String((info && info.launcher_kind) || (l && l.found ? l.kind : '') || 'auto').toLowerCase();
+    if (raw === 'vodka' || raw === 'tequila') return raw;
+    if (!raw || raw === 'auto') return 'auto';
+    return 'custom';
+  }
 
   // ------------------------------------------------------------------ utilidades
   async function api(path, method = 'GET', body) {
@@ -398,7 +566,7 @@
     for (const key of Object.keys(state.allowed || {})) {
       if ((draft[key] ?? '') !== (state.settings[key] ?? '')) return true;
     }
-    return draftStream !== state.stream_budget;
+    return draftStream !== (state.stream_budget ?? 2600);
   }
 
   function diffChanges() {
@@ -772,11 +940,11 @@
       btnX.setAttribute('aria-pressed', prefs.christmas ? 'true' : 'false');
       btnX.title = (prefs.christmas ? 'Desactivar' : 'Activar') + ' el modo navideño';
     }
-    const theme = ['dark', 'bubblegum', 'lime'].includes(prefs.theme) ? prefs.theme : 'light';
+    const theme = normalizeTheme(prefs.theme);
     $$('#themeSeg [data-theme]').forEach(b => {
       const on = b.dataset.theme === theme;
       b.classList.toggle('active', on);
-      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     $$('#fontPackChips [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === (prefs.font_pack || 'snow')));
     $$('#soundPackChips [data-sound]').forEach(b => b.classList.toggle('active', b.dataset.sound === (prefs.sound_pack || 'snow')));
@@ -805,13 +973,16 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.3.7' : 'Bease · VODKA Control 0.3.7';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.0' : 'Bease · VODKA Control 0.4.0';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
-    for (const t of ['dark', 'bubblegum', 'lime']) {
+    prefs.theme = normalizeTheme(prefs.theme);
+    for (const t of THEME_KEYS) {
       document.body.classList.toggle('theme-' + t, prefs.theme === t);
     }
+    applyThemeLogos();
+    if (activeTab === 'monitor') drawSparkline();
     for (const f of ['snow', 'classic', 'modern', 'mono']) document.body.classList.toggle('font-' + f, (prefs.font_pack || 'snow') === f);
     if (window.SFX) {
       if (window.SFX.setPack) window.SFX.setPack(prefs.sound_pack || 'snow');
@@ -822,6 +993,7 @@
     syncOverlayUI();
     if (window.BeaseFX) window.BeaseFX.setDust(!!prefs.christmas);
     if (prefs.christmas) buildGarland();
+    saveBootPrefs();
   }
 
   let audioReady = false;
@@ -845,7 +1017,7 @@
       sfx('error');
       return false;
     }
-    prefs = { ...DEFAULT_PREFS, ...(r.prefs || {}) };
+    prefs = normalizeLoadedPrefs(r.prefs);
     applyPrefs();
     return true;
   }
@@ -866,7 +1038,7 @@
       sfx('xmasOff');
     }
     api('/api/prefs', 'POST', { changes: { christmas: next } }).then(r => {
-      if (r && r.ok) { prefs = { ...DEFAULT_PREFS, ...(r.prefs || {}) }; applyPrefs(); }
+      if (r && r.ok) { prefs = normalizeLoadedPrefs(r.prefs); applyPrefs(); }
       else { prefs.christmas = prev; applyPrefs(); toast('No se pudo guardar el modo navideño.', 'bad'); }
     });
   }
@@ -946,13 +1118,26 @@
       sfx('sparkle');
       setTimeout(() => sfx('save'), 260);
     });
-    $$('#themeSeg [data-theme]').forEach(b => b.addEventListener('click', () => {
-      const t = ['light', 'dark', 'bubblegum', 'lime'].includes(b.dataset.theme) ? b.dataset.theme : 'light';
-      if ((prefs.theme || 'light') === t) return;
+    const themeBtns = $$('#themeSeg [data-theme]');
+    const pickTheme = (raw) => {
+      const th = normalizeTheme(raw);
+      if (normalizeTheme(prefs.theme) === th) return;
       unlockAudio();
-      sfx(t === 'light' ? 'toggle' : 'toggleOn');
+      sfx(th.indexOf('dark-') === 0 ? 'toggleOn' : 'toggle');
       // persistPrefs aplica al instante y revierte prefs/clases si el POST falla.
-      persistPrefs({ theme: t });
+      persistPrefs({ theme: th });
+    };
+    themeBtns.forEach(b => b.addEventListener('click', () => pickTheme(b.dataset.theme)));
+    themeBtns.forEach((b, i) => b.addEventListener('keydown', (ev) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].indexOf(ev.key) < 0) return;
+      ev.preventDefault();
+      let ni = i;
+      if (ev.key === 'Home') ni = 0;
+      else if (ev.key === 'End') ni = themeBtns.length - 1;
+      else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowUp') ni = (i - 1 + themeBtns.length) % themeBtns.length;
+      else ni = (i + 1) % themeBtns.length;
+      themeBtns[ni].focus();
+      pickTheme(themeBtns[ni].dataset.theme);
     }));
     $$('#fontPackChips [data-font]').forEach(b => b.addEventListener('click', () => {
       const f = b.dataset.font || 'snow';
@@ -1044,27 +1229,26 @@
   }
 
   // ------------------------------------------------------------------ overlay del juego (overlay 2)
-  const OV_THEME_KEYS = ['light', 'dark', 'bubblegum', 'lime'];
-  const OV_ACCENT_KEYS = ['auto', 'blue', 'pink', 'green'];
+  const OV_THEME_KEYS = THEME_KEYS;
   const OV_LANG_KEYS = ['auto', 'es', 'en'];
   const OV_POS_KEYS = ['center', 'top-left', 'top-right', 'bottom-left', 'bottom-right'];
+  const OV_LIGHT_NEUTRALS = { bg: '#f7f8fb', elevated: '#ffffff', surface: '#eef1f6', hover: '#e2e7ef', border: '#d9e1ec', borderStrong: '#c2cddc', fg: '#0f172a', muted: '#334155', subtle: '#64748b', ok: '#0f9d74', warn: '#8a6d00', danger: '#e0483d', stage: 'linear-gradient(160deg, #f2f4f8, #fbfcfe)' };
+  const OV_DARK_NEUTRALS = { bg: '#0f1115', elevated: '#16191e', surface: '#1e2229', hover: '#272c35', border: '#343b46', borderStrong: '#4c5666', fg: '#ffffff', muted: '#d3dae5', subtle: '#98a2b3', ok: '#4ade80', warn: '#e8d44d', danger: '#ff7b70', stage: 'linear-gradient(160deg, #1a1d23, #0f1115)' };
   const OV_PALETTES = {
-    light: { bg: '#f8fbff', elevated: '#ffffff', surface: '#eaf3ff', hover: '#dbe9fc', border: '#d5e3f8', borderStrong: '#bdd3f2', fg: '#0c1f3f', muted: '#3f5273', subtle: '#7387a4', accent: '#1f66ff', ok: '#0f9d74', warn: '#8a6d00', danger: '#e0483d', stage: 'linear-gradient(160deg, #eef5ff, #f8fbff)' },
-    dark: { bg: '#141a23', elevated: '#1b212b', surface: '#232b37', hover: '#2a3341', border: '#3a4557', borderStrong: '#56667e', fg: '#ffffff', muted: '#d3deee', subtle: '#98a9c1', accent: '#4d8dff', ok: '#4ade80', warn: '#e8d44d', danger: '#ff7b70', stage: 'linear-gradient(160deg, #1c2430, #141a23)' },
-    bubblegum: { bg: '#fff2f9', elevated: '#fff7fc', surface: '#ffe6f3', hover: '#ffd8ec', border: '#f2c4dd', borderStrong: '#e7a4c9', fg: '#3b0f2e', muted: '#63224a', subtle: '#7d4162', accent: '#c81e86', ok: '#0b6b47', warn: '#7a5c00', danger: '#b3212f', stage: 'linear-gradient(160deg, #fff0f8, #ffe6f3)' },
-    lime: { bg: '#f5ffe6', elevated: '#fbfff2', surface: '#ecffd2', hover: '#ddffb4', border: '#d6f0a8', borderStrong: '#bfe284', fg: '#1e2e08', muted: '#40571a', subtle: '#55702a', accent: '#3f7300', ok: '#0b6b47', warn: '#6b6b00', danger: '#a8232f', stage: 'linear-gradient(160deg, #f4ffe2, #ecffd2)' },
+    'light-blue': Object.assign({}, OV_LIGHT_NEUTRALS, { accent: '#1f66ff' }),
+    'light-pink': Object.assign({}, OV_LIGHT_NEUTRALS, { accent: '#c81e86' }),
+    'light-green': Object.assign({}, OV_LIGHT_NEUTRALS, { accent: '#3f7300' }),
+    'dark-blue': Object.assign({}, OV_DARK_NEUTRALS, { accent: '#4d8dff' }),
+    'dark-pink': Object.assign({}, OV_DARK_NEUTRALS, { accent: '#ec4fb2' }),
+    'dark-green': Object.assign({}, OV_DARK_NEUTRALS, { accent: '#7dc41e' }),
   };
-  const OV_ACCENTS_LIGHT = { blue: '#1f66ff', pink: '#c81e86', green: '#3f7300' };
-  const OV_ACCENTS_DARK = { blue: '#4d8dff', pink: '#ec4fb2', green: '#7dc41e' };
   const OV_CLASSIC_PALETTE = { bg: '#ffffff', elevated: '#ffffff', surface: '#eef3fb', hover: '#e3edfc', border: '#cfdaec', borderStrong: '#a8c0e6', fg: '#141a23', muted: '#475569', subtle: '#64748b', accent: '#1f66ff', ok: '#0f9d74', warn: '#8a6d00', danger: '#e0483d', stage: 'linear-gradient(160deg, #eef2f8, #ffffff)' };
 
   function overlayPrefsEffective() {
     const style = prefs.overlay_style === 'bease' ? 'bease' : 'classic';
-    const appTheme = OV_THEME_KEYS.includes(prefs.theme) ? prefs.theme : 'light';
-    const othemePref = ['auto'].concat(OV_THEME_KEYS).includes(prefs.overlay_theme) ? prefs.overlay_theme : 'auto';
+    const appTheme = normalizeTheme(prefs.theme);
+    const othemePref = ['auto'].concat(THEME_KEYS).includes(normalizeOvTheme(prefs.overlay_theme)) ? normalizeOvTheme(prefs.overlay_theme) : 'auto';
     const theme = othemePref === 'auto' ? appTheme : othemePref;
-    const accentPref = OV_ACCENT_KEYS.includes(prefs.overlay_accent) ? prefs.overlay_accent : 'auto';
-    const accent = accentPref === 'auto' ? (theme === 'bubblegum' ? 'pink' : theme === 'lime' ? 'green' : 'blue') : accentPref;
     const olangPref = OV_LANG_KEYS.includes(prefs.overlay_lang) ? prefs.overlay_lang : 'auto';
     const lang = olangPref === 'auto' ? (prefs.lang === 'en' ? 'en' : 'es') : olangPref;
     let scale = Number(prefs.overlay_scale); if (!Number.isFinite(scale)) scale = 100; scale = Math.max(75, Math.min(150, Math.round(scale)));
@@ -1072,7 +1256,7 @@
     const logo = prefs.overlay_logo !== false;
     let radius = Number(prefs.overlay_radius); if (!Number.isFinite(radius)) radius = 18; radius = Math.max(0, Math.min(24, Math.round(radius)));
     const shadow = prefs.overlay_shadow !== false;
-    return { style, appTheme, othemePref, theme, accentPref, accent, olangPref, lang, scale, pos, logo, radius, shadow };
+    return { style, appTheme, othemePref, theme, olangPref, lang, scale, pos, logo, radius, shadow };
   }
 
   function renderOverlayPreview(ov) {
@@ -1115,9 +1299,7 @@
       stage.setAttribute('aria-label', t('Vista previa del overlay 1'));
       return;
     }
-    const base = OV_PALETTES[ov.theme] || OV_PALETTES.light;
-    const accentMap = ov.theme === 'dark' ? OV_ACCENTS_DARK : OV_ACCENTS_LIGHT;
-    const pal = Object.assign({}, base, { accent: accentMap[ov.accent] || base.accent });
+    const pal = OV_PALETTES[ov.theme] || OV_PALETTES['light-blue'];
     stage.dataset.style = 'bease';
     stage.dataset.pos = ov.pos;
     stage.dataset.shadow = ov.shadow ? '1' : '0';
@@ -1146,11 +1328,6 @@
     });
     $$('#ovThemeSeg [data-ov-theme]').forEach(b => {
       const on = b.dataset.ovTheme === ov.othemePref;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-checked', on ? 'true' : 'false');
-    });
-    $$('#ovAccentSeg [data-ov-accent]').forEach(b => {
-      const on = b.dataset.ovAccent === ov.accentPref;
       b.classList.toggle('active', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
@@ -1221,7 +1398,6 @@
     bindRadioGroup('#ovStyleGrid [data-overlay-style]', 'overlayStyle', (v) => setOv('overlay_style', v === 'bease' ? 'bease' : 'classic'));
     bindRadioGroup('#wizOverlayGrid [data-wiz-overlay]', 'wizOverlay', (v) => setOv('overlay_style', v === 'bease' ? 'bease' : 'classic'));
     bindRadioGroup('#ovThemeSeg [data-ov-theme]', 'ovTheme', (v) => setOv('overlay_theme', v));
-    bindRadioGroup('#ovAccentSeg [data-ov-accent]', 'ovAccent', (v) => setOv('overlay_accent', v));
     bindRadioGroup('#ovLangSeg [data-ov-lang]', 'ovLang', (v) => setOv('overlay_lang', v));
     bindRadioGroup('#ovPosSeg [data-ov-pos]', 'ovPos', (v) => setOv('overlay_position', v));
     const lg = $('#ovLogo');
@@ -1472,13 +1648,23 @@
   }
 
   // ------------------------------------------------------------------ ventana nativa
-  function hostApi(name) {
+  function hostApi(name, ...args) {
     try {
       if (window.pywebview && window.pywebview.api && typeof window.pywebview.api[name] === 'function') {
-        return window.pywebview.api[name]();
+        return window.pywebview.api[name](...args);
       }
     } catch (_) { /* noop */ }
     return null;
+  }
+
+  let lastWindowIconAccent = '';
+  function syncWindowIcon(force) {
+    const accent = themeAccent(prefs.theme);
+    if (!force && accent === lastWindowIconAccent) return;
+    const p = hostApi('set_theme_icon', accent);
+    if (p === null || p === undefined) return;
+    lastWindowIconAccent = accent;
+    if (typeof p.then === 'function') p.catch(() => { /* host sin set_theme_icon */ });
   }
 
   function refreshMaxIcon() {
@@ -1549,6 +1735,7 @@
     window.addEventListener('pywebviewready', () => {
       document.body.classList.add('host');
       startMaxIconPoll();
+      syncWindowIcon(true);
       setTimeout(() => { refreshMaxIcon(); positionIndicator(); }, 80);
     });
     startMaxIconPoll();
@@ -1577,10 +1764,36 @@
     const running = !!state.game_running;
     const lab = $('#launchLabel'), btn = $('#btnLaunch'), sub = $('#btnLaunch .btn-labels small');
     const lbl = profile === 'x' ? 'Series X' : 'Series S';
-    if (lab) lab.textContent = launching ? 'Lanzando…' : (running ? 'VODKA en ejecución' : 'Jugar · ' + lbl + (onlineActive() ? ' · Online' : ''));
-    if (sub) sub.textContent = launching ? 'Preparando el lanzador' : 'VODKA 0.7.7 · clima dinámico';
+    const lname = launcherName();
+    if (lab) lab.textContent = launching ? 'Lanzando…' : (running ? lname + ' en ejecución' : 'Jugar · ' + lbl + (onlineActive() ? ' · Online' : ''));
+    if (sub) sub.textContent = launching ? 'Preparando el lanzador' : launcherLabel() + ' · clima dinámico';
     if (btn) { btn.disabled = running || launching; btn.classList.toggle('busy', launching); }
     const stop = $('#btnStop'); if (stop) stop.disabled = !running && !launching;
+    const cb = $('#btnHomeCheats');
+    if (cb) {
+      const online = onlineActive();
+      cb.disabled = running || launching || online;
+      cb.title = online
+        ? 'En una sala online los cheats los controla la sala, no este botón.'
+        : 'Activa el menú completo de Menyoo al jugar en solitario.';
+    }
+  }
+
+  let homeCheatsOn = localStorage.getItem('bease.homeCheats') === '1';
+  function renderHomeCheats() {
+    const cb = $('#btnHomeCheats'), lab = $('#homeCheatsLabel');
+    if (cb) cb.setAttribute('aria-pressed', homeCheatsOn ? 'true' : 'false');
+    if (lab) lab.textContent = 'Cheats: ' + (homeCheatsOn ? 'ON' : 'OFF');
+  }
+  function initHomeCheats() {
+    renderHomeCheats();
+    const cb = $('#btnHomeCheats');
+    if (cb) cb.addEventListener('click', () => {
+      homeCheatsOn = !homeCheatsOn;
+      localStorage.setItem('bease.homeCheats', homeCheatsOn ? '1' : '0');
+      renderHomeCheats();
+      toast(homeCheatsOn ? 'Cheats activados para la próxima partida en solitario.' : 'Cheats desactivados.', homeCheatsOn ? 'good' : '');
+    });
   }
 
   function setLaunchVeil(on) {
@@ -1594,9 +1807,12 @@
     const card = $('#launchVeil .launch-card');
     if (card) card.classList.remove('success', 'error');
     const t = $('#launchTitle'), s = $('#launchSub');
-    if (t) t.textContent = 'Iniciando VODKA';
+    if (t) t.textContent = 'Iniciando ' + launchNameUpper();
     if (s) s.textContent = 'Perfil ' + lbl + ' · clima dinámico';
-    $$('#launchSteps .lstep').forEach((el, i) => { el.classList.remove('done'); el.classList.toggle('active', i === 0); });
+    $$('#launchSteps .lstep').forEach((el, i) => {
+      el.classList.remove('done'); el.classList.toggle('active', i === 0);
+      if (i === 1) { const tx = el.querySelector('span:last-child'); if (tx) tx.textContent = 'Arrancando ' + launchNameUpper(); }
+    });
     const bar = $('#launchBarFill'); if (bar) bar.style.width = '8%';
   }
 
@@ -1629,7 +1845,7 @@
 
   async function launchGame() {
     if (launching || !state) return;
-    if (state.game_running) { toast('VODKA ya está abierto.', ''); sfx('tick'); return; }
+    if (state.game_running) { toast(launcherName() + ' ya está abierto.', ''); sfx('tick'); return; }
     const mm = state.menyoo || (onlineState && onlineState.menyoo) || null;
     if (onlineActive() && mm && mm.installed === false) {
       toast('Menyoo DX12 es obligatorio para jugar online. Instálalo en mods desde Bease.', 'bad');
@@ -1655,10 +1871,12 @@
     try {
       await sleep(500);
       setVeilStep(1, 34);
-      const r = await api('/api/launch', 'POST', { console: profile });
-      if (!r || !r.ok) { failLaunch((r && (r.message || r.error)) || 'No se pudo lanzar VODKA.'); return; }
+      const launchBody = { console: profile };
+      if (!onlineActive()) launchBody.cheats = homeCheatsOn;
+      const r = await api('/api/launch', 'POST', launchBody);
+      if (!r || !r.ok) { failLaunch((r && (r.message || r.error)) || ('No se pudo lanzar ' + launcherName() + '.')); return; }
       await sleep(480);
-      setVeilStep(2, 58, 'Arrancando VODKA');
+      setVeilStep(2, 58, 'Arrancando ' + launchNameUpper());
       let up = false;
       for (let i = 0; i < 40; i++) {
         await sleep(750);
@@ -1675,11 +1893,11 @@
         }
       }
       if (!up) {
-        failLaunch('VODKA tardó demasiado en aparecer. Revisa el lanzador o espera unos segundos.');
+        failLaunch(launcherName() + ' tardó demasiado en aparecer. Revisa el lanzador o espera unos segundos.');
         setTimeout(() => refreshState(false), 1500);
         return;
       }
-      setVeilStep(3, 100, 'VODKA en marcha', 'Series ' + (profile === 'x' ? 'X' : 'S') + ' · clima dinámico · buena partida');
+      setVeilStep(3, 100, launchNameUpper() + ' en marcha', 'Series ' + (profile === 'x' ? 'X' : 'S') + ' · clima dinámico · buena partida');
       const card = $('#launchVeil .launch-card'); if (card) card.classList.add('success');
       sfx('launchDone');
       if (window.BeaseFX) window.BeaseFX.celebrate();
@@ -1694,20 +1912,21 @@
   }
 
   function stopGame() {
-    if (!state || !state.game_running) { toast('VODKA no está abierto.', ''); sfx('tick'); return; }
+    if (!state || !state.game_running) { toast(launcherName() + ' no está abierto.', ''); sfx('tick'); return; }
+    const lname = launcherName();
     openModal({
-      title: '¿Detener VODKA?',
-      text: 'Se pedirá a VODKA que se cierre de forma normal. Si tienes una partida en curso, guárdala antes.',
+      title: '¿Detener ' + lname + '?',
+      text: 'Se pedirá a ' + lname + ' que se cierre de forma normal. Si tienes una partida en curso, guárdala antes.',
       confirm: 'Detener juego', cancel: 'Cancelar',
       onConfirm: async () => {
         sfx('stop');
         const r = await api('/api/stop', 'POST', {});
         if (r && r.ok) {
-          toast(r.message || 'VODKA se está cerrando.', 'good');
+          toast(r.message || (lname + ' se está cerrando.'), 'good');
           setTimeout(() => refreshState(false), 1100);
           setTimeout(() => refreshState(false), 3200);
         } else {
-          toast((r && r.message) || 'No se pudo detener VODKA.', 'bad');
+          toast((r && r.message) || ('No se pudo detener ' + lname + '.'), 'bad');
           sfx('error');
         }
       },
@@ -1729,7 +1948,7 @@
     if (!state) return;
     if (state.game_running) { toast('Cierra VODKA antes de guardar la configuración.', 'bad'); sfx('error'); return; }
     const changes = diffChanges();
-    const streamChanged = draftStream !== state.stream_budget;
+    const streamChanged = draftStream !== (state.stream_budget ?? 2600);
     if (!Object.keys(changes).length && !streamChanged) { sfx('tick'); return; }
     if (streamChanged) {
       const v = Number(draftStream);
@@ -1988,11 +2207,13 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.3.7';
-    const curV = (state && state.vodka_version) || '0.7.7';
-    const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + curV;
+    const curB = (state && state.version) || (check && check.current) || '0.4.0';
+    const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
+    const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
-    const fv = $('#footVodka'); if (fv) fv.textContent = 'VODKA ' + curV;
+    const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
+    const tb = $('#tbVer');
+    if (tb) tb.textContent = 'v' + curB + ' · ' + launcherLabel();
     const box = (which, cur, info) => {
       const st = $(which === 'bease' ? '#updBeaseStatus' : '#updVodkaStatus');
       const btn = $(which === 'bease' ? '#btnUpdBease' : '#btnUpdVodka');
@@ -2013,7 +2234,7 @@
       }
     };
     box('bease', curB, check && check.bease);
-    box('vodka', curV, check && check.vodka);
+    box('vodka', curV || '—', check && check.vodka);
   }
 
   async function loadUpdatesData() {
@@ -2088,7 +2309,8 @@
           if (btn) btn.disabled = false;
           toast((ap && ap.error) || 'No se pudo aplicar la actualización.', 'bad'); sfx('error'); return;
         }
-        setBoxStatus('bease', (ap.message || 'Actualización lista.') + ' No cierres Bease: se reiniciará solo.', 'good');
+        setBoxStatus('bease', (ap.message || 'Actualización lista.') + ' Bease se cierra y se vuelve a abrir solo.', 'good');
+        setTimeout(() => { api('/api/shutdown', 'POST', {}); }, 2500);
         toast(ap.message || 'Bease se reiniciará para actualizarse.', 'good');
         sfx('sparkle');
       },
@@ -2146,41 +2368,73 @@
     const vv = $('#btnUpdVodka'); if (vv) vv.addEventListener('click', applyVodkaUpdate);
   }
 
-  // ------------------------------------------------------------------ carpeta de VODKA
+  // ------------------------------------------------------------------ carpeta del launcher
   function applyConfigInfo(info) {
     if (!info) return;
     cfgInfo = info;
-    const ok = !!info.vodka_found;
+    const l = normalizeLauncher(info);
+    const ok = l.found;
     const sum = $('#vodkaDirSummary');
-    if (sum) sum.textContent = (ok ? 'Detectada: ' : 'No encontrada · ') + (info.vodka_dir || '—');
+    if (sum) sum.textContent = ok ? (launcherLabelFrom(l) + ' · ' + (l.dir || '—')) : 'No se detectó ningún launcher';
     const inp = $('#vodkaDirInput');
-    if (inp && document.activeElement !== inp) inp.value = info.vodka_dir || '';
+    if (inp && document.activeElement !== inp) inp.value = l.dir || info.launcher_dir || info.vodka_dir || '';
+    const kindSel = $('#launcherKindSelect');
+    if (kindSel) kindSel.value = launcherKindForUi(info, l);
+    const exeInp = $('#launcherExeInput');
+    if (exeInp && document.activeElement !== exeInp) exeInp.value = info.launcher_exe || '';
     const note = $('#vodkaDirNote');
     if (note) {
       note.className = 'raw-note ' + (ok ? 'good' : 'bad');
       note.textContent = ok
-        ? 'VODKA encontrado en esta carpeta. Lanzar y editar ajustes usará sus lanzadores.'
-        : 'No se encontró VODKA aquí. Indica la carpeta que contiene vodka.exe y los lanzadores.';
+        ? launcherLabelFrom(l) + ' (' + (l.exe || 'launcher') + ') detectado en esta carpeta. Lanzar y editar ajustes usará este launcher.'
+        : 'No se encontró ningún launcher aquí. Indica la carpeta que contiene vodka.exe, tequila.exe u otro launcher.';
     }
     const det = $('#folderDetails');
     if (det && !ok) det.open = true;
   }
 
-  async function saveVodkaDir(value) {
-    const r = await api('/api/config', 'POST', { vodka_dir: value });
-    if (r && typeof r.vodka_dir === 'string') applyConfigInfo(r);
-    if (!r || !r.ok) { toast((r && r.message) || 'No se pudo guardar la carpeta.', 'bad'); sfx('error'); return; }
+  function launcherFormPayload() {
+    const inp = $('#vodkaDirInput'), kindSel = $('#launcherKindSelect'), exeInp = $('#launcherExeInput');
+    return {
+      launcher_dir: (inp && inp.value ? inp.value : '').trim(),
+      launcher_kind: (kindSel && kindSel.value) || 'auto',
+      launcher_exe: (exeInp && exeInp.value ? exeInp.value : '').trim(),
+    };
+  }
+
+  async function saveVodkaDir(payload) {
+    const body = (payload && typeof payload === 'object') ? payload : {
+      launcher_dir: String(payload == null ? '' : payload).trim(),
+      launcher_kind: ($('#launcherKindSelect') && $('#launcherKindSelect').value) || 'auto',
+      launcher_exe: ($('#launcherExeInput') && $('#launcherExeInput').value.trim()) || '',
+    };
+    const r = await api('/api/config', 'POST', body);
+    if (!r || !r.ok) {
+      if (r && (r.launcher || typeof r.launcher_dir === 'string' || typeof r.vodka_dir === 'string')) applyConfigInfo(r);
+      toast((r && (r.message || r.error)) || 'No se pudo guardar la carpeta.', 'bad'); sfx('error');
+      return r;
+    }
     toast(r.message || 'Carpeta guardada.', 'good');
     sfx('toggleOn');
-    const st = await api('/api/state');
-    if (st && st.ok) { state = st; renderAll(); }
+    await refreshConfig();
+    await refreshState(true);
+    await loadVodkaStatus();
+    return r;
   }
 
   function initConfigEvents() {
     const save = $('#btnSaveVodkaDir'), auto = $('#btnAutoVodkaDir'), inp = $('#vodkaDirInput');
-    if (save && inp) save.addEventListener('click', () => saveVodkaDir(inp.value.trim()));
-    if (auto) auto.addEventListener('click', () => { if (inp) inp.value = ''; saveVodkaDir(''); });
-    if (inp) inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); saveVodkaDir(inp.value.trim()); } });
+    const kindSel = $('#launcherKindSelect'), exeInp = $('#launcherExeInput');
+    if (save && inp) save.addEventListener('click', () => saveVodkaDir(launcherFormPayload()));
+    if (auto) auto.addEventListener('click', () => {
+      if (inp) inp.value = '';
+      if (kindSel) kindSel.value = 'auto';
+      if (exeInp) exeInp.value = '';
+      saveVodkaDir({ launcher_dir: '', launcher_kind: 'auto', launcher_exe: '' });
+    });
+    const onEnter = (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); saveVodkaDir(launcherFormPayload()); } };
+    if (inp) inp.addEventListener('keydown', onEnter);
+    if (exeInp) exeInp.addEventListener('keydown', onEnter);
   }
 
   // ------------------------------------------------------------------ valoración (4.º/5.º arranque)
@@ -2264,6 +2518,8 @@
     });
     const solver = $('#monSolver');
     if (solver) solver.addEventListener('click', (ev) => {
+      const fix = ev.target instanceof Element ? ev.target.closest('[data-mon-fix]') : null;
+      if (fix && !fix.disabled) { applyIssueFix(fix); return; }
       const btn = ev.target instanceof Element ? ev.target.closest('[data-mon-action]') : null;
       if (!btn || btn.disabled) return;
       const act = btn.dataset.monAction;
@@ -2621,7 +2877,7 @@
     const running = !!state.game_running;
     const pill = $('#statusPill'), txt = $('#statusText');
     if (pill) pill.classList.toggle('running', running);
-    if (txt) txt.textContent = running ? 'VODKA abierto' : 'En espera';
+    if (txt) txt.textContent = running ? (launcherName() + ' abierto') : 'En espera';
   }
 
   function vramState(c, ratio) {
@@ -2638,8 +2894,17 @@
     return 'Estable';
   }
 
+  function syncHeroWidth() {
+    const seg = $('.profile-block .segmented');
+    const hero = $('.hero-actions');
+    if (!seg || !hero) return;
+    const w = Math.round(seg.getBoundingClientRect().width);
+    if (w > 0) hero.style.width = w + 'px';
+  }
+
   function renderHome() {
     if (!state) return;
+    syncHeroWidth();
     const log = state.log || {};
     const has = !!log.exists;
     const upd = String(log.updated || '');
@@ -2696,6 +2961,55 @@
     const up = state.settings ? state.settings.upscaler_mode : '';
     const gi = state.settings ? state.settings.global_illumination_quality : '';
     setVal($('#homeDlss'), 'DLSS ' + (up ? choiceLabel('upscaler_mode', up) : '—') + ' · GI ' + (gi ? choiceLabel('global_illumination_quality', gi) : '—'));
+    renderHomeNotices();
+  }
+
+  function collectHomeNotices() {
+    const items = [];
+    const l = normalizeLauncher(cfgInfo || {});
+    if (!l.found) {
+      items.push({ text: 'No se detecta VODKA. Configúralo en Ajustes.', tab: 'settings', kind: 'warn' });
+    }
+    if (lastCheck && lastCheck.bease && lastCheck.bease.behind) {
+      items.push({ text: 'Actualización de Bease disponible: v' + lastCheck.bease.latest + '.', tab: 'updates', kind: 'info' });
+    }
+    const payload = vodkaStatus && vodkaStatus.payload;
+    const curV = launcherVersionFromState() || '';
+    if (payload && payload.available && payload.version && !versionAtLeast(curV, payload.version)) {
+      items.push({ text: 'VODKA incluida v' + payload.version + ' sin instalar.', tab: 'updates', kind: 'info' });
+    }
+    const mm = state && (state.menyoo || (onlineState && onlineState.menyoo));
+    if (mm && mm.installed === false) {
+      items.push({ text: 'Menyoo DX12 no está instalado (necesario para jugar online).', tab: 'mods', kind: 'warn' });
+    }
+    const log = state && state.log;
+    if (log && Array.isArray(log.issues) && log.issues.some(x => x && x.severity === 'bad')) {
+      items.push({ text: 'La última sesión tuvo errores. Revisa el Monitor.', tab: 'monitor', kind: 'bad' });
+    }
+    return items;
+  }
+
+  function renderHomeNotices() {
+    const host = $('#homeNotices');
+    if (!host) return;
+    const items = collectHomeNotices();
+    host.innerHTML = '';
+    if (!items.length) {
+      const row = document.createElement('div');
+      row.className = 'home-notice ok';
+      row.innerHTML = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.4 4.4L19 7.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Todo en orden.</span>';
+      host.appendChild(row);
+      return;
+    }
+    items.slice(0, 3).forEach(it => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'home-notice ' + (it.kind || 'info');
+      row.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 8v5M12 16h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>' + escapeHtml(it.text) + '</span>';
+      row.title = it.text;
+      row.addEventListener('click', () => switchTab(it.tab));
+      host.appendChild(row);
+    });
   }
 
   function renderMonitor(log) {
@@ -2870,6 +3184,15 @@
     logs: 'Exportar logs',
   };
 
+  async function applyIssueFix(btn) {
+    btn.disabled = true;
+    const r = await api('/api/issues/fix', 'POST', { id: btn.dataset.monFix });
+    const ok = !!(r && r.ok);
+    toast((r && (r.message || r.error)) || 'No se pudieron aplicar los ajustes.', ok ? 'good' : 'bad');
+    sfx(ok ? 'select' : 'error');
+    if (ok) btn.textContent = 'Aplicado: se nota al relanzar';
+    else btn.disabled = false;
+  }
   function renderMonitorSolver(log, has, issues, issuesRaw) {
     const box = $('#monSolverBody'), chip = $('#monSolverChip');
     if (!box) return;
@@ -2939,6 +3262,27 @@
         });
         if (ol.children.length) item.appendChild(ol);
       }
+      const rec = it.recommended && typeof it.recommended === 'object' ? Object.entries(it.recommended) : [];
+      const bad = Array.isArray(it.keys) ? it.keys : [];
+      const row = document.createElement('div');
+      row.className = 'solver-fix';
+      if (rec.length || bad.length) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-primary btn-mini';
+        b.dataset.monFix = String(it.id || '');
+        b.dataset.sfx = 'click';
+        b.textContent = 'Poner ajustes recomendados';
+        const what = document.createElement('small');
+        what.textContent = bad.length ? bad.join(', ') : rec.map(([k, v]) => k + ' = ' + v).join(' · ');
+        row.appendChild(b);
+        row.appendChild(what);
+      } else {
+        const what = document.createElement('small');
+        what.textContent = 'Sin ajuste automático: sigue los pasos.';
+        row.appendChild(what);
+      }
+      item.appendChild(row);
       wrap.appendChild(item);
     });
     box.appendChild(wrap);
@@ -2959,7 +3303,13 @@
     if (!ctx) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(120,156,214,.24)';
+    const cs = getComputedStyle(document.body);
+    const accentRgb = (cs.getPropertyValue('--accent-rgb') || '').trim() || '31, 102, 255';
+    const accentBlue = (cs.getPropertyValue('--blue') || '').trim() || '#1f66ff';
+    const accentBright = (cs.getPropertyValue('--blue-bright') || '').trim() || '#57a0ff';
+    const accentDeep = (cs.getPropertyValue('--blue-deep') || '').trim() || '#0a3fd0';
+    const accentMuted = (cs.getPropertyValue('--muted') || '').trim() || '#64748b';
+    ctx.strokeStyle = 'rgba(' + accentRgb + ', .22)';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 4]);
     for (let i = 1; i <= 3; i++) {
@@ -2969,7 +3319,7 @@
     ctx.setLineDash([]);
     const hist = (state && state.log && Array.isArray(state.log.fps_history)) ? state.log.fps_history : [];
     if (!hist.length) {
-      ctx.fillStyle = 'rgba(115,135,164,.85)';
+      ctx.fillStyle = accentMuted;
       ctx.font = '600 12px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('Sin historial de fps todavía', w / 2, h / 2 + 4);
@@ -2991,13 +3341,13 @@
     }
     ctx.lineTo(px(data.length - 1), py(data[data.length - 1]));
     const grad = ctx.createLinearGradient(x0, 0, x1, 0);
-    grad.addColorStop(0, '#57a0ff');
-    grad.addColorStop(1, '#1f66ff');
+    grad.addColorStop(0, accentBright);
+    grad.addColorStop(1, accentBlue);
     ctx.strokeStyle = grad;
     ctx.lineWidth = 2.6;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(31,102,255,.45)';
+    ctx.shadowColor = 'rgba(' + accentRgb + ', .45)';
     ctx.shadowBlur = 10;
     ctx.stroke();
     ctx.shadowBlur = 0;
@@ -3005,22 +3355,22 @@
     ctx.lineTo(px(0), y1);
     ctx.closePath();
     const fill = ctx.createLinearGradient(0, y0, 0, y1);
-    fill.addColorStop(0, 'rgba(31,102,255,.26)');
-    fill.addColorStop(1, 'rgba(31,102,255,0)');
+    fill.addColorStop(0, 'rgba(' + accentRgb + ', .26)');
+    fill.addColorStop(1, 'rgba(' + accentRgb + ', 0)');
     ctx.fillStyle = fill;
     ctx.fill();
     const lx = px(data.length - 1), ly = py(data[data.length - 1]);
     ctx.beginPath();
     ctx.arc(lx, ly, 4.2, 0, Math.PI * 2);
     ctx.fillStyle = '#fff';
-    ctx.shadowColor = 'rgba(31,102,255,.85)';
+    ctx.shadowColor = 'rgba(' + accentRgb + ', .85)';
     ctx.shadowBlur = 12;
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.lineWidth = 2.4;
-    ctx.strokeStyle = '#1f66ff';
+    ctx.strokeStyle = accentBlue;
     ctx.stroke();
-    ctx.fillStyle = 'rgba(115,135,164,.95)';
+    ctx.fillStyle = accentDeep;
     ctx.font = '700 10px "Segoe UI", sans-serif';
     ctx.textAlign = 'left';
     ctx.fillText(max.toFixed(1) + ' fps', 12, 13);
@@ -3094,10 +3444,53 @@
     return r;
   }
 
+  function amdReport() {
+    return (hwReport && hwReport.amd && typeof hwReport.amd === 'object') ? hwReport.amd : null;
+  }
+  function vendorIsAmd() {
+    const hw = (hwReport && hwReport.hardware) || {};
+    const a = amdReport();
+    const vendor = String(hw.gpu_vendor || (a && a.vendor) || '').trim().toUpperCase();
+    return vendor === 'AMD';
+  }
+  function amdHomeHtml() {
+    const a = amdReport();
+    if (!a || !vendorIsAmd()) return '';
+    const notes = Array.isArray(a.notes) ? a.notes.filter(Boolean) : [];
+    const noteTxt = notes.length ? notes.join(' · ') : 'Soporte AMD experimental. Empieza con FSR y frame generation off; el cristal del coche puede requerir LARP_AMD_GLASS_PREPASS=0.';
+    const extra = (a.supported === false)
+      ? '<div class="amd-warn" role="alert">VODKA 0.8.1 requiere Radeon RX 6000+ y 8 GB VRAM.</div>'
+      : '';
+    return '<div class="amd-home" data-amd-supported="' + (a.supported === false ? 'false' : 'true') + '">' +
+      '<span class="amd-badge" title="' + escapeHtml(a.rdna || 'RDNA2+') + '">AMD RDNA2+ · experimental</span>' +
+      '<div class="amd-notes">' + escapeHtml(noteTxt) + '</div>' + extra + '</div>';
+  }
+  function presetAmdInfo(p) {
+    return (p && p.amd && typeof p.amd === 'object') ? p.amd : null;
+  }
+  function presetAmdBlocked(p) {
+    if (!vendorIsAmd() || !p) return false;
+    const a = presetAmdInfo(p);
+    if (a && a.compatible === false) return true;
+    return a ? false : p.id === 'x_ultra';
+  }
+  function presetAmdReason(p) {
+    const a = presetAmdInfo(p);
+    if (a && a.reason) return a.reason;
+    if (p && p.id === 'x_ultra') return 'El perfil Series X ultra calidad usa DLSS 5 (Neural Rendering) y requiere NVIDIA RTX.';
+    return '';
+  }
+
   function renderHwChips(hw) {
     if (!hw) return '';
+    const a = amdReport();
+    const vendor = hw.gpu_vendor || (a && a.vendor) || '';
+    const gpuSubParts = [];
+    if (vendor) gpuSubParts.push(String(vendor));
+    if (hw.vram_gb) gpuSubParts.push(hw.vram_gb + ' GB VRAM');
+    if (hw.driver) gpuSubParts.push('driver ' + hw.driver);
     const chips = [
-      ['Tarjeta gráfica', hw.gpu || 'No detectada', (hw.vram_gb ? hw.vram_gb + ' GB VRAM' : '') + (hw.driver ? (hw.vram_gb ? ' · ' : '') + 'driver ' + hw.driver : '')],
+      ['Tarjeta gráfica', hw.gpu || 'No detectada', gpuSubParts.join(' · ')],
       ['Procesador', hw.cpu || 'No detectado', (hw.cores ? hw.cores + ' núcleos' : '') + (hw.threads ? (hw.cores ? ' · ' : '') + hw.threads + ' hilos' : '')],
       ['Memoria RAM', hw.ram_gb ? hw.ram_gb + ' GB' : '—', hw.os || ''],
       ['Pantalla', hw.resolution ? hw.resolution.replace('x', ' × ') : '—', hw.refresh ? hw.refresh + ' Hz' : ''],
@@ -3131,11 +3524,13 @@
     if (!host) return;
     if (!hwReport) {
       host.innerHTML = '<div class="mini-note">' + (hwLoading ? 'Detectando componentes del PC…' : escapeHtml(err || 'No se pudieron detectar los componentes. Pulsa «Volver a detectar».')) + '</div>';
+      const staleAmd = $('#homeAmdNote'); if (staleAmd) staleAmd.innerHTML = '';
       return;
     }
     const hw = hwReport.hardware || {};
     host.innerHTML =
       '<div class="hw-grid">' + renderHwChips(hw) + '</div>' +
+      '<div id="homeAmdNote">' + amdHomeHtml() + '</div>' +
       '<div class="perf-table-wrap glass-soft">' + perfTableHtml(hwReport.estimates) + '</div>' +
       '<div class="mini-note" style="margin-top:8px">' + escapeHtml(hwReport.note || '') + '</div>' +
       '<div class="card-actions" style="margin-top:10px"><span class="mini-note" style="flex:1 1 240px">Modos de juego: se aplican a <code>settings.ini</code> con copia de seguridad. Hay 6 modos disponibles; el lanzador usa el presupuesto de VRAM de su familia (Series X 2600 · Series S 3200).</span>' +
@@ -3155,22 +3550,289 @@
     return presetsList;
   }
 
+  // ------------------------------------------------------------------ configuraciones personalizadas
+  function localizeConfigsNow(root) {
+    try {
+      if (LANG === 'en' && window.BeaseI18n && typeof window.BeaseI18n.refresh === 'function') {
+        window.BeaseI18n.refresh(root);
+      }
+    } catch (_) { /* noop */ }
+  }
+
+  function customConfigNameSuggestion() {
+    const base = t('Mi configuración') || 'Mi configuración';
+    const used = new Set(customConfigs.map(c => String((c && c.name) || '').trim().toLowerCase()));
+    if (!used.has(base.toLowerCase())) return base;
+    for (let i = 2; i < 10000; i++) {
+      const cand = base + ' ' + i;
+      if (!used.has(cand.toLowerCase())) return cand;
+    }
+    return base + ' ' + Date.now();
+  }
+
+  function customConfigMetaText(c) {
+    const n = Number(c && c.count);
+    const count = Number.isFinite(n) ? n : (c && c.settings && typeof c.settings === 'object' ? Object.keys(c.settings).length : 0);
+    let text = count === 1 ? '1 ajuste' : count + ' ajustes';
+    let when = '';
+    const raw = c && (c.updated_at || c.created_at);
+    if (raw) {
+      const d = new Date(String(raw));
+      if (!Number.isNaN(d.getTime())) {
+        const p = (v) => String(v).padStart(2, '0');
+        when = p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+      }
+    }
+    if (when) text += ' · actualizada ' + when;
+    if (state && state.game_running) text += ' · Cierra VODKA para aplicar';
+    return text;
+  }
+
+  async function loadCustomConfigs() {
+    const r = await api('/api/custom_configs');
+    if (r && r.ok && Array.isArray(r.configs)) {
+      customConfigs = r.configs;
+      customConfigsLoaded = true;
+      customConfigsError = false;
+    } else {
+      customConfigs = [];
+      customConfigsLoaded = true;
+      customConfigsError = true;
+    }
+    renderCustomConfigs();
+    return r;
+  }
+
+  function renderCustomConfigs() {
+    const list = $('#customConfigsList');
+    if (!list) return;
+    if (!customConfigsLoaded) {
+      list.innerHTML = '<div class="mini-note">Cargando configuraciones…</div>';
+      localizeConfigsNow(list);
+      return;
+    }
+    if (customConfigsError) {
+      list.innerHTML = '<div class="mini-note">No se pudieron cargar las configuraciones.</div>';
+      localizeConfigsNow(list);
+      return;
+    }
+    if (!customConfigs.length) {
+      list.innerHTML = '<div class="mini-note">Aún no tienes configuraciones guardadas. Pulsa «Guardar configuración actual» para crear la primera.</div>';
+      localizeConfigsNow(list);
+      return;
+    }
+    const running = !!(state && state.game_running);
+    list.innerHTML = customConfigs.map((c) => {
+      const id = escapeHtml(String((c && c.id) || ''));
+      const name = escapeHtml(String((c && c.name) || ''));
+      const meta = escapeHtml(customConfigMetaText(c));
+      return '<div class="custom-config-card" data-config-id="' + id + '">' +
+        '<div class="custom-config-main">' +
+        '<strong class="custom-config-name" data-no-i18n>' + name + '</strong>' +
+        '<span class="custom-config-meta">' + meta + '</span>' +
+        '</div>' +
+        '<div class="custom-config-actions">' +
+        '<button class="btn btn-primary btn-mini" type="button" data-custom-action="apply" data-config-id="' + id + '" data-sfx="click"' + (running ? ' disabled' : '') + '>Aplicar</button>' +
+        '<button class="btn btn-ghost btn-mini" type="button" data-custom-action="rename" data-config-id="' + id + '" data-sfx="click">Renombrar</button>' +
+        '<button class="btn btn-ghost btn-mini" type="button" data-custom-action="delete" data-config-id="' + id + '" data-sfx="click">Eliminar</button>' +
+        '</div>' +
+        '</div>';
+    }).join('');
+    localizeConfigsNow(list);
+  }
+
+  function customConfigById(id) {
+    return customConfigs.find(c => String(c.id) === String(id)) || null;
+  }
+
+  function openCustomConfigModal(mode, id) {
+    const m = $('#customConfigModal');
+    if (!m) return;
+    const rename = mode === 'rename';
+    const target = rename ? customConfigById(id) : null;
+    if (rename && !target) return;
+    customConfigMode = rename ? 'rename' : 'create';
+    customConfigEditingId = rename ? target.id : null;
+    const title = $('#customConfigModalTitle');
+    const hint = $('#customConfigModalHint');
+    const input = $('#customConfigName');
+    const confirm = $('#btnCustomConfigModalConfirm');
+    if (rename) {
+      if (title) title.textContent = 'Renombrar configuración';
+      if (hint) hint.textContent = 'Escribe el nuevo nombre de la configuración.';
+      if (confirm) confirm.textContent = 'Renombrar';
+      if (input) input.value = String(target.name || '');
+    } else {
+      if (title) title.textContent = 'Guardar configuración';
+      if (hint) hint.textContent = 'Se guardarán los ajustes válidos de tu settings.ini actual.';
+      if (confirm) confirm.textContent = 'Guardar';
+      if (input) input.value = customConfigNameSuggestion();
+    }
+    m.classList.add('show');
+    m.setAttribute('aria-hidden', 'false');
+    localizeConfigsNow(m);
+    setTimeout(() => {
+      try { if (input) { input.focus(); input.select(); } } catch (_) { /* noop */ }
+    }, 60);
+  }
+
+  function closeCustomConfigModal() {
+    const m = $('#customConfigModal');
+    if (!m) return;
+    m.classList.remove('show');
+    m.setAttribute('aria-hidden', 'true');
+    customConfigEditingId = null;
+    customConfigMode = 'create';
+  }
+
+  async function submitCustomConfigModal() {
+    if (customConfigSubmitting) return;
+    const m = $('#customConfigModal');
+    if (!m || !m.classList.contains('show')) return;
+    const input = $('#customConfigName');
+    const hint = $('#customConfigModalHint');
+    const confirm = $('#btnCustomConfigModalConfirm');
+    const name = input ? input.value : '';
+    const mode = customConfigMode;
+    const id = customConfigEditingId;
+    customConfigSubmitting = true;
+    if (confirm) confirm.disabled = true;
+    try {
+      const r = mode === 'rename'
+        ? await api('/api/custom_configs', 'POST', { action: 'rename', id: id, name: name })
+        : await api('/api/custom_configs', 'POST', { action: 'create', name: name });
+      if (r && r.ok) {
+        closeCustomConfigModal();
+        if (Array.isArray(r.configs)) customConfigs = r.configs;
+        customConfigsLoaded = true;
+        customConfigsError = false;
+        renderCustomConfigs();
+        toast(r.message || (mode === 'rename' ? 'Configuración renombrada.' : 'Configuración guardada.'), 'good');
+        sfx('save');
+      } else {
+        const msg = (r && r.error) || (mode === 'rename' ? 'No se pudo renombrar la configuración.' : 'No se pudo guardar la configuración.');
+        if (hint) { hint.textContent = msg; localizeConfigsNow(hint); }
+        toast(msg, 'bad');
+        sfx('error');
+      }
+    } finally {
+      customConfigSubmitting = false;
+      if (confirm) confirm.disabled = false;
+    }
+  }
+
+  function deleteCustomConfig(id) {
+    const target = customConfigById(id);
+    if (!target) return;
+    openModal({
+      title: '¿Eliminar la configuración «' + String(target.name || '') + '»?',
+      text: 'Se eliminará de Bease. Tu settings.ini actual no cambia.',
+      confirm: 'Eliminar',
+      cancel: 'Cancelar',
+      onConfirm: async () => {
+        const r = await api('/api/custom_configs', 'POST', { action: 'delete', id: target.id });
+        if (r && r.ok) {
+          if (Array.isArray(r.configs)) customConfigs = r.configs;
+          else customConfigs = customConfigs.filter(c => String(c.id) !== String(target.id));
+          renderCustomConfigs();
+          toast(r.message || 'Configuración eliminada.', 'good');
+          sfx('save');
+        } else {
+          toast((r && r.error) || 'No se pudo eliminar la configuración.', 'bad');
+          sfx('error');
+        }
+      },
+    });
+  }
+
+  function applyCustomConfig(id) {
+    if (state && state.game_running) {
+      toast('Cierra VODKA antes de aplicar una configuración (se edita settings.ini).', 'bad');
+      sfx('error');
+      return;
+    }
+    const target = customConfigById(id);
+    if (!target) return;
+    openModal({
+      title: '¿Aplicar la configuración «' + String(target.name || '') + '»?',
+      text: 'Se aplicarán sus ajustes a settings.ini con copia de seguridad. Se aplica al relanzar VODKA.' + rawDraftWarningText(),
+      confirm: 'Aplicar configuración',
+      cancel: 'Cancelar',
+      onConfirm: async () => {
+        const r = await api('/api/custom_configs', 'POST', { action: 'apply', id: target.id });
+        if (r && r.ok) {
+          sfx('save');
+          toast(r.message || 'Configuración aplicada.', 'good');
+          await refreshState(true);
+          loadPresets();
+          loadCustomConfigs();
+        } else {
+          toast((r && r.error) || 'No se pudo aplicar la configuración.', 'bad');
+          sfx('error');
+        }
+      },
+    });
+  }
+
+  function initCustomConfigsEvents() {
+    const list = $('#customConfigsList');
+    if (list) {
+      list.addEventListener('click', (ev) => {
+        const btn = ev.target instanceof Element ? ev.target.closest('[data-custom-action]') : null;
+        if (!btn || !list.contains(btn) || btn.disabled) return;
+        const action = btn.dataset.customAction;
+        const id = btn.dataset.configId;
+        if (action === 'apply') applyCustomConfig(id);
+        else if (action === 'rename') openCustomConfigModal('rename', id);
+        else if (action === 'delete') deleteCustomConfig(id);
+      });
+    }
+    const openBtn = $('#btnCustomConfigCreate');
+    if (openBtn) openBtn.addEventListener('click', () => openCustomConfigModal('create'));
+    const m = $('#customConfigModal');
+    if (m) m.addEventListener('pointerdown', (ev) => { if (ev.target === m) closeCustomConfigModal(); });
+    const closeBtn = $('#customConfigModalClose');
+    const cancelBtn = $('#btnCustomConfigModalCancel');
+    const confirmBtn = $('#btnCustomConfigModalConfirm');
+    const input = $('#customConfigName');
+    if (closeBtn) closeBtn.addEventListener('click', closeCustomConfigModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeCustomConfigModal);
+    if (confirmBtn) confirmBtn.addEventListener('click', () => { submitCustomConfigModal(); });
+    if (input) input.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter') { ev.preventDefault(); submitCustomConfigModal(); }
+    });
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'Escape') return;
+      const modal = $('#customConfigModal');
+      if (modal && modal.classList.contains('show')) { ev.preventDefault(); closeCustomConfigModal(); }
+    });
+  }
+
   function presetCardHtml(p, sel) {
     const active = !!p.matches || sel === p.id;
     const fam = p.family === 's' ? 's' : 'x';
     const tag = fam === 's' ? 'pf-tag s' : 'pf-tag';
     const badge = p.badge || (fam === 's' ? 'Series S' : 'Series X');
-    const stateTxt = p.matches ? 'Coincide con tu settings.ini actual' : (p.differences ? p.differences + ' ajustes distintos de tu settings.ini' : 'Listo para aplicar');
+    const amd = presetAmdInfo(p);
+    const showAmd = vendorIsAmd() && !!amd;
+    const amdBlocked = presetAmdBlocked(p);
+    const amdReason = presetAmdReason(p);
+    const stateTxt = amdBlocked ? (amdReason || 'No disponible en AMD') : (p.matches ? 'Coincide con tu settings.ini actual' : (p.differences ? p.differences + ' ajustes distintos de tu settings.ini' : 'Listo para aplicar'));
     const dlss5 = !!(p.settings && p.settings.neural_rendering === 'on');
     const hint = p.hint ? '<p class="preset-hint">' + escapeHtml(p.hint) + '</p>' : '';
-    return '<div class="preset-card' + (active ? ' active' : '') + '" data-preset-card="' + escapeHtml(p.id) + '">' +
+    const amdChip = showAmd ? '<span class="stat-chip amd-chip ' + (amd.compatible === false ? 'bad' : 'good') + '" title="' + escapeHtml(amdReason || '') + '">' + (amd.compatible === false ? 'No compatible AMD' : 'Compatible AMD') + '</span>' : '';
+    const amdHint = (vendorIsAmd() && (amdReason || amdBlocked)) ? '<p class="preset-hint preset-amd-hint">' + escapeHtml(amdReason || 'No disponible en AMD') + '</p>' : '';
+    const btnDisabled = p.matches || amdBlocked;
+    const btnText = amdBlocked ? 'No disponible en AMD' : (p.matches ? 'Ya aplicado' : 'Aplicar modo');
+    return '<div class="preset-card' + (active ? ' active' : '') + (amdBlocked ? ' amd-blocked' : '') + '" data-preset-card="' + escapeHtml(p.id) + '">' +
       '<h4>' + escapeHtml(p.name) + ' <span class="' + tag + '">' + escapeHtml(badge) + '</span></h4>' +
-      '<p>' + escapeHtml(p.summary || '') + '</p>' + hint +
+      '<p>' + escapeHtml(p.summary || '') + '</p>' + hint + amdHint +
       '<div class="preset-meta"><span class="stat-chip">stream budget ' + escapeHtml(String(p.stream_budget || '')) + '</span><span class="stat-chip">' + escapeHtml(p.console || '') + '</span>' +
       (dlss5 ? '<span class="stat-chip dlss5" title="Neural Rendering (DLSS 5) activado en este modo">DLSS 5</span>' : '') +
+      amdChip +
       (p.stock ? '<span class="stat-chip" title="Valores de serie de VODKA sin overrides en settings.ini">Sin overrides</span>' : '') +
       (p.matches ? '<span class="stat-chip">Activo ahora</span>' : '') + '</div>' +
-      '<div class="card-actions"><button class="btn btn-primary btn-mini" type="button" data-preset-apply="' + escapeHtml(p.id) + '" data-sfx="click"' + (p.matches ? ' disabled' : '') + '>' + (p.matches ? 'Ya aplicado' : 'Aplicar modo') + '</button>' +
+      '<div class="card-actions"><button class="btn btn-primary btn-mini" type="button" data-preset-apply="' + escapeHtml(p.id) + '" data-sfx="click"' + (btnDisabled ? ' disabled' : '') + (amdBlocked ? ' title="' + escapeHtml(amdReason || 'No disponible en AMD') + '"' : '') + '>' + btnText + '</button>' +
       '<span class="mini-note" style="flex:1 1 140px">' + escapeHtml(stateTxt) + '</span></div></div>';
   }
 
@@ -3202,6 +3864,7 @@
   function requestApplyPreset(pid, after) {
     const p = presetsList.find(x => x.id === pid);
     if (!p) return;
+    if (presetAmdBlocked(p)) { toast(presetAmdReason(p) || 'Perfil no disponible en AMD.', 'bad'); sfx('error'); return; }
     if (p.matches) { toast('Ese modo ya está aplicado en settings.ini.', ''); return; }
     if (state && state.game_running) { toast('Cierra VODKA antes de cambiar el modo (se edita settings.ini).', 'bad'); sfx('error'); return; }
     const bodyTxt = p.stock
@@ -3215,7 +3878,9 @@
         const r = await api('/api/preset/apply', 'POST', { preset: pid });
         if (!r || !r.ok) { toast((r && (r.message || r.error)) || 'No se pudo aplicar el modo.', 'bad'); sfx('error'); return; }
         sfx('save');
-        toast(r.message || 'Modo aplicado.', 'good');
+        let okMsg = r.message || 'Modo aplicado.';
+        if (r.adapted_for_amd && !/amd/i.test(okMsg)) okMsg += ' Adaptado para AMD.';
+        toast(okMsg, 'good');
         if (Array.isArray(r.presets)) { presetsList = r.presets; presetsLoaded = true; }
         await refreshState(true);
         renderPresetGrids();
@@ -3372,10 +4037,6 @@
   }
 
   // ---- webs de mods
-  const MW_SOURCES = [
-    { id: 'vicemods', name: 'ViceMods' },
-    { id: 'portwatch', name: 'PortWatch' },
-  ];
   const MW_DEFAULT_SORTS = [
     { id: 'relevance', label: 'Relevancia' },
     { id: 'popular', label: 'Populares' },
@@ -3383,11 +4044,16 @@
     { id: 'updated', label: 'Actualizados' },
     { id: 'downloads', label: 'Más descargados' },
     { id: 'likes', label: 'Más gustados' },
+    { id: 'rating', label: 'Mejor valorados' },
   ];
-  const MW_ALLOWED_HOSTS = ['vicemods.net', 'portwatch-vi.xyz'];
   const MW_PLAN_CAP = 100;
+  // fuentes dinámicas: se poblan desde /api/modwebs/sources
+  let MW_SOURCES_DYN = [];
+  let MW_ALLOWED_HOSTS_DYN = ['vicemods.net', 'www.vicemods.net', 'portwatch-vi.xyz', 'www.portwatch-vi.xyz'];
   const mwState = {
     source: 'vicemods', q: '', cat: '', sort: 'relevance',
+    verified: false, safe: false, rated: false, vodka: false,
+    sources: [],
     items: [], page: 0, hasMore: false, total: null,
     loading: false, loaded: false, catalogSeq: 0, stale: false, offline: false,
     error: '', retryAppend: false, cache: {},
@@ -3399,7 +4065,7 @@
   window.__mw = mwState;
 
   function mwSourceName(id) {
-    const s = MW_SOURCES.find(x => x.id === id);
+    const s = (mwState.sources && mwState.sources.find ? mwState.sources.find(x => x.id === id) : null) || (MW_SOURCES_DYN.find ? MW_SOURCES_DYN.find(x => x.id === id) : null);
     return s ? s.name : String(id || '');
   }
   function mwKnownUrl(raw) {
@@ -3410,7 +4076,8 @@
       const u = new URL(s);
       if (u.protocol !== 'https:' || u.username || u.password) return '';
       const h = u.hostname.toLowerCase();
-      const ok = MW_ALLOWED_HOSTS.some(d => h === d || h === 'www.' + d);
+      const hosts = (mwState.sources && mwState.sources.length) ? mwState.sources.flatMap(x => (x.hosts || [])) : MW_ALLOWED_HOSTS_DYN;
+      const ok = hosts.some(d => h === d || h === 'www.' + d);
       return ok ? u.href : '';
     } catch (_) { return ''; }
   }
@@ -3471,25 +4138,89 @@
     const has = options.some(o => o.value === value);
     sel.value = has ? value : (options[0] ? options[0].value : '');
   }
+  function mwFillCombo(listId, labelId, options, value) {
+    const list = $(listId);
+    const label = $(labelId);
+    if (!list) return;
+    mwClear(list);
+    const first = options[0];
+    for (const opt of options) {
+      const div = mwMake('div', 'mw-combo-option', opt.label);
+      div.setAttribute('role', 'option');
+      div.setAttribute('data-value', String(opt.value));
+      div.tabIndex = -1;
+      div.addEventListener('keydown', (ev) => {
+        const step = ev.key === 'ArrowDown' ? 1 : (ev.key === 'ArrowUp' ? -1 : 0);
+        if (!step && ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Escape' && ev.key !== 'Tab') return;
+        const combo = list.parentElement;
+        if (ev.key !== 'Tab') { ev.preventDefault(); ev.stopPropagation(); }
+        if (step) { const next = step > 0 ? div.nextElementSibling : div.previousElementSibling; if (next) next.focus(); return; }
+        if (ev.key === 'Enter' || ev.key === ' ') div.click();
+        else mwCloseCombo('#' + combo.id);
+        if (ev.key !== 'Tab') combo.focus();
+      });
+      if (String(opt.value) === String(value)) { div.setAttribute('aria-selected', 'true'); div.classList.add('mw-combo-selected'); }
+      div.addEventListener('click', () => {
+        mwSetComboValue(listId, labelId, String(opt.value), opt.label);
+        mwCloseCombo(listId.replace(/List$/, ''));
+        const key = listId === '#mwComboSortList' ? 'sort' : 'cat';
+        if (mwState[key] === String(opt.value)) return;
+        mwState[key] = String(opt.value);
+        mwLoadCatalog({ append: false });
+      });
+      list.appendChild(div);
+    }
+    if (label) {
+      const sel = options.find(o => String(o.value) === String(value)) || first;
+      label.textContent = sel ? sel.label : String(value || '');
+    }
+  }
+  function mwSetComboValue(listId, labelId, value, labelText) {
+    const label = $(labelId);
+    if (label) label.textContent = labelText || value || '';
+    const list = $(listId);
+    if (list) {
+      $$('.mw-combo-option', list).forEach(o => {
+        const sel = o.getAttribute('data-value') === String(value);
+        o.setAttribute('aria-selected', sel ? 'true' : 'false');
+        o.classList.toggle('mw-combo-selected', sel);
+      });
+    }
+  }
+  function mwOpenCombo(comboId) {
+    const combo = $(comboId);
+    const list = combo ? combo.querySelector('.mw-combo-list') : null;
+    const btn = combo ? combo.querySelector('.mw-combo-btn') : null;
+    if (!combo || !list) return;
+    for (const other of ['#mwComboCat', '#mwComboSort']) if (other !== comboId) mwCloseCombo(other);
+    const expanded = combo.getAttribute('aria-expanded') === 'true';
+    combo.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+    list.hidden = expanded;
+    if (btn) btn.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+    if (!expanded) { const cur = list.querySelector('.mw-combo-selected') || list.querySelector('.mw-combo-option'); if (cur) cur.focus(); }
+  }
+  function mwCloseCombo(comboId) {
+    const combo = $(comboId);
+    if (!combo) return;
+    const list = combo.querySelector('.mw-combo-list');
+    const btn = combo.querySelector('.mw-combo-btn');
+    combo.setAttribute('aria-expanded', 'false');
+    if (list) list.setAttribute('hidden', '');
+    if (btn) btn.setAttribute('aria-expanded', 'false');
+  }
   function mwApplyCatalogOptions(r) {
-    const catSel = $('#modwebsCat');
-    if (catSel && Array.isArray(r.categories) && r.categories.length) {
-      const opts = [{ value: '', label: 'Todo' }];
+    const catOpts = [{ value: '', label: 'Todo' }];
+    if (Array.isArray(r.categories) && r.categories.length) {
       for (const c of r.categories) {
         if (!c || c.id === undefined || c.id === null || c.id === '' || c.id === 'all') continue;
-        opts.push({ value: String(c.id), label: String(c.label || c.id) });
+        catOpts.push({ value: String(c.id), label: String(c.label || c.id) });
       }
-      mwFillSelect(catSel, opts, mwState.cat);
-      mwState.cat = catSel.value || '';
     }
-    const sortSel = $('#modwebsSort');
-    if (sortSel) {
-      const list = (Array.isArray(r.sorts) && r.sorts.length) ? r.sorts : MW_DEFAULT_SORTS;
-      const opts = list.filter(s => s && s.id !== undefined).map(s => ({ value: String(s.id), label: String(s.label || s.id) }));
-      if (!opts.length) opts.push(...MW_DEFAULT_SORTS.map(s => ({ value: s.id, label: s.label })));
-      mwFillSelect(sortSel, opts, mwState.sort);
-      mwState.sort = sortSel.value || 'relevance';
-    }
+    mwFillCombo('#mwComboCatList', '#mwComboCatLabel', catOpts, mwState.cat);
+    const sortList = (Array.isArray(r.sorts) && r.sorts.length) ? r.sorts : MW_DEFAULT_SORTS;
+    const sortOpts = sortList.filter(s => s && s.id !== undefined).map(s => ({ value: String(s.id), label: String(s.label || s.id) }));
+    if (!sortOpts.length) sortOpts.push(...MW_DEFAULT_SORTS.map(s => ({ value: s.id, label: s.label })));
+    mwFillCombo('#mwComboSortList', '#mwComboSortLabel', sortOpts, mwState.sort);
   }
   function mwRenderCards() {
     const list = $('#modwebsList');
@@ -3512,7 +4243,39 @@
       badges.appendChild(mwMake('span', 'mw-chip', String(item.source_name || mwSourceName(item.source || mwState.source))));
       const catLabel = item.category_label || item.category || '';
       if (catLabel) badges.appendChild(mwMake('span', 'mw-chip cat', String(catLabel)));
+      // badges de confianza
+      const ver = item.verified === true ? 'verified' : (item.verification && item.verification.status) || 'unknown';
+      const safe = (item.safety && item.safety.status) || 'unknown';
+      if (ver === 'verified') badges.appendChild(mwMake('span', 'mw-badge mw-badge-verified', 'Verificado'));
+      else if (ver === 'reviewed') badges.appendChild(mwMake('span', 'mw-badge mw-badge-reviewed', 'Revisado'));
+      else if (ver === 'community') badges.appendChild(mwMake('span', 'mw-badge mw-badge-community', 'Comunidad'));
+      else if (ver === 'unverified') badges.appendChild(mwMake('span', 'mw-badge mw-badge-unverified', 'No verificado'));
+      if (safe === 'scanned') badges.appendChild(mwMake('span', 'mw-badge mw-badge-scanned', 'Escaneado'));
+      else if (safe === 'safe') badges.appendChild(mwMake('span', 'mw-badge mw-badge-safe', 'Seguro'));
+      else if (safe === 'caution') badges.appendChild(mwMake('span', 'mw-badge mw-badge-caution', 'Cuidado'));
+      else if (safe === 'danger') badges.appendChild(mwMake('span', 'mw-badge mw-badge-danger', 'Riesgo'));
+      // badges dinamicos (code, adult, experimental, etc.)
+      if (Array.isArray(item.badges)) {
+        for (const b of item.badges) {
+          if (!b) continue;
+          const key = String(b).toLowerCase();
+          let label = key;
+          if (key === 'adult') label = '+18';
+          else if (key === 'code') label = 'Contiene codigo';
+          else if (key === 'experimental') label = 'Experimental';
+          else if (key === 'open_source') label = 'Codigo abierto';
+          else if (key === 'external') label = 'Externo';
+          badges.appendChild(mwMake('span', 'mw-badge mw-badge-dyn', label));
+        }
+      }
       if (item.works_vodka === true) badges.appendChild(mwMake('span', 'mw-badge-vodka', 'Compatible con VODKA'));
+      // valoracion
+      const r = (item.rating && item.rating.value !== null && item.rating.value !== undefined) ? item.rating : null;
+      if (r) {
+        const rc = Number(r.value) || 0;
+        const cnt = (r.count && Number(r.count) > 0) ? ' (' + fmtInt(Number(r.count)) + ')' : '';
+        badges.appendChild(mwMake('span', 'mw-badge mw-badge-rating', '\u2605 ' + rc.toFixed(1) + cnt));
+      }
       top.appendChild(badges);
       card.appendChild(top);
       if (item.summary) card.appendChild(mwMake('p', 'mw-card-sum', String(item.summary)));
@@ -3545,6 +4308,65 @@
       list.appendChild(card);
     }
   }
+  async function mwLoadSources() {
+    if (mwState.sources.length) return;
+    try {
+      const r = await api('/api/modwebs/sources');
+      if (r && r.ok && Array.isArray(r.sources)) {
+        mwState.sources = r.sources;
+        MW_SOURCES_DYN = r.sources.map(s => ({ id: s.id, name: s.name }));
+        const hosts = [];
+        for (const s of r.sources) {
+          if (Array.isArray(s.hosts)) hosts.push(...s.hosts);
+        }
+        if (hosts.length) MW_ALLOWED_HOSTS_DYN = hosts;
+        mwRenderSourceButtons();
+      }
+    } catch (_) { /* noop: fuentes estaticas de respaldo */ }
+  }
+  function mwRenderSourceButtons() {
+    const wrap = $('#modwebsSources');
+    if (!wrap) return;
+    mwClear(wrap);
+    wrap.setAttribute('role', 'group');
+    wrap.setAttribute('aria-label', 'Fuente de catalogo');
+    const sources = mwState.sources.length ? mwState.sources : [
+      { id: 'vicemods', name: 'ViceMods' },
+      { id: 'portwatch', name: 'PortWatch' },
+    ];
+    for (const s of sources) {
+      const btn = mwMake('button', 'mw-source', String(s.name || s.id));
+      btn.type = 'button';
+      btn.dataset.mwSource = String(s.id);
+      btn.setAttribute('aria-pressed', (mwState.source === s.id) ? 'true' : 'false');
+      btn.dataset.sfx = 'select';
+      if (mwState.source === s.id) btn.classList.add('active');
+      wrap.appendChild(btn);
+    }
+  }
+  function mwRenderFilterChips() {
+    const wrap = $('#modwebsFilters');
+    if (!wrap) return;
+    const chips = [
+      { id: '#mwChipVerified', labelId: '#mwChipVerifiedLabel', key: 'verified', labelOn: 'Verificados', labelOff: 'Verificados' },
+      { id: '#mwChipSafe', labelId: '#mwChipSafeLabel', key: 'safe', labelOn: 'Seguros', labelOff: 'Seguros' },
+      { id: '#mwChipRated', labelId: '#mwChipRatedLabel', key: 'rated', labelOn: 'Con valoraciones', labelOff: 'Con valoraciones' },
+      { id: '#mwChipVodka', labelId: '#mwChipVodkaLabel', key: 'vodka', labelOn: 'Compatibles VODKA', labelOff: 'Compatibles VODKA' },
+    ];
+    for (const c of chips) {
+      const btn = $(c.id);
+      const lbl = $(c.labelId);
+      if (!btn || !lbl) continue;
+      const on = !!mwState[c.key];
+      btn.classList.toggle('mw-chip-pressed', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.onclick = () => {
+        mwState[c.key] = !mwState[c.key];
+        mwRenderFilterChips();
+        mwLoadCatalog({ append: false });
+      };
+    }
+  }
   async function mwLoadCatalog(opts = {}) {
     const append = !!opts.append;
     if (append && (mwState.loading || !mwState.hasMore)) return;
@@ -3557,6 +4379,8 @@
       mwState.items = []; mwState.page = 0; mwState.hasMore = false; mwState.stale = false; mwState.offline = false;
       mwSetCatalogStatus('Cargando catalogo...', '');
       mwRenderCards();
+      await mwLoadSources();
+      mwRenderFilterChips();
     }
     mwUpdateMore(); mwUpdateRetry(); mwUpdateSourceButtons();
     const params = new URLSearchParams();
@@ -3565,6 +4389,10 @@
     params.set('cat', mwState.cat || '');
     params.set('sort', mwState.sort || 'relevance');
     params.set('page', String(page));
+    if (mwState.verified) params.set('verified', '1');
+    if (mwState.safe) params.set('safe', '1');
+    if (mwState.rated) params.set('rated', '1');
+    if (mwState.vodka) params.set('vodka', '1');
     const r = await api('/api/modwebs/catalog?' + params.toString());
     if (seq !== mwState.catalogSeq) return;
     mwState.loading = false;
@@ -3589,7 +4417,7 @@
       if (mwState.stale || mwState.offline) {
         mwSetCatalogStatus('Sin conexion: mostrando catalogo guardado.' + (mwState.items.length ? '' : ' · 0 resultados'), 'warn');
       } else if (!mwState.items.length) {
-        mwSetCatalogStatus('0 resultados', '');
+        mwSetCatalogStatus(r.message ? String(r.message) : '0 resultados', '');
       } else {
         const n = mwState.total !== null ? mwState.total : mwState.items.length;
         mwSetCatalogStatus(String(n) + (n === 1 ? ' resultado' : ' resultados'), '');
@@ -3620,6 +4448,7 @@
       params.set('cat', mwState.cat || '');
       params.set('sort', mwState.sort || 'relevance');
       params.set('page', String(p));
+      for (const k of ['verified', 'safe', 'rated', 'vodka']) if (mwState[k]) params.set(k, '1');
       const r = await api('/api/modwebs/catalog?' + params.toString());
       if (seq !== mwState.catalogSeq || LANG !== want) return;
       last = r;
@@ -3640,7 +4469,7 @@
       if (mwState.stale || mwState.offline) {
         mwSetCatalogStatus('Sin conexion: mostrando catalogo guardado.' + (mwState.items.length ? '' : ' · 0 resultados'), 'warn');
       } else if (!mwState.items.length) {
-        mwSetCatalogStatus('0 resultados', '');
+        mwSetCatalogStatus(last.message ? String(last.message) : '0 resultados', '');
       } else {
         const n = mwState.total !== null ? mwState.total : mwState.items.length;
         mwSetCatalogStatus(String(n) + (n === 1 ? ' resultado' : ' resultados'), '');
@@ -3743,8 +4572,25 @@
     const cat = d.category_label || d.category || '';
     if (cat) meta.appendChild(mwMake('span', 'mw-meta-item', 'Categoría: ' + String(cat)));
     if (d.licence) meta.appendChild(mwMake('span', 'mw-meta-item', 'Licencia: ' + String(d.licence)));
-    body.appendChild(meta);
-    body.appendChild(mwMake('p', 'mw-detail-desc', String(d.description || d.summary || 'Sin descripción.')));
+    // bloque de confianza / seguridad / valoracion
+    const trust = mwMake('div', 'mw-detail-trust');
+    const ver = d.verified === true ? 'verified' : (d.verification && d.verification.status) || 'unknown';
+    const safe = (d.safety && d.safety.status) || 'unknown';
+    const r = (d.rating && d.rating.value !== null && d.rating.value !== undefined) ? d.rating : null;
+    const v = ver === 'verified' ? 'Verificado' : (ver === 'reviewed' ? 'Revisado por la fuente' : (ver === 'community' ? 'Comunidad' : (ver === 'unverified' ? 'No verificado' : 'Sin verificar')));
+    const sLab = safe === 'scanned' ? 'Escaneado por la fuente' : (safe === 'safe' ? 'Sin indicios (analisis basico)' : (safe === 'caution' ? 'Revisar antes de instalar' : (safe === 'danger' ? 'Riesgo detectado' : 'Sin analizar')));
+    trust.appendChild(mwMake('span', 'mw-trust-item', 'Verificacion: ' + v));
+    trust.appendChild(mwMake('span', 'mw-trust-item', 'Seguridad: ' + sLab));
+    if (r) {
+      const rc = Number(r.value) || 0;
+      const rcStr = rc.toFixed(1);
+      const cnt = (r.count && Number(r.count) > 0) ? ' (' + fmtInt(Number(r.count)) + ' votos)' : '';
+      trust.appendChild(mwMake('span', 'mw-trust-item', 'Valoracion: ' + rcStr + '/5' + cnt));
+    } else {
+      trust.appendChild(mwMake('span', 'mw-trust-item mw-trust-none', 'Valoracion: Sin valoraciones'));
+    }
+    body.appendChild(trust);
+    body.appendChild(mwMake('p', 'mw-detail-desc', String(d.description || d.summary || 'Sin descripcion.')));
     const links = mwMake('div', 'mw-detail-links');
     const pageHref = mwKnownUrl(d.page_url);
     if (pageHref) links.appendChild(mwExternalAnchor(pageHref, 'Ver ficha original'));
@@ -3839,6 +4685,43 @@
     addBox('SHA-256', sha ? (sha.length > 14 ? sha.slice(0, 14) + '…' : sha) : '—');
     addBox('Contenido', String(totalFiles) + (totalFiles === 1 ? ' archivo' : ' archivos') + (p.total_bytes !== undefined && p.total_bytes !== null ? ' · ' + fmtSize(p.total_bytes) : ''));
     body.appendChild(grid);
+    // panel de seguridad (analisis estatico basico)
+    const safety = (p.safety && typeof p.safety === 'object') ? p.safety : {};
+    if (safety && safety.level) {
+      const sl = safety.level;
+      const box = mwMake('div', 'mw-preview-safety mw-safety-' + sl);
+      box.appendChild(mwMake('strong', '', 'Analisis de seguridad (basico):'));
+      const lab = sl === 'safe' ? 'Sin indicios' : (sl === 'caution' ? 'Requiere revision' : (sl === 'danger' ? 'Riesgo detectado' : 'Sin analizar'));
+      box.appendChild(mwMake('span', '', lab));
+      if (Array.isArray(safety.flags) && safety.flags.length) {
+        for (const fl of safety.flags.slice(0, 6)) {
+          if (!fl) continue;
+          box.appendChild(mwMake('span', 'mw-safety-flag', String((LANG === 'en' && fl.label_en) || fl.label_es || fl.code || '')));
+        }
+      }
+      box.appendChild(mwMake('small', 'mw-safety-disclaimer', 'Analisis estatico basico; no sustituye a un antivirus.'));
+      body.appendChild(box);
+      if (sl === 'danger') {
+        const warn = mwMake('div', 'mw-preview-danger');
+        warn.appendChild(mwMake('strong', '', 'Atencion: riesgo detectado.'));
+        warn.appendChild(mwMake('span', '', 'Para continuar marca que aceptas el riesgo.'));
+        const chk = mwMake('label', 'mw-danger-check');
+        const cb = document.createElement('input');
+        cb.type = 'checkbox';
+        cb.id = 'mwDangerAccept';
+        cb.setAttribute('aria-label', 'Acepto el riesgo y quiero instalar este mod');
+        chk.appendChild(cb);
+        chk.appendChild(document.createTextNode(' Acepto el riesgo y quiero instalar este mod'));
+        warn.appendChild(chk);
+        body.appendChild(warn);
+        const btnConfirm = $('#mwConfirmInstall');
+        if (btnConfirm) btnConfirm.disabled = true;
+        cb.addEventListener('change', () => {
+          const b = $('#mwConfirmInstall');
+          if (b) b.disabled = !cb.checked;
+        });
+      }
+    }
     if (Array.isArray(p.warnings)) {
       for (const w of p.warnings) if (w) body.appendChild(mwMake('p', 'mw-note warn', String(w)));
     }
@@ -3965,10 +4848,21 @@
   }
   async function mwConfirmInstall() {
     if (mwState.committing || !mwState.token) return;
+    const preview = mwState.preview || {};
+    const safety = (preview.safety && typeof preview.safety === 'object') ? preview.safety : {};
+    if (safety.level === 'danger') {
+      const cb = $('#mwDangerAccept');
+      if (!cb || !cb.checked) {
+        mwState.commitError = 'Debes aceptar el riesgo para continuar.';
+        mwRenderModal();
+        return;
+      }
+    }
     const token = mwState.token;
     mwState.committing = true; mwState.commitError = '';
     mwRenderModal();
-    const r = await api('/api/modwebs/commit', 'POST', { token });
+    const accept = (safety.level === 'danger');
+    const r = await api('/api/modwebs/commit', 'POST', { token, accept_risk: accept });
     mwState.committing = false;
     if (!mwState.modalOpen) return;
     if (r && r.ok) {
@@ -4024,16 +4918,15 @@
       const btn = ev.target instanceof Element ? ev.target.closest('[data-mw-source]') : null;
       if (!btn) return;
       const src = btn.dataset.mwSource || '';
-      if (!MW_SOURCES.some(s => s.id === src)) return;
       mwState.source = src;
       delete mwState.cache[src];
       mwState.q = ''; mwState.cat = ''; mwState.sort = 'relevance';
       mwState.page = 0; mwState.items = []; mwState.hasMore = false;
       mwState.stale = false; mwState.offline = false; mwState.error = ''; mwState.retryAppend = false;
       const search = $('#modwebsSearch'); if (search) search.value = '';
-      const cat = $('#modwebsCat'); if (cat) cat.value = '';
-      const sort = $('#modwebsSort'); if (sort) sort.value = 'relevance';
-      mwUpdateSourceButtons();
+      mwApplyCatalogOptions({});
+      mwRenderSourceButtons();
+      mwRenderFilterChips();
       mwLoadCatalog({ append: false });
     });
     const doSearch = () => {
@@ -4043,10 +4936,39 @@
     };
     const searchBtn = $('#modwebsSearchBtn'); if (searchBtn) searchBtn.addEventListener('click', doSearch);
     const searchInp = $('#modwebsSearch'); if (searchInp) searchInp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); doSearch(); } });
-    const catSel = $('#modwebsCat');
-    if (catSel) catSel.addEventListener('change', () => { mwState.cat = String(catSel.value || ''); mwLoadCatalog({ append: false }); });
-    const sortSel = $('#modwebsSort');
-    if (sortSel) sortSel.addEventListener('change', () => { mwState.sort = String(sortSel.value || 'relevance'); mwLoadCatalog({ append: false }); });
+    // combobox categoria
+    const comboCat = $('#mwComboCat');
+    if (comboCat) {
+      comboCat.addEventListener('click', (ev) => {
+        if (ev.target instanceof Element && ev.target.closest('.mw-combo-option')) return;
+        mwOpenCombo('#mwComboCat');
+      });
+      comboCat.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); mwOpenCombo('#mwComboCat'); }
+        if (ev.key === 'Escape') { mwCloseCombo('#mwComboCat'); }
+      });
+    }
+    // combobox orden
+    const comboSort = $('#mwComboSort');
+    if (comboSort) {
+      comboSort.addEventListener('click', (ev) => {
+        if (ev.target instanceof Element && ev.target.closest('.mw-combo-option')) return;
+        mwOpenCombo('#mwComboSort');
+      });
+      comboSort.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); mwOpenCombo('#mwComboSort'); }
+        if (ev.key === 'Escape') { mwCloseCombo('#mwComboSort'); }
+      });
+    }
+    // cerrar combobox al hacer clic fuera
+    document.addEventListener('click', (ev) => {
+      const el = ev.target instanceof Element ? ev.target : null;
+      if (!el) return;
+      const inCat = el.closest('#mwComboCat');
+      const inSort = el.closest('#mwComboSort');
+      if (!inCat) mwCloseCombo('#mwComboCat');
+      if (!inSort) mwCloseCombo('#mwComboSort');
+    });
     const more = $('#modwebsMore'); if (more) more.addEventListener('click', () => { if (!mwState.loading && mwState.hasMore) mwLoadCatalog({ append: true }); });
     const retry = $('#modwebsRetry'); if (retry) retry.addEventListener('click', () => mwLoadCatalog({ append: mwState.retryAppend && mwState.items.length > 0 }));
     const modal = $('#modwebsModal');
@@ -4188,6 +5110,13 @@
     return r;
   }
 
+  function vodkaRuntimeList(p) {
+    const r = p && p.runtimes;
+    if (Array.isArray(r)) return r.filter(Boolean);
+    if (r && typeof r === 'object') return Object.keys(r).filter(k => r[k]);
+    return [];
+  }
+
   function renderVodkaStatus(err) {
     const st = $('#vodkaInstallStatus'), note = $('#vodkaInstallNote'), btn = $('#btnVodkaInstall'), dest = $('#vodkaInstallDest');
     const wizSum = $('#wizInstallSummary'), wizDest = $('#wizInstallDest'), wizBtn = $('#btnWizInstall'), wizNote = $('#wizInstallNote');
@@ -4198,8 +5127,9 @@
     const p = vodkaStatus.payload || {};
     const running = !!(vodkaStatus.game_running || (state && state.game_running));
     const target = vodkaStatus.target || '';
-    const vcur = vodkaStatus.installed_version || '0.7.7';
-    const pVer = p.version || '0.7.7';
+    const vcur = vodkaStatus.installed_version || '';
+    const pVer = p.version || '—';
+    const oldPayload = pVer !== '0.8.1';
     if (!p.available) {
       if (st) { st.className = 'upd-status bad'; st.textContent = 'Este paquete de Bease no incluye la carpeta «vodka» con VODKA.'; }
       if (wizSum) wizSum.textContent = 'Este paquete no incluye VODKA (falta la carpeta vodka).';
@@ -4208,18 +5138,27 @@
       return;
     }
     const sizeMb = Math.round((p.size || 0) / 1048576);
-    const upToDate = versionAtLeast(vcur, pVer) && !!(vodkaStatus.launchers && vodkaStatus.launchers.x !== false);
+    const rts = vodkaRuntimeList(p);
+    const rtTxt = rts.length ? rts.join(', ') : 'D3D12, DLSS, FSR, Streamline, MFG, SDL3';
+    const launchers = vodkaStatus.launchers || (vodkaStatus.launcher && vodkaStatus.launcher.launchers) || {};
+    const upToDate = !oldPayload && versionAtLeast(vcur, pVer) && launchers.x !== false;
     if (st) {
-      st.className = 'upd-status ' + (upToDate ? 'good' : 'available');
-      st.textContent = 'Bease incluye VODKA ' + pVer + ' (' + sizeMb + ' MB, ' + (p.files || 0) + ' archivos) con el overlay Bease. En tu carpeta hay VODKA ' + vcur + (upToDate ? ' (al día).' : ' — pulsa instalar para ponerlo al día.') + (running ? ' Cierra VODKA para instalar.' : '');
+      const warns = [];
+      if (oldPayload) warns.push('Aviso: payload antiguo VODKA ' + pVer + '; el instalador esperado es VODKA 0.8.1.');
+      if (p.official === false) warns.push('Aviso: el payload no está marcado como oficial.');
+      if (p.amd_ready === false) warns.push('Aviso: faltan runtimes para AMD.');
+      const head = warns.length ? warns.join(' ') + ' ' : '';
+      st.className = 'upd-status ' + (warns.length ? 'bad' : (upToDate ? 'good' : 'available'));
+      st.textContent = head + 'Bease incluye VODKA ' + pVer + ' (' + sizeMb + ' MB, ' + (p.files || 0) + ' archivos). Runtimes: ' + rtTxt +
+        '. Compatible AMD Radeon RX 6000+ RDNA2+ (experimental); sin overlay Bease en 0.8.1 oficial. ' +
+        (vcur ? 'En tu carpeta hay VODKA ' + vcur + (upToDate ? ' (al día).' : ' — pulsa instalar para ponerlo al día.') : 'No hay VODKA instalado en la carpeta actual.') +
+        (running ? ' Cierra VODKA para instalar.' : '');
     }
-    if (note) note.textContent = 'Copia VODKA (vodka.exe con overlay Bease claro/oscuro, runtimes y shaders) y crea los dos lanzadores: Series X con --stream-budget 2600 y Series S con 3200. Si ya existe vodka.exe se guarda antes como vodka.exe.bak-bease-<fecha>.';
-    if (btn) { btn.disabled = running; btn.textContent = upToDate ? 'Reinstalar VODKA incluido' : 'Instalar / actualizar VODKA ' + pVer; }
-    if (dest && !dest.value && document.activeElement !== dest) dest.placeholder = 'Por defecto: ' + target;
-    if (wizSum) wizSum.textContent = 'Incluido: VODKA ' + pVer + ' · ' + sizeMb + ' MB · ' + (p.files || 0) + ' archivos (con overlay Bease).';
-    if (wizDest && !wizDest.value && document.activeElement !== wizDest) wizDest.placeholder = target;
-    if (wizBtn) { wizBtn.disabled = running; wizBtn.textContent = upToDate ? 'Reinstalar VODKA aquí' : 'Instalar / actualizar VODKA ' + pVer; }
-    if (wizNote) wizNote.textContent = running ? 'VODKA está abierto: ciérralo para instalar.' : 'Se copia en la carpeta indicada (o en la de VODKA actual) y se crean los lanzadores Series X y Series S.';
+    if (note) note.textContent = 'Copia VODKA ' + pVer + ' oficial con runtimes (D3D12/DLSS/FSR/Streamline/MFG/SDL3: ' + rtTxt + ') y shaders; crea los dos lanzadores (Series X con --stream-budget 2600 y Series S con 3200). En AMD RDNA2+ el soporte es experimental (empieza con FSR y frame generation off); la build 0.8.1 oficial no incluye overlay Bease. Si ya existe vodka.exe se guarda antes como vodka.exe.bak-bease-<fecha>.';
+    if (btn) { btn.disabled = running; btn.textContent = upToDate ? 'Reinstalar VODKA 0.8.1' : 'Instalar / actualizar VODKA 0.8.1'; }
+    if (wizSum) wizSum.textContent = 'Incluido: VODKA ' + pVer + ' · ' + sizeMb + ' MB · ' + (p.files || 0) + ' archivos · runtimes: ' + rtTxt + ' · AMD RDNA2+ experimental · sin overlay Bease.' + (oldPayload ? ' Aviso: payload antiguo.' : '');
+    if (wizBtn) { wizBtn.disabled = running; wizBtn.textContent = upToDate ? 'Reinstalar VODKA 0.8.1' : 'Instalar / actualizar VODKA 0.8.1'; }
+    if (wizNote) wizNote.textContent = running ? 'VODKA está abierto: ciérralo para instalar.' : 'Se copia VODKA ' + pVer + ' en la carpeta indicada (o en la del launcher actual) con runtimes D3D12/DLSS/FSR/Streamline/MFG/SDL3 y se crean los lanzadores Series X y Series S. Sin overlay Bease en 0.8.1 oficial; AMD RDNA2+ experimental.';
   }
 
   function installVodkaFrom(destSel, btnSel) {
@@ -4229,10 +5168,13 @@
     const dest = destInp ? destInp.value.trim() : '';
     const target = dest || (vodkaStatus && vodkaStatus.target) || '';
     const p = vodkaStatus.payload || {};
+    const pVer = p.version || '—';
+    const rts = vodkaRuntimeList(p);
+    const rtTxt = rts.length ? rts.join(', ') : 'D3D12, DLSS, FSR, Streamline, MFG, SDL3';
     openModal({
-      title: 'Instalar VODKA ' + (p.version || '0.7.7') + ' desde Bease',
-      text: 'Se copiarán ' + (p.files || 0) + ' archivos (' + Math.round((p.size || 0) / 1048576) + ' MB) en:\n' + target + '\n\nSe crean los lanzadores «Abrir VODKA (Series X).cmd» y «Abrir VODKA.cmd». Si ya existe vodka.exe se guarda una copia .bak-bease antes. Tus mods, partidas y ajustes no se tocan.',
-      confirm: 'Instalar VODKA', cancel: 'Cancelar',
+      title: 'Instalar VODKA ' + pVer + ' desde Bease',
+      text: 'Se copiarán ' + (p.files || 0) + ' archivos (' + Math.round((p.size || 0) / 1048576) + ' MB) en:\n' + target + '\n\nIncluye runtimes (' + rtTxt + '). Compatible con AMD Radeon RX 6000+ RDNA2+ (experimental); la build 0.8.1 oficial no incluye overlay Bease. Se crean los lanzadores «Abrir VODKA (Series X).cmd» y «Abrir VODKA.cmd». Si ya existe vodka.exe se guarda una copia .bak-bease antes. Tus mods, partidas y ajustes no se tocan.',
+      confirm: 'Instalar VODKA ' + pVer, cancel: 'Cancelar',
       onConfirm: async () => {
         const btn = $(btnSel);
         if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Instalando VODKA…'; }
@@ -4244,7 +5186,7 @@
           await loadVodkaStatus();
           return;
         }
-        toast(r.message || 'VODKA instalado.', 'good'); sfx('sparkle');
+        toast(r.message || 'VODKA 0.8.1 instalado.', 'good'); sfx('sparkle');
         await loadVodkaStatus();
         await refreshConfig();
         await refreshState(true);
@@ -4262,11 +5204,18 @@
   // ------------------------------------------------------------------ asistente de primera apertura
   function fillWizardFromCfg() {
     const c = cfgInfo || {};
+    const l = normalizeLauncher(c);
     const gameInp = $('#wizGameDir'), vodInp = $('#wizVodkaDir'), savInp = $('#wizSavesDir');
+    const ldir = l.dir || c.launcher_dir || c.vodka_dir || '';
     if (gameInp && document.activeElement !== gameInp) gameInp.value = c.game_dir || '';
-    if (vodInp && document.activeElement !== vodInp) vodInp.value = c.vodka_dir || '';
+    if (vodInp && document.activeElement !== vodInp) vodInp.value = ldir;
     wizard.origGame = c.game_dir || '';
-    wizard.origVodka = c.vodka_dir || '';
+    wizard.origVodka = ldir;
+    if (!wizard.packsTouched) {
+      wizard.packUltimate = c.pack_ultimate === true;
+      wizard.packVice = c.pack_vice === true;
+    }
+    syncWizPacks();
     if (savInp && !wizard.savesTouched) savInp.value = '';
     const gh = $('#wizGameHint'), vh = $('#wizVodkaHint');
     if (gh) {
@@ -4274,8 +5223,10 @@
       gh.textContent = c.game_found ? 'Detectada: ' + c.game_dir : 'No se ve el ejecutable del juego en esa carpeta; cámbiala aquí o déjala y revísala luego.';
     }
     if (vh) {
-      vh.className = 'wiz-hint ' + (c.vodka_found ? 'ok' : 'bad');
-      vh.textContent = c.vodka_found ? 'Detectada: ' + c.vodka_dir + ' (VODKA ' + (c.vodka_version || '0.7.7') + ')' : 'No se ve vodka.exe en esa carpeta. Puedes instalarlo desde abajo o indicar otra carpeta.';
+      vh.className = 'wiz-hint ' + (l.found ? 'ok' : 'bad');
+      vh.textContent = l.found
+        ? 'Detectada: ' + ldir + ' (' + launcherLabelFrom(l) + ')'
+        : 'No se ve ningún launcher (vodka.exe, tequila.exe…) en esa carpeta. Puedes instalarlo desde abajo o indicar otra carpeta.';
     }
     renderWizSaves();
   }
@@ -4299,23 +5250,47 @@
     if (ex) ex.disabled = !(s && s.exists && s.files) || !!(s && s.game_running);
   }
 
+  function syncWizPacks() {
+    $$('#wizPackGrid [data-wiz-pack]').forEach(b => {
+      const on = b.dataset.wizPack === 'vice' ? !!wizard.packVice : !!wizard.packUltimate;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      const badge = b.querySelector('[data-pack-badge]');
+      if (badge) badge.textContent = on ? 'Activado' : 'Desactivado';
+    });
+  }
+
   function syncWizStyle() {
-    $$('#wizThemeGrid [data-wiz-theme]').forEach(b => b.classList.toggle('active', b.dataset.wizTheme === wizard.theme));
-    $$('#wizFontGrid [data-wiz-font]').forEach(b => b.classList.toggle('active', b.dataset.wizFont === wizard.font));
-    $$('#wizSoundGrid [data-wiz-sound]').forEach(b => b.classList.toggle('active', b.dataset.wizSound === wizard.sound));
+    $$('#wizThemeGrid [data-wiz-theme]').forEach(b => {
+      const on = b.dataset.wizTheme === wizard.theme;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $$('#wizFontGrid [data-wiz-font]').forEach(b => {
+      const on = b.dataset.wizFont === wizard.font;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+    $$('#wizSoundGrid [data-wiz-sound]').forEach(b => {
+      const on = b.dataset.wizSound === wizard.sound;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
   }
 
   function renderWizHardware() {
-    const grid = $('#wizHwGrid'), wrap = $('#wizPerfWrap'), note = $('#wizPerfNote');
+    const grid = $('#wizHwGrid'), wrap = $('#wizPerfWrap'), note = $('#wizPerfNote'), amdHost = $('#wizAmdNote');
     if (!grid || !wrap) return;
     if (!hwReport) {
       grid.innerHTML = '<div class="mini-note" style="grid-column:1/-1">' + (hwLoading ? 'Detectando componentes del PC…' : 'Pulsa «Volver a detectar» en Inicio o espera un momento.') + '</div>';
       wrap.innerHTML = '';
       if (note) note.textContent = '';
+      if (amdHost) amdHost.innerHTML = '';
       return;
     }
     const hw = hwReport.hardware || {};
     grid.innerHTML = renderHwChips(hw);
+    if (amdHost) amdHost.innerHTML = amdHomeHtml();
     wrap.innerHTML = perfTableHtml(hwReport.estimates);
     if (note) note.textContent = hwReport.note || '';
   }
@@ -4324,8 +5299,8 @@
     const host = $('#wizPresetGrid');
     if (!host) return;
     if (!wizard.preset || !presetsList.some(p => p.id === wizard.preset)) {
-      const match = presetsList.find(p => p.matches);
-      wizard.preset = match ? match.id : (presetsList.some(p => p.id === 'x') ? 'x' : (presetsList[0] || {}).id || 'x');
+      const match = presetsList.find(p => p.matches && presetAmdBlocked(p) !== true);
+      wizard.preset = match ? match.id : (presetsList.some(p => p.id === 'x' && !presetAmdBlocked(p)) ? 'x' : ((presetsList.find(p => !presetAmdBlocked(p)) || presetsList[0] || {}).id || 'x'));
     }
     host.innerHTML = presetsHtml(wizard.preset);
     bindPresetButtons(host);
@@ -4335,6 +5310,11 @@
   function chooseWizPreset(pid) {
     const p = presetsList.find(x => x.id === pid);
     if (!p) return;
+    if (presetAmdBlocked(p)) {
+      toast(presetAmdReason(p) || 'Perfil no disponible en AMD.', 'bad');
+      sfx('error');
+      return;
+    }
     wizard.preset = pid;
     $$('#wizPresetGrid .preset-card').forEach(c => c.classList.toggle('active', c.dataset.presetCard === wizard.preset));
     renderWizSummary();
@@ -4347,16 +5327,18 @@
     const c = cfgInfo || {};
     const gameInp = $('#wizGameDir'), vodInp = $('#wizVodkaDir'), savInp = $('#wizSavesDir');
     const game = (gameInp && gameInp.value.trim()) || c.game_dir || '—';
-    const vod = (vodInp && vodInp.value.trim()) || c.vodka_dir || '—';
+    const vod = (vodInp && vodInp.value.trim()) || c.launcher_dir || c.vodka_dir || '—';
     const sav = (savInp && savInp.value.trim()) || (savesState && savesState.dir) || c.saves_dir || '—';
     const p = presetsList.find(x => x.id === wizard.preset);
     const items = [
       ['Carpeta del juego', game],
-      ['Carpeta de VODKA', vod],
+      ['Carpeta del launcher', vod],
       ['Partidas', sav],
-      ['Tema', wizard.theme === 'dark' ? 'Oscuro pizarra' : 'Claro'],
+      ['Tema', t(THEME_LABELS[normalizeTheme(wizard.theme)])],
       ['Fuentes', FONT_LABELS[wizard.font] || wizard.font],
       ['Sonido', SOUND_LABELS[wizard.sound] || wizard.sound],
+      ['Pack Ultimate', wizard.packUltimate ? 'Activado' : 'Desactivado'],
+      ['Pack Vice', wizard.packVice ? 'Activado' : 'Desactivado'],
       ['Perfil a aplicar', p ? p.name : (wizard.preset || 'Sin perfil')],
     ];
     host.innerHTML = items.map(it => '<div class="sum"><span>' + escapeHtml(it[0]) + '</span><strong>' + escapeHtml(it[1]) + '</strong></div>').join('');
@@ -4369,11 +5351,12 @@
     wizard.open = true;
     wizard.step = 0;
     wizard.first = !!first;
-    wizard.theme = prefs.theme === 'dark' ? 'dark' : 'light';
+    wizard.theme = normalizeTheme(prefs.theme);
     wizard.font = prefs.font_pack || 'snow';
     wizard.sound = prefs.sound_pack || 'snow';
     wizard.preset = null;
     wizard.savesTouched = false;
+    wizard.packsTouched = false;
     const sub = $('#wizard .wiz-title span');
     if (sub) sub.textContent = first ? 'Primera apertura · todo se puede cambiar después' : 'Asistente de configuración · todo se puede cambiar después';
     const sk = $('#wizSkip'); if (sk) sk.textContent = first ? 'Saltar por ahora' : 'Cerrar';
@@ -4434,15 +5417,16 @@
         const game = ($('#wizGameDir') && $('#wizGameDir').value.trim()) || '';
         const vod = ($('#wizVodkaDir') && $('#wizVodkaDir').value.trim()) || '';
         const c = cfgInfo || {};
+        const curDir = c.launcher_dir || c.vodka_dir || '';
         const changes = {};
         if (game && game !== c.game_dir) changes.game_dir = game;
-        if (vod && vod !== c.vodka_dir) changes.vodka_dir = vod;
+        if (vod && vod !== curDir) changes.launcher_dir = vod;
         if (Object.keys(changes).length) {
           const r = await api('/api/setup', 'POST', changes);
           if (!r || !r.ok) {
             toast((r && r.message) || 'Revisa las carpetas.', 'bad'); sfx('error');
             if (changes.game_dir) { const gh = $('#wizGameHint'); if (gh) { gh.className = 'wiz-hint bad'; gh.textContent = (r && r.message) || 'Carpeta del juego no válida.'; } }
-            if (changes.vodka_dir) { const vh = $('#wizVodkaHint'); if (vh) { vh.className = 'wiz-hint bad'; vh.textContent = (r && r.message) || 'Carpeta de VODKA no válida.'; } }
+            if (changes.launcher_dir) { const vh = $('#wizVodkaHint'); if (vh) { vh.className = 'wiz-hint bad'; vh.textContent = (r && r.message) || 'Carpeta del launcher no válida.'; } }
             return;
           }
           cfgInfo = r; applyConfigInfo(r); fillWizardFromCfg();
@@ -4476,7 +5460,7 @@
       }
       if (step === 2) {
         const changes = {};
-        if ((prefs.theme === 'dark' ? 'dark' : 'light') !== wizard.theme) changes.theme = wizard.theme;
+        if (normalizeTheme(prefs.theme) !== wizard.theme) changes.theme = wizard.theme;
         if ((prefs.font_pack || 'snow') !== wizard.font) changes.font_pack = wizard.font;
         if ((prefs.sound_pack || 'snow') !== wizard.sound) changes.sound_pack = wizard.sound;
         if (Object.keys(changes).length) {
@@ -4491,6 +5475,11 @@
       if (step === 4) {
         if (wizard.preset) {
           const p = presetsList.find(x => x.id === wizard.preset);
+          if (p && presetAmdBlocked(p)) {
+            toast(presetAmdReason(p) || 'Perfil no disponible en AMD.', 'bad');
+            sfx('error');
+            return;
+          }
           if (p && !p.matches) {
             const pr = await api('/api/preset/apply', 'POST', { preset: wizard.preset });
             if (!pr || !pr.ok) {
@@ -4498,12 +5487,15 @@
               sfx('error');
               return;
             }
+            let okMsg = pr.message || 'Modo aplicado.';
+            if (pr.adapted_for_amd && !/amd/i.test(okMsg)) okMsg += ' Adaptado para AMD.';
+            toast(okMsg, 'good');
             if (Array.isArray(pr.presets)) { presetsList = pr.presets; presetsLoaded = true; }
             await refreshState(true);
             renderPresetGrids();
           }
         }
-        const r = await api('/api/setup', 'POST', { setup_done: true });
+        const r = await api('/api/setup', 'POST', { setup_done: true, pack_ultimate: !!wizard.packUltimate, pack_vice: !!wizard.packVice });
         if (!r || !r.ok) {
           toast((r && (r.message || r.error)) || 'No se pudo guardar la configuración.', 'bad');
           sfx('error');
@@ -4537,7 +5529,7 @@
     $$('#wizard [data-browse]').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.browse;
       if (k === 'game') browseFolder('#wizGameDir', ($('#wizGameDir') || {}).value || '', 'Escribe la carpeta del juego en el cuadro de texto.');
-      else if (k === 'vodka') browseFolder('#wizVodkaDir', ($('#wizVodkaDir') || {}).value || '', 'Escribe la carpeta de VODKA en el cuadro de texto.');
+      else if (k === 'vodka') browseFolder('#wizVodkaDir', ($('#wizVodkaDir') || {}).value || '', 'Escribe la carpeta del launcher en el cuadro de texto.');
       else if (k === 'saves') browseFolder('#wizSavesDir', (savesState && savesState.dir) || '', 'Escribe la carpeta de partidas en el cuadro de texto.');
       else if (k === 'dest') browseFolder('#wizInstallDest', (vodkaStatus && vodkaStatus.target) || '', 'Escribe la carpeta destino en el cuadro de texto.');
     }));
@@ -4554,10 +5546,10 @@
     const auto = $('#btnWizSavesAuto');
     if (auto) auto.addEventListener('click', () => { if (sv) sv.value = ''; wizard.savesTouched = true; loadSaves(); });
     $$('#wizThemeGrid [data-wiz-theme]').forEach(b => b.addEventListener('click', async () => {
-      wizard.theme = b.dataset.wizTheme === 'dark' ? 'dark' : 'light';
+      wizard.theme = normalizeTheme(b.dataset.wizTheme);
       syncWizStyle();
       const ok = await persistPrefs({ theme: wizard.theme });
-      if (!ok) { wizard.theme = prefs.theme === 'dark' ? 'dark' : 'light'; syncWizStyle(); }
+      if (!ok) { wizard.theme = normalizeTheme(prefs.theme); syncWizStyle(); }
       else syncWizStyle();
     }));
     $$('#wizFontGrid [data-wiz-font]').forEach(b => b.addEventListener('click', async () => {
@@ -4596,6 +5588,31 @@
     });
     const wi = $('#btnWizInstall');
     if (wi) wi.addEventListener('click', () => installVodkaFrom('#wizInstallDest', '#btnWizInstall'));
+    $$('#wizPackGrid [data-wiz-pack]').forEach(b => b.addEventListener('click', async () => {
+      if (b.dataset.busy === '1') return;
+      const key = b.dataset.wizPack === 'vice' ? 'pack_vice' : 'pack_ultimate';
+      const next = !(key === 'pack_vice' ? wizard.packVice : wizard.packUltimate);
+      const apply = (on) => {
+        if (key === 'pack_vice') wizard.packVice = on; else wizard.packUltimate = on;
+        wizard.packsTouched = true;
+        syncWizPacks();
+        renderWizSummary();
+      };
+      apply(next);
+      b.dataset.busy = '1';
+      const body = {}; body[key] = next;
+      try {
+        const r = await api('/api/setup', 'POST', body);
+        if (!r || !r.ok) {
+          apply(!next);
+          toast((r && (r.message || r.error)) || 'No se pudo guardar el contenido extra.', 'bad'); sfx('error');
+          return;
+        }
+        cfgInfo = r; applyConfigInfo(r);
+      } finally {
+        delete b.dataset.busy;
+      }
+    }));
     const wp = $('#wizPresetGrid');
     if (wp) wp.addEventListener('click', (ev) => {
       const card = ev.target instanceof Element ? ev.target.closest('[data-preset-card]') : null;
@@ -4959,6 +5976,23 @@
     onlineRefreshAt = now;
     refreshOnlineServers(true);
   }
+  let onlineNoticeId = '';
+  let onlineIncomingId = '';
+  function askIncoming(inc) {
+    if (!inc || inc.accepted || inc.id === onlineIncomingId) return;
+    onlineIncomingId = inc.id;
+    const friend = inc.kind === 'friend';
+    openModal({
+      title: friend ? '¿Agregar este amigo de Discord?' : '¿Unirte a esta sala de Discord?',
+      text: inc.label,
+      confirm: friend ? 'Agregar' : 'Unirme y jugar', cancel: 'Cancelar',
+      onConfirm: async () => {
+        const r = await api('/api/online/incoming', 'POST', { id: inc.id, accept: true });
+        if (r && !r.ok) toast(r.message || 'La invitación ya no está disponible.', 'bad');
+        loadOnline(true);
+      }
+    });
+  }
   async function loadOnline(force) {
     if (onlineBusy) { onlineQueued = true; return onlineState; }
     onlineBusy = true;
@@ -4977,6 +6011,8 @@
         renderLaunchState();
         renderMenyooModsCard();
         if (activeTab === 'online') maybeAutoRefreshServers(r);
+        if (r.notice && r.notice.id !== onlineNoticeId) { onlineNoticeId = r.notice.id; toast(r.notice.text, r.notice.kind); }
+        askIncoming(r.incoming_join);
       }
     } finally {
       onlineBusy = false;
@@ -5078,10 +6114,11 @@
       return '<span class="online-room-ico">' + GLOBE_ICON_SVG + '</span>' +
         '<div class="online-room-main"><strong>' + escapeHtml(room.name || 'Sala privada') + '</strong>' +
         '<small>' + (room.public ? 'Sala pública' : 'Sala privada') + (room.is_host !== false ? ' · eres el host' : '') + (room.address ? ' · ' + escapeHtml(room.address) : '') + '</small>' +
+        (room.reach && room.reach.warning ? '<small class="online-status bad">' + escapeHtml(room.reach.warning) + '</small>' : '') +
         '<div class="online-meta"><span>' + escapeHtml(playersText(players, max)) + '</span><div class="online-mini-bar' + (max && (players || 0) >= max ? ' full' : '') + '"><i style="width:' + pct + '%"></i></div></div></div>' +
         '<div class="online-room-actions">' +
         (code ? '<span class="online-room-code"><code>' + escapeHtml(code) + '</code><button class="btn btn-ghost btn-mini" type="button" data-online-action="copy-code" data-code="' + escapeHtml(code) + '" data-sfx="click">Copiar código</button></span>' : '') +
-        '<button class="btn btn-primary btn-mini" type="button" data-online-action="invite-friends" data-sfx="click">Invitar amigos</button>' +
+        '<button class="btn btn-primary btn-mini" type="button" data-online-action="copy-invite" data-sfx="click">Copiar invitación</button>' +
         '<button class="btn btn-ghost btn-mini" type="button" data-online-action="leave-room" data-sfx="click">Salir de la sala</button></div>';
     }
     const pj = st && (st.pending_join || onlineLocalPending);
@@ -5096,7 +6133,7 @@
         '<div class="online-meta"><span>' + escapeHtml(playersText(players, max)) + '</span></div></div>' +
         '<div class="online-room-actions">' +
         (code ? '<span class="online-room-code"><code>' + escapeHtml(code) + '</code><button class="btn btn-ghost btn-mini" type="button" data-online-action="copy-code" data-code="' + escapeHtml(code) + '" data-sfx="click">Copiar código</button></span>' : '') +
-        '<button class="btn btn-primary btn-mini" type="button" data-online-action="invite-friends" data-sfx="click">Invitar amigos</button>' +
+        '<button class="btn btn-primary btn-mini" type="button" data-online-action="copy-invite" data-sfx="click">Copiar invitación</button>' +
         '<button class="btn btn-ghost btn-mini" type="button" data-online-action="leave-room" data-sfx="click">Salir</button></div>';
     }
     return '';
@@ -5303,33 +6340,42 @@
     }
     return '';
   }
+  let discordInviteBusy = {};
   function friendRowHtml(f) {
     const id = String(f.id == null ? '' : f.id);
     const name = f.display_name || f.username || 'Amigo';
-    const playing = !!f.playing;
+    const kind = f.kind || (f.playing ? 'room' : '');
+    const inRoom = kind === 'room';
     const players = numOrNull(f.players), max = numOrNull(f.max_players);
     const full = !!(max && max > 0 && (players || 0) >= max);
     const stTxt = statusLabel(f.status);
     const pct = max && max > 0 ? Math.max(0, Math.min(100, Math.round(100 * (players || 0) / max))) : 0;
     const roomOwner = !!(onlineState && onlineState.room && onlineState.room.is_host !== false);
     const tags = [];
-    if (playing) {
+    if (inRoom) {
       tags.push('<span class="otag good">Jugando con Bease</span>');
       if (f.room_name) tags.push('<span class="otag gold">' + escapeHtml(f.room_name) + '</span>');
       if (full) tags.push('<span class="otag bad">Lleno</span>');
+    } else if (kind === 'solo') {
+      tags.push('<span class="otag violet">Jugando en solitario</span>');
+    } else if (kind === 'launcher') {
+      tags.push('<span class="otag">En el launcher</span>');
     } else {
       tags.push('<span class="otag ' + stTxt[1] + '">' + escapeHtml(stTxt[0]) + '</span>');
     }
     const side = [];
-    if (playing) {
+    if (inRoom) {
       side.push('<span class="online-players">' + escapeHtml(playersText(players, max)) + '</span>');
       side.push('<div class="online-mini-bar' + (full ? ' full' : '') + '"><i style="width:' + pct + '%"></i></div>');
       const canJoin = !!f.can_join && !full && !!(f.join_code || f.room_code || (f.room_name && f.id));
       const locked = !menyooReady();
       side.push('<button class="btn btn-primary btn-mini' + (locked ? ' menyoo-locked' : '') + '" type="button" data-join-friend="' + escapeHtml(id) + '" data-sfx="click"' + (canJoin ? '' : ' disabled') + (locked ? ' aria-disabled="true" title="Menyoo DX12 es obligatorio para jugar online. Instálalo en Amigos."' : '') + '>' + (full ? 'Llena' : (f.can_join ? 'Unirse' : 'No disponible')) + '</button>');
     }
-    if (roomOwner) side.push('<button class="btn btn-ghost btn-mini" type="button" data-invite-friend="' + escapeHtml(id) + '" data-sfx="click">Invitar</button>');
-    const sub = '@' + escapeHtml(f.username || 'discord') + (playing && f.room_name ? ' · Sala: ' + escapeHtml(f.room_name) : '');
+    if (roomOwner) {
+      const inviteBusy = !!discordInviteBusy[id];
+      side.push('<button class="btn btn-ghost btn-mini" type="button" data-invite-friend="' + escapeHtml(id) + '" data-sfx="click"' + (inviteBusy ? ' disabled' : '') + '>' + (inviteBusy ? 'Invitando…' : 'Invitar') + '</button>');
+    }
+    const sub = '@' + escapeHtml(f.username || 'discord') + (inRoom && f.room_name ? ' · Sala: ' + escapeHtml(f.room_name) : '');
     return '<div class="online-row" data-friend-row="' + escapeHtml(id) + '">' +
       avatarHtml2(f.avatar_url, name, 'online-row-ico') +
       '<div class="online-row-main"><div class="online-row-title"><strong>' + escapeHtml(name) + '</strong></div>' +
@@ -5415,11 +6461,6 @@
     for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return 'c' + (h % 6);
   }
-  function beaseInitialHtml(name, pub) {
-    const raw = String(name || '?').trim();
-    const ch = (raw.slice(0, 1) || '?').toUpperCase();
-    return '<span class="online-row-ico bease-initial ' + beaseInitialColor(pub) + '" aria-hidden="true">' + escapeHtml(ch) + '</span>';
-  }
   function setFriendAddStatus(msg, kind) {
     friendAddMsg = msg || '';
     friendAddKind = kind || '';
@@ -5482,9 +6523,36 @@
       '<div class="online-card-foot bease-me-foot">' +
       '<button class="btn btn-primary btn-mini" type="button" data-bease-action="copy-code" data-sfx="click">Copiar código</button>' +
       '<button class="btn btn-ghost btn-mini" type="button" data-bease-action="rotate-code" data-sfx="click">Regenerar código</button>' +
+      '<button class="btn btn-ghost btn-mini" type="button" data-bease-action="offer-discord" data-sfx="click">Añadirme desde Discord</button>' +
       '</div>' +
+      '<div class="bease-nick-row"><input type="text" class="bease-pass-input" id="beaseOwnNick" maxlength="20" spellcheck="false" autocomplete="off" placeholder="Tu apodo (se ve en el juego)" value="' + escapeHtml(String(me.nick || '')) + '" aria-label="Tu apodo">' +
+      '<button class="btn btn-ghost btn-mini" type="button" data-bease-action="save-nick" data-sfx="click">Guardar apodo</button></div>' +
       '<div class="bease-help">Pásaselo a tus amigos para que te añadan. Quien tenga tu código puede entrar en tus salas privadas (la contraseña se deriva de él). Si lo regeneras, tendrás que dar el nuevo.</div>';
     setHTMLIfChanged(host, html);
+  }
+  async function saveOwnNick() {
+    const inp = $('#beaseOwnNick');
+    const r = await api('/api/online/profile/nick', 'POST', { nick: inp ? inp.value : '' });
+    toast((r && r.message) || 'No se pudo guardar el apodo.', r && r.ok ? 'good' : 'bad');
+    sfx(r && r.ok ? 'select' : 'error');
+    if (r && r.ok) loadOnline(true);
+  }
+  async function saveFriendNick(pub, alias) {
+    const r = await api('/api/online/friends/rename', 'POST', { pub, alias });
+    if (!r || !r.ok) {
+      toast((r && (r.message || r.error)) || 'No se pudo guardar el apodo.', 'bad'); sfx('error');
+      return;
+    }
+    beaseNickEdit = null;
+    sfx('select');
+    loadOnline(true);
+  }
+  let beaseNickEdit = null;
+  async function offerDiscordFriend() {
+    if (!onlineLoggedIn()) { await gateOnline(null); return; }
+    const r = await api('/api/online/friends/offer', 'POST', {});
+    toast((r && r.message) || 'No se pudo preparar la invitación.', r && r.ok ? 'good' : 'bad');
+    sfx(r && r.ok ? 'select' : 'error');
   }
   function beaseFriendRowHtml(f) {
     const pub = String(f.pub || '');
@@ -5527,11 +6595,16 @@
     }
     const msg = beaseFriendMsg[pub] ? '<div class="online-status bad bease-row-msg" data-bease-friend-msg="' + escapeHtml(pub) + '">' + escapeHtml(beaseFriendMsg[pub]) + '</div>' : '';
     return '<div class="online-row bease-friend-row" data-bease-friend-row="' + escapeHtml(pub) + '">' +
-      beaseInitialHtml(name, pub) +
+      avatarHtml(f.avatar_url, name, 'online-row-ico bease-initial ' + beaseInitialColor(pub)) +
       '<div class="online-row-main"><div class="online-row-title"><strong>' + escapeHtml(name) + '</strong></div>' +
-      '<div class="online-row-sub">@' + escapeHtml(pub) + '</div>' +
+      '<div class="online-row-sub">@' + escapeHtml(pub) + (f.alias && f.card_name ? ' · ' + escapeHtml(String(f.card_name)) : '') + '</div>' +
+      (beaseNickEdit === pub
+        ? '<div class="bease-nick-row"><input type="text" class="bease-pass-input" data-bease-nick-input="' + escapeHtml(pub) + '" maxlength="32" spellcheck="false" autocomplete="off" placeholder="Apodo (vacío = su nombre)" aria-label="Apodo">' +
+          '<button class="btn btn-primary btn-mini" type="button" data-bease-nick-save="' + escapeHtml(pub) + '" data-sfx="click">Guardar</button></div>'
+        : '') +
       '<div class="online-tags">' + tags.join('') + '</div></div>' +
       '<div class="online-row-side bease-row-side">' + side.join('') + joinHtml + msg +
+      '<button class="btn btn-ghost btn-mini" type="button" data-bease-friend-nick="' + escapeHtml(pub) + '" data-sfx="click">Apodo</button>' +
       '<button class="btn btn-ghost btn-mini bease-remove-btn" type="button" data-bease-friend-remove="' + escapeHtml(pub) + '" data-sfx="click">Quitar</button></div></div>';
   }
   function renderBeaseFriendsList() {
@@ -5555,7 +6628,11 @@
     const html = items.length
       ? items.map(beaseFriendRowHtml).join('')
       : '<div class="online-empty">Aún no tienes amigos Bease. Copia tu código de arriba y pásaselo a un amigo, o pega el suyo en «Añadir amigo» para empezar.</div>';
+    const nickInp = $$('[data-bease-nick-input]', host)[0];
+    const nickDraft = nickInp ? { pub: nickInp.dataset.beaseNickInput, value: nickInp.value, focus: active === nickInp } : null;
     setHTMLIfChanged(host, html, () => {
+      const again = nickDraft && $$('[data-bease-nick-input]', host).find(x => x.dataset.beaseNickInput === nickDraft.pub);
+      if (again) { again.value = nickDraft.value; if (nickDraft.focus) again.focus({ preventScroll: true }); }
       if (activePass) {
         const el = $$('[data-bease-friend-pass]', host).find(x => x.dataset.beaseFriendPass === activePass);
         if (el) {
@@ -6002,6 +7079,7 @@
     createRoomKind = 'good';
     setStatusText('#createRoomStatus', createRoomMsg, createRoomKind);
     toast(r.message || 'Sala privada creada y unida.', 'good');
+    if (r.room && r.room.reach && r.room.reach.warning) toast(r.room.reach.warning, 'bad');
     sfx('toggleOn');
     const pj = optimisticPending(r, r.room && r.room.name);
     if (!r.room) onlineLocalPending = pj;
@@ -6013,9 +7091,27 @@
     loadOnline(true);
     return true;
   }
+  function inviteText(code) {
+    return (LANG === 'en'
+      ? 'Join my Bease room: open Bease > Online > Join by code and paste this code: '
+      : 'Entra en mi sala de Bease: abre Bease > Online > Unirse por código y pega este código: ') + code;
+  }
+  async function copyInvite(code) {
+    if (!code) { toast('Todavía no hay ningún código que copiar.', 'bad'); sfx('error'); return; }
+    const ok = await copyText(inviteText(code), true);
+    toast(ok ? 'Invitación copiada. Pégasela a tu amigo en un mensaje.' : 'No se pudo copiar. Usa «Copiar código».', ok ? 'good' : 'bad');
+    sfx('select');
+  }
   async function inviteFriend(userId) {
+    const uid = String(userId || '').trim();
+    if (!uid) return;
     if (!onlineLoggedIn()) { await gateOnline(null); return; }
-    const r = await api('/api/online/room/invite', 'POST', { user_id: String(userId) });
+    if (discordInviteBusy[uid]) return;
+    discordInviteBusy[uid] = true;
+    renderFriendsList();
+    const r = await api('/api/online/room/invite', 'POST', { user_id: uid });
+    delete discordInviteBusy[uid];
+    renderFriendsList();
     if (!r || !r.ok) {
       if (handleDiscordRequired(r, null)) return;
       toast((r && (r.message || r.error)) || 'No se pudo enviar la invitación.', 'bad');
@@ -6024,10 +7120,7 @@
     }
     const code = r.invite_code || (onlineState && onlineState.room && (onlineState.room.invite_code || onlineState.room.code)) || '';
     if (r.sent_via_discord) toast('Invitación enviada por Discord.', 'good');
-    else {
-      if (code) copyText(code, true);
-      toast(code ? 'Copia el código y pásaselo: ' + code : 'Copia el código de tu sala y pásaselo.', '');
-    }
+    else { await copyInvite(code); return; }
     sfx('select');
   }
   async function maybeRunPendingOnline() {
@@ -6055,7 +7148,7 @@
       if (onlinePaused()) return;
       if (!onlineState) { loadOnline(false); return; }
       if (activeTab === 'online' || activeTab === 'friends' || onlineActive()) loadOnline(false);
-      else if (onlineState.discord && onlineState.discord.login_pending) loadOnline(false);
+      else if (onlineState.discord && (onlineState.discord.login_pending || onlineState.discord.logged_in)) loadOnline(false);
     }, ONLINE_POLL_MS);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) return;
@@ -6076,7 +7169,8 @@
       const max = clampInt(($('#roomMax') || {}).value, 2, 16, 8);
       const pass = String(($('#roomPass') || {}).value || '');
       const pub = !!($('#roomPublic') || {}).checked;
-      doCreateRoom({ name, max_players: max, public: pub, password: pass });
+      const cheats = !!($('#roomCheats') || {}).checked;
+      doCreateRoom({ name, max_players: max, public: pub, password: pass, cheats });
     });
     const joinBtn = $('#btnJoinCode');
     const joinGo = () => {
@@ -6124,22 +7218,10 @@
       if (!btn) return;
       const act = btn.dataset.onlineAction;
       if (act === 'copy-code') { copyText(btn.dataset.code || '', false); sfx('click'); }
-      else if (act === 'invite-friends') {
-        const d = onlineDiscord();
-        const friends = onlineState && Array.isArray(onlineState.friends) ? onlineState.friends : [];
-        const noAvail = !d || d.friends_available === false || !d.logged_in;
-        if (noAvail || !friends.length) {
-          const room = onlineState && (onlineState.room || onlineState.pending_join);
-          const tgt = (room && room.target) || {};
-          const code = (room && (room.invite_code || room.code || room.room_code)) || tgt.invite_code || tgt.room_code || '';
-          if (code) copyText(code, true);
-          toast(code
-            ? 'No hay lista de amigos de Discord disponible. Copia el código y pásaselo: ' + code
-            : 'No hay lista de amigos de Discord disponible. Copia el código de tu sala y pásaselo.', '');
-          sfx('select');
-          return;
-        }
-        switchTab('friends'); setTimeout(() => { const el = $('#friendsList'); if (el) { try { el.scrollIntoView({ block: 'nearest' }); } catch (_) { /* noop */ } } }, 60);
+      else if (act === 'copy-invite') {
+        const room = onlineState && (onlineState.room || onlineState.pending_join);
+        const tgt = (room && room.target) || {};
+        copyInvite((room && (room.invite_code || room.code || room.room_code)) || tgt.invite_code || tgt.room_code || '');
       }
       else if (act === 'leave-room') leaveOnline(true);
       else if (act === 'logout') logoutDiscord();
@@ -6178,6 +7260,8 @@
       const act = btn.dataset.beaseAction;
       if (act === 'copy-code') copyBeaseCode();
       else if (act === 'rotate-code') rotateBeaseCode();
+      else if (act === 'offer-discord') offerDiscordFriend();
+      else if (act === 'save-nick') saveOwnNick();
     });
     const bfl = $('#beaseFriendsList');
     if (bfl) {
@@ -6190,6 +7274,25 @@
           const passInp = $$('[data-bease-friend-pass]', bfl).find(x => x.dataset.beaseFriendPass === pub);
           if (passInp) beaseFriendPass[pub] = passInp.value;
           doJoinBeaseFriend(pub, passInp ? passInp.value : (beaseFriendPass[pub] || ''));
+          return;
+        }
+        const ed = t.closest('[data-bease-friend-nick]');
+        if (ed) {
+          const pub = ed.dataset.beaseFriendNick;
+          beaseNickEdit = beaseNickEdit === pub ? null : pub;
+          renderBeaseFriendsList();
+          const inp = $$('[data-bease-nick-input]', bfl)[0];
+          if (inp) {
+            const item = beaseFriendsData().items.find(x => x && String(x.pub) === pub);
+            inp.value = String((item && item.alias) || '');
+            inp.focus();
+          }
+          return;
+        }
+        const sv = t.closest('[data-bease-nick-save]');
+        if (sv) {
+          const inp = $$('[data-bease-nick-input]', bfl)[0];
+          saveFriendNick(sv.dataset.beaseNickSave, inp ? inp.value : '');
           return;
         }
         const rm = t.closest('[data-bease-friend-remove]');
@@ -6209,6 +7312,11 @@
       });
       bfl.addEventListener('keydown', (ev) => {
         const t = ev.target;
+        if (ev.key === 'Enter' && t && t.dataset && t.dataset.beaseNickInput !== undefined) {
+          ev.preventDefault();
+          saveFriendNick(t.dataset.beaseNickInput, t.value);
+          return;
+        }
         if (ev.key === 'Enter' && t && t.dataset && t.dataset.beaseFriendPass !== undefined) {
           ev.preventDefault();
           const pub = t.dataset.beaseFriendPass;
@@ -6258,7 +7366,8 @@
       }
     }
     if (wasRunning === true && !state.game_running) {
-      toast('VODKA se ha cerrado.', 'good');
+      const lname = launcherName();
+      toast(lname + ' se ha cerrado.', 'good');
       sfx('toggleOff');
       if (backupsLoaded) loadBackups();
       if (rawLoaded && !rawDirty) loadRaw();
@@ -6266,7 +7375,7 @@
       if (savesLoaded) loadSaves();
       if (vodkaStatus) loadVodkaStatus();
     } else if (wasRunning === false && state.game_running && !launching) {
-      toast('VODKA está abierto.', 'good');
+      toast(launcherName() + ' está abierto.', 'good');
       if (modsLoaded) renderMods();
       if (savesLoaded) renderSaves();
       if (vodkaStatus) renderVodkaStatus();
@@ -6287,12 +7396,12 @@
     renderMonitor(state.log);
     renderLaunchState();
     const fv = $('#footVersion'); if (fv && state.version) fv.textContent = 'v' + state.version;
-    const vv = $('#footVodka'); if (vv) vv.textContent = 'VODKA ' + (state.vodka_version || '0.7.7');
-    const uv = $('#updVodkaVer'); if (uv) uv.textContent = 'v' + (state.vodka_version || '0.7.7');
+    applyLauncherVersionUI();
     const av = $('#updBeaseVer'); if (av && state.version) av.textContent = 'v' + state.version;
     if (backupsLoaded && activeTab === 'backups') renderBackups();
     if (savesLoaded && activeTab === 'backups') renderSaves();
     if (modsLoaded && activeTab === 'mods') renderMods();
+    if (customConfigsLoaded) renderCustomConfigs();
     renderOnlineBanner();
   }
 
@@ -6389,6 +7498,7 @@
     initDelegation();
     initKeys();
     initModal();
+    initCustomConfigsEvents();
     initWindowControls();
     initTabs();
     initSettingsEvents();
@@ -6408,6 +7518,16 @@
     initVodkaEvents();
     initWizardEvents();
     initOnlineEvents();
+    initHomeCheats();
+
+    // Arranque rapido: sin inyeccion del servidor, aplicar la cache local antes de esperar a /api/prefs.
+    if (!window.__BEASE_SERVER_BOOT__) {
+      const cachedPrefs = readBootPrefs();
+      if (cachedPrefs) {
+        prefs = cachedPrefs;
+        applyPrefs();
+      }
+    }
 
     const [st, cat, pr, up, cfg] = await Promise.all([
       api('/api/state'),
@@ -6418,7 +7538,7 @@
     ]);
     if (cfg && cfg.ok) applyConfigInfo(cfg);
 
-    if (pr && pr.ok) prefs = { ...DEFAULT_PREFS, ...(pr.prefs || {}) };
+    if (pr && pr.ok) prefs = normalizeLoadedPrefs(pr.prefs);
     applyPrefs();
 
     if (cat && cat.ok) {
@@ -6442,6 +7562,7 @@
       positionIndicator();
       loadHardware(false);
       loadPresets();
+      loadCustomConfigs();
       loadVodkaStatus();
     }
     tickClock();
@@ -6454,6 +7575,8 @@
     refreshMaxIcon();
     runIntro();
     checkFeedback();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncHeroWidth);
+    window.addEventListener('resize', syncHeroWidth);
   }
 
   init();

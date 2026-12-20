@@ -30,7 +30,7 @@
 
 | | Estado |
 |---|---|
-| 🧊 **v0.3.7** | Disponible como **ZIP portable** (incluye `python\` embebido y `Abrir Bease.cmd`). Último ZIP generado: `Bease-v0.3.7.zip` (≈151 MB). |
+| 🧊 **v0.4.0** | Versión actual, en formato **ZIP portable** (incluye `python\` embebido y `Abrir Bease.cmd`). Si actualizas desde la 0.3.7: cierra Bease después de pulsar actualizar. |
 | ⏳ **`.exe` único sin firmar** | **En preparación** (ronda «bease-exe»). Todavía no está subido a Releases; este repositorio ya guarda el manifiesto y la documentación para esa publicación. |
 | 🚀 **Autoactualización desde el `.exe`** | La app actual se actualiza desde ZIP (comprueba que contenga `Bease.py`). Cuando salga el `.exe` único, el actualizador descargará el nuevo `Bease.exe` de GitHub Releases y lo aplicará al cerrar Bease. |
 
@@ -46,7 +46,7 @@ El ejecutable **no está firmado** con un certificado de código (no hay certifi
 
 La firma de código solo acredita al editor; **no** garantiza que no haya malware. Descarga siempre desde el repositorio oficial y, si quieres, compara el SHA-256 que se publica en cada Release.
 
-### 🖱️ Cómo abrir la versión actual (ZIP 0.3.7)
+### 🖱️ Cómo abrir la versión actual (ZIP 0.4.0)
 
 1. Descomprime **todo** el ZIP en una carpeta (no lo ejecutes desde dentro del ZIP).
 2. Doble clic en **`Abrir Bease.cmd`**.
@@ -66,7 +66,7 @@ La firma de código solo acredita al editor; **no** garantiza que no haya malwar
 
 ## 🖼️ Capturas
 
-Capturas de la interfaz **0.3.7** tomadas en pruebas sandbox (datos simulados, sin datos personales).
+Capturas de la interfaz **0.4.0** tomadas en pruebas sandbox (datos simulados, sin datos personales).
 
 | ☀️ Claro | 🌙 Oscuro |
 |---|---|
@@ -78,15 +78,7 @@ Capturas de la interfaz **0.3.7** tomadas en pruebas sandbox (datos simulados, s
 
 ![Partículas de Navidad a 1080p](docs/screenshots/navidad_1080p.png)
 
-> 🎨 Los colores rosa y verde están en evolución: la próxima ronda «Tequila→Bease» estrena un modelo de apariencia de **2 modos (Claro / Oscuro) × 3 colores de interfaz** con rosa claro **`#f26bd0`**, verde lima **`#83ff1f`** y azul predeterminado, iconos nuevos por color y modo, animación fade al cambiar de tema y ventana fija.
-
-### ☕ Portada de Ko-fi
-
-| 🇪🇸 Español | 🇬🇧 English |
-|---|---|
-| ![Portada de Ko-fi (español)](assets/kofi-cover.png) | ![Ko-fi cover (English)](assets/kofi-cover-en.png) |
-
-> 🎨 Ambas portadas están en `assets/` a 1200×630 (tamaño escritorio de Ko-fi) y @2x (2400×1260): `kofi-cover.png`, `kofi-cover@2x.png`, `kofi-cover-en.png` y `kofi-cover-en@2x.png`.
+> 🎨 Modelo de apariencia: **2 modos (Claro / Oscuro) × 3 colores de interfaz** — rosa claro **`#f26bd0`**, verde lima **`#83ff1f`** y azul predeterminado — con iconos nuevos por color y modo, animación fade al cambiar de tema y ventana fija.
 
 ---
 
@@ -230,6 +222,7 @@ Verificado en el equipo de desarrollo con el **estimador real de Bease** (`hardw
 ## 🗺️ Hoja de ruta
 
 - ✅ **v0.3.7** — VODKA incluido con overlay Bease, Mods, asistente, tema oscuro, rendimiento estimado, perfiles Series X/S, partidas, Copias.
+- ✅ **v0.4.0** — cheats por sala, arreglos recomendados en el solucionador, apodos de amigos sincronizados con Menyoo, avisos de Bease y menú de Menyoo estilo Bease.
 - ✅ **Online y Amigos** — Menyoo Online, cuentas Discord, salas, amigos Bease (`bease1.…`), invitaciones, Menyoo DX12 instalable, mods webs, Ko-fi.
 - ✅ **Ronda «siguientes-cambios»** — pasos del lanzador sin verde/naranja, temas rosa/verde, partículas 60 fps, Monitor con avisos y solucionador, botón Sugerencias, instalar mods archivo/carpeta/ZIP, exportar y migrar configuración, invitar amigos.
 - 🔄 **En curso — «Tequila→Bease»** — adoptar Tequila v0.4.1 y rediseñarlo como Bease: modo Claro/Oscuro × color Rosa `#f26bd0` / Verde `#83ff1f` / Azul, iconos nuevos por color y modo, fade al cambiar tema, selección visible en el asistente, ventana fija no redimensionable.
@@ -243,7 +236,7 @@ Verificado en el equipo de desarrollo con el **estimador real de Bease** (`hardw
 ```text
 BEASE AUTO/ (raíz del repositorio)
 ├─ README.md / README.es.md                 ← descripción mega (inglés / español)
-├─ CHANGELOG.md / CHANGELOG.es.md           ← historial de versiones (0.1.0 → 0.3.7 + en desarrollo)
+├─ CHANGELOG.md / CHANGELOG.es.md           ← historial de versiones (0.1.0 → 0.4.0 + en desarrollo)
 ├─ CREDITS.md / CREDITS.es.md               ← créditos completos y licencias de terceros
 ├─ LICENSE                                  ← licencia MIT de Bease (con aviso de terceros)
 ├─ SECURITY.md / SECURITY.es.md             ← cómo reportar problemas de seguridad

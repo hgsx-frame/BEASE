@@ -1,5 +1,26 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-19",
+    "title": "Per-room cheats, nicknames, Windows notifications and Bease-style Menyoo menu",
+    "changes": [
+      "Online > Create room: new “Enable cheats” option, off by default. Without it, Bease uses the online-only Menyoo and sets other injectable mods aside while you play in the room (restored afterwards).",
+      "Monitor > Troubleshooter: button to apply the recommended settings for each error that has an automatic fix.",
+      "Friends: long names are no longer cut off, you can nickname each friend and choose your own, synced with Menyoo.",
+      "Bease notifications in the bottom-right corner: friends added, invites and Menyoo server messages.",
+      "Menyoo menu restyled to match Bease.",
+      "Invite-based online play and Discord sign-in handled from the launcher.",
+      "DLSS 5 on RTX 40: safe setting applied on save.",
+      "Friends: Discord friends now show whether they're playing the story, in a Bease room, or just sitting in the launcher.",
+      "Bease friends: if a friend has Discord linked, their profile picture now shows in the list.",
+      "Invite to room via Discord: the button briefly disables while sending so it can't be sent twice.",
+      "Dedicated rooms: 2-minute reserved slot to reconnect without losing your spot if the connection drops.",
+      "Home: the Cheats button now matches Play's width, and the \"All good\" check has its own panel on the right.",
+      "Fixed: the Play button could overflow past the profile selector's frame on some displays.",
+      "Updating from 0.3.7: close Bease after pressing update so it gets applied."
+    ]
+  },
+  {
     "version": "0.3.7",
     "date": "2026-12-18",
     "title": "VODKA included with Bease overlay, Mods, assistant, dark theme and performance",

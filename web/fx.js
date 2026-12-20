@@ -423,11 +423,49 @@
   // ============================================================ MICROINTERACCIONES
   const Interactive = (() => {
     let lastTilt = null;
+    let pendingEl = null;
+    let pendingX = 0, pendingY = 0;
+    let raf = 0, resetTimer = 0;
 
     function resetTilt() {
       if (!lastTilt) return;
+      lastTilt.classList.remove('tilting');
       lastTilt.style.transform = '';
       lastTilt = null;
+    }
+
+    function applyTilt() {
+      raf = 0;
+      const el = pendingEl;
+      if (!el || !el.isConnected) return;
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const px = Math.min(1, Math.max(0, (pendingX - r.left) / r.width));
+      const py = Math.min(1, Math.max(0, (pendingY - r.top) / r.height));
+      el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+      el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+      const tiltable = el.classList.contains('stat-card') || el.classList.contains('feature') || el.classList.contains('changelog-item');
+      if (tiltable) {
+        if (lastTilt && lastTilt !== el) resetTilt();
+        lastTilt = el;
+        el.classList.add('tilting');
+        const rx = (0.5 - py) * 7;
+        const ry = (px - 0.5) * 9;
+        el.style.transform = `perspective(760px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translate3d(0, -2px, 0)`;
+      } else {
+        resetTilt();
+      }
+    }
+
+    function scheduleTilt() {
+      if (!raf) raf = requestAnimationFrame(applyTilt);
+    }
+
+    function clearTilt() {
+      pendingEl = null;
+      if (resetTimer) { clearTimeout(resetTimer); resetTimer = 0; }
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      resetTilt();
     }
 
     function init() {
@@ -448,30 +486,27 @@
         } catch (_) { /* noop */ }
       }, true);
 
-      // luz que sigue al ratón + inclinación suave en tarjetas
+      // luz que sigue al ratón + inclinación suave en tarjetas (un solo estilo por fotograma)
       document.addEventListener('pointermove', (ev) => {
         const el = ev.target instanceof Element ? ev.target.closest('.tilt') : null;
-        if (!el) { resetTilt(); return; }
-        const r = el.getBoundingClientRect();
-        const px = (ev.clientX - r.left) / Math.max(1, r.width);
-        const py = (ev.clientY - r.top) / Math.max(1, r.height);
-        el.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
-        el.style.setProperty('--my', (py * 100).toFixed(1) + '%');
-        const tiltable = el.classList.contains('stat-card') || el.classList.contains('feature') || el.classList.contains('changelog-item');
-        if (tiltable) {
-          if (lastTilt && lastTilt !== el) resetTilt();
-          lastTilt = el;
-          const rx = (0.5 - py) * 7;
-          const ry = (px - 0.5) * 9;
-          el.style.transform = `perspective(760px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-2px)`;
-        } else {
-          resetTilt();
+        if (!el) {
+          pendingEl = null;
+          if (raf) { cancelAnimationFrame(raf); raf = 0; }
+          // Evita parpadeo al cruzar el hueco entre tarjetas: solo suelta tras una pausa breve.
+          if (lastTilt && !resetTimer) resetTimer = setTimeout(() => { resetTimer = 0; if (!pendingEl) resetTilt(); }, 90);
+          return;
         }
+        if (resetTimer) { clearTimeout(resetTimer); resetTimer = 0; }
+        pendingEl = el;
+        pendingX = ev.clientX;
+        pendingY = ev.clientY;
+        scheduleTilt();
       }, { passive: true });
 
-      document.addEventListener('pointerleave', resetTilt, true);
-      document.documentElement.addEventListener('mouseleave', resetTilt);
-      document.addEventListener('pointercancel', resetTilt, true);
+      document.addEventListener('pointerleave', clearTilt, true);
+      document.documentElement.addEventListener('mouseleave', clearTilt);
+      document.addEventListener('pointercancel', clearTilt, true);
+      window.addEventListener('blur', clearTilt);
     }
 
     return { init };

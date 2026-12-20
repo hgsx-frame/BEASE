@@ -24,6 +24,13 @@ import zipfile
 from html.parser import HTMLParser
 from typing import Any
 
+try:  # integracion opcional con analisis de seguridad (bease_modsafe)
+    import bease_modsafe as _modsafe
+    _MODSAFE_AVAILABLE = True
+except Exception:  # noqa: BLE001
+    _modsafe = None
+    _MODSAFE_AVAILABLE = False
+
 # --------------------------------------------------------------------------- constantes
 
 MAX_CATALOG_BYTES = 6 * 1024 * 1024
@@ -42,6 +49,8 @@ CACHE_MAX_BYTES = 4 * 1024 * 1024
 WEB_HOSTS = frozenset({
     "vicemods.net", "www.vicemods.net",
     "portwatch-vi.xyz", "www.portwatch-vi.xyz",
+    "vicemods6.com", "www.vicemods6.com",
+    "viper-mods.com", "www.viper-mods.com",
 })
 GITHUB_HOSTS = frozenset({
     "api.github.com", "github.com", "objects.githubusercontent.com",
@@ -75,6 +84,32 @@ SOURCES: dict[str, dict[str, Any]] = {
         ],
         "per_page": 24,
     },
+    "vicemods6": {
+        "name": "Vice Mods VI",
+        "home": "https://vicemods6.com/",
+        "note": "Catalogo HTML de Vice Mods VI, todos los mods revisados y escaneados antes de publicar.",
+        "base": "https://vicemods6.com",
+        "categories": [
+            ("vehicles", "Vehiculos"), ("visuals", "Visuales"), ("environment", "Entorno"),
+            ("gameplay", "Jugabilidad"), ("world", "Mundo"), ("ui", "IU"),
+            ("audio", "Audio"), ("scripts", "Scripts"), ("characters", "Personajes"),
+            ("weapons", "Armas"), ("tools", "Herramientas"),
+        ],
+        "per_page": 24,
+    },
+    "vipermods": {
+        "name": "VIper Mods",
+        "home": "https://viper-mods.com/mods",
+        "note": "Catalogo de VIper; la web declara verificacion SHA-256 de sus mods.",
+        "base": "https://viper-mods.com",
+        "categories": [
+            ("trainers", "Trainers"), ("appearance", "Apariencia"), ("vehicles", "Vehiculos"),
+            ("gameplay", "Jugabilidad"), ("roleplay", "Roleplay"), ("vr-camera", "VR y camara"),
+            ("multiplayer", "Multijugador"), ("weapons", "Armas"), ("performance", "Rendimiento"),
+            ("audio-radio", "Audio y radio"), ("controls", "Controles"), ("tools", "Herramientas"),
+        ],
+        "per_page": 24,
+    },
 }
 
 SORT_OPTIONS = [
@@ -84,12 +119,14 @@ SORT_OPTIONS = [
     {"id": "updated", "label": "Actualizados"},
     {"id": "downloads", "label": "Mas descargados"},
     {"id": "likes", "label": "Mas gustados"},
+    {"id": "rating", "label": "Mejor valorados"},
 ]
 _SORT_IDS = {s["id"] for s in SORT_OPTIONS}
 
 _SORT_LABELS_EN = {
     "relevance": "Relevance", "popular": "Popular", "newest": "Newest",
     "updated": "Updated", "downloads": "Most downloaded", "likes": "Most liked",
+    "rating": "Top rated", "Mejor valorados": "Top rated",
 }
 
 _SOURCES_EN = {
@@ -110,13 +147,32 @@ _SOURCES_EN = {
             "fun": "Fun", "other": "Other",
         },
     },
+    "vicemods6": {
+        "note": "HTML mod catalog for Vice Mods VI. All mods reviewed and scanned before publishing.",
+        "categories": {
+            "vehicles": "Vehicles", "visuals": "Visuals", "environment": "Environment",
+            "gameplay": "Gameplay", "world": "World", "ui": "UI",
+            "audio": "Audio", "scripts": "Scripts", "characters": "Characters",
+            "weapons": "Weapons", "tools": "Tools",
+        },
+    },
+    "vipermods": {
+        "note": "VIper catalog; the site states its mods are SHA-256 verified.",
+        "categories": {
+            "trainers": "Trainers", "appearance": "Appearance", "vehicles": "Vehicles",
+            "gameplay": "Gameplay", "roleplay": "Roleplay", "vr-camera": "VR & camera",
+            "multiplayer": "Multiplayer", "weapons": "Weapons", "performance": "Performance",
+            "audio-radio": "Audio & radio", "controls": "Controls", "tools": "Tools",
+        },
+    },
 }
 
 
 def _ui_lang():
     try:
-        path = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")),
-                            "Bease", "prefs.json")
+        home = os.environ.get("BEASE_HOME", "")
+        path = (os.path.join(home, "datos", "prefs.json") if home else
+                os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Bease", "prefs.json"))
         with open(path, "r", encoding="utf-8") as fh:
             data = json.load(fh)
         if isinstance(data, dict) and data.get("lang") in ("es", "en"):
@@ -697,7 +753,7 @@ def _parse_total(text: str, per_page: int) -> int | None:
             pass
     for m in re.finditer(r"([0-9][0-9.,]*)\s+(?:mods|resultados|results)\b", vis, re.I):
         before = vis[max(0, m.start() - 6):m.start()].lower()
-        if re.search(r"game\s+$", before):
+        if re.search(r"gt[a]\s+$", before):
             continue
         try:
             return int(re.sub(r"[.,]", "", m.group(1)))
@@ -853,14 +909,28 @@ def _save_cache() -> None:
             pass
 
 
+def _lang_key(section: str, key: str) -> str:
+    # fichas y catalogos llevan textos ya traducidos: una entrada por idioma
+    return f"{key}|{_ui_lang()}" if section in ("catalogs", "details") else key
+
+
 def _cache_get(section: str, key: str) -> dict[str, Any] | None:
+    full = _lang_key(section, key)
     with _CACHE_LOCK:
-        c = _load_cache()
-        v = (c.get(section) or {}).get(key)
-        return v if isinstance(v, dict) else None
+        entries = _load_cache().get(section) or {}
+        v = entries.get(full)
+        if isinstance(v, dict):
+            return v
+        if full != key:
+            for other in (f"{key}|es", f"{key}|en", key):
+                v = entries.get(other)
+                if isinstance(v, dict):
+                    return dict(v, ts=0)  # caducada: solo sirve si falla la red
+        return None
 
 
 def _cache_put(section: str, key: str, value: dict[str, Any]) -> None:
+    key = _lang_key(section, key)
     with _CACHE_LOCK:
         c = _load_cache()
         value = dict(value)
@@ -903,7 +973,7 @@ def _validate_id(value: object) -> str:
     return s
 
 
-def _validate_catalog_params(query: dict[str, Any]) -> tuple[str, str, str, str, int]:
+def _validate_catalog_params(query: dict[str, Any]) -> tuple[str, str, str, str, int, int, bool, bool, bool, bool]:
     source = _validate_source(_q1(query, "source"))
     q = _q1(query, "q").strip()
     if len(q) > 80:
@@ -922,7 +992,14 @@ def _validate_catalog_params(query: dict[str, Any]) -> tuple[str, str, str, str,
         raise _err("bad_request", _t("Pagina no valida.", "Invalid page."), 400)
     if page < 1 or page > 50:
         raise _err("bad_request", _t("Pagina fuera de rango.", "Page out of range."), 400)
-    return source, q, cat, sort, page
+    flags = []
+    for name in ("verified", "safe", "rated", "vodka"):
+        raw = _q1(query, name).strip().lower()
+        if raw not in ("", "0", "false", "1", "true", "on"):
+            raise _err("bad_request", _t("Filtro no valido.", "Invalid filter."), 400)
+        flags.append(1 if raw in ("1", "true", "on") else 0)
+    verified, safe, rated, vodka = flags
+    return source, q, cat, sort, page, verified, safe, rated, vodka
 
 
 def _q1(query: dict[str, Any], key: str) -> str:
@@ -936,19 +1013,27 @@ def _q1(query: dict[str, Any], key: str) -> str:
 
 def _item(source: str, id_: str, name: str, summary: str = "", author: str = "",
           category: str = "", version: str = "", downloads: int | None = None,
-          likes: int | None = None, works_vodka: bool | None = None, page_url: str = "") -> dict[str, Any]:
+          likes: int | None = None, works_vodka: bool | None = None,
+          page_url: str = "", verified: bool | None = None,
+          verification: dict | None = None, safety: dict | None = None,
+          rating: dict | None = None, badges: list | None = None) -> dict[str, Any]:
     return {
         "source": source, "id": id_, "name": _trunc(name or id_, 180),
         "summary": _trunc(summary or "", 300), "author": _trunc(author or "", 120),
         "category": category or "", "category_label": _category_label(source, category),
         "version": version or "", "downloads": downloads, "likes": likes,
         "works_vodka": works_vodka, "page_url": page_url,
+        "verified": verified,
+        "verification": verification or {"status": "unknown", "by": ""},
+        "safety": safety or {"status": "unknown", "by": ""},
+        "rating": rating,  # dict {value, count, scale} or None
+        "badges": badges or [],
     }
 
 
 def _sort_items(items: list[dict[str, Any]], sort: str, q: str = "") -> list[dict[str, Any]]:
     def n(v):
-        return v if isinstance(v, int) else -1
+        return v if isinstance(v, (int, float)) else -1
 
     if sort == "downloads":
         return sorted(items, key=lambda x: (n(x.get("downloads")), (x.get("name") or "").lower()), reverse=True)
@@ -958,6 +1043,17 @@ def _sort_items(items: list[dict[str, Any]], sort: str, q: str = "") -> list[dic
         return list(items)
     if sort == "updated":
         return list(items)
+    if sort == "rating":
+        # order by rating.value desc, rating.count desc, downloads desc, name
+        def _rating_val(x):
+            r = x.get("rating")
+            if not r: return (0, 0, 0, "")
+            try: vr = float(r.get("value") or 0)
+            except: vr = 0
+            try: cr = int(r.get("count") or 0)
+            except: cr = 0
+            return (vr, cr, n(x.get("downloads")), (x.get("name") or "").lower())
+        return sorted(items, key=_rating_val, reverse=True)
     if q:
         ql = q.casefold()
         return sorted(items, key=lambda x: (0 if ql in (x.get("name") or "").casefold() else 1,
@@ -989,7 +1085,7 @@ def _paginate(items: list[dict[str, Any]], page: int, per_page: int) -> tuple[li
 def _vice_sort(sort: str) -> str:
     return {
         "relevance": "trending", "popular": "rating", "downloads": "downloads",
-        "newest": "newest", "updated": "updated", "likes": "rating",
+        "newest": "newest", "updated": "updated", "likes": "rating", "rating": "rating",
     }.get(sort, "newest")
 
 
@@ -1031,13 +1127,16 @@ def _parse_vice_catalog(text: str, base: str, source: str = "vicemods") -> list[
         downloads = _parse_count(ctext, ("downloads", "descargas"))
         likes = _parse_count(ctext, ("likes", "stars", "gusta"))
         works = True if "vodka" in ctext.casefold() else None
+        icon = _first(card, tag="i", cls="fa-download")
+        if downloads is None and icon is not None:
+            downloads = _to_int(_text(icon.parent))
         out.append(_item(source, slug, name, summary, author, category, version,
                          downloads, likes, works, href))
     return out
 
 
 def _vice_catalog(query: dict[str, Any]) -> tuple[dict[str, Any], bool]:
-    source, q, cat, sort, page = _validate_catalog_params(query)
+    source, q, cat, sort, page, verified, safe, rated, vodka = _validate_catalog_params(query)
     key = f"vicemods|{q.casefold()}|{cat}|{sort}|{page}"
     cached = _cache_get("catalogs", key)
     if _fresh(cached, CATALOG_TTL_MS):
@@ -1061,7 +1160,8 @@ def _vice_catalog(query: dict[str, Any]) -> tuple[dict[str, Any], bool]:
         else:
             res = _fetch_text(_vice_catalog_url(page, cat, sort, q))
             items = _parse_vice_catalog(res["text"], SOURCES[source]["base"])
-            items = _sort_items(items, sort)
+            if sort != "rating":  # la web ya ordena por valoracion
+                items = _sort_items(items, sort)
             total = _parse_total(res["text"], per)
             more = bool(items) and len(items) >= per and page < 50
             data = _catalog_response(source, items[:per], page, total, more)
@@ -1128,8 +1228,11 @@ def _portwatch_item(mod: dict[str, Any], source: str = "portwatch") -> dict[str,
     likes = mod.get("likes")
     if not isinstance(likes, int):
         likes = None
+    flag = mod.get("verified") if isinstance(mod.get("verified"), bool) else None
+    status = {True: "verified", False: "unverified", None: "unknown"}[flag]
     return _item(source, id_, name, summary, _portwatch_devs(mod), category, version,
-                 None, likes, works_vodka, SOURCES[source]["base"] + "/mods/" + urllib.parse.quote(id_))
+                 None, likes, works_vodka, SOURCES[source]["base"] + "/mods/" + urllib.parse.quote(id_),
+                 verified=flag, verification={"status": status, "by": "source" if flag is not None else ""})
 
 
 def _portwatch_raw() -> tuple[list[dict[str, Any]], bool]:
@@ -1171,7 +1274,7 @@ def _portwatch_all() -> tuple[list[dict[str, Any]], bool]:
 
 
 def _portwatch_catalog(query: dict[str, Any]) -> tuple[dict[str, Any], bool]:
-    source, q, cat, sort, page = _validate_catalog_params(query)
+    source, q, cat, sort, page, verified, safe, rated, vodka = _validate_catalog_params(query)
     items, stale = _portwatch_all()
     if q:
         ql = q.casefold()
@@ -1181,6 +1284,7 @@ def _portwatch_catalog(query: dict[str, Any]) -> tuple[dict[str, Any], bool]:
                  or ql in (it.get("author") or "").casefold()]
     if cat:
         items = [it for it in items if it.get("category") == cat]
+    items = [it for it in items if _passes(it, verified, safe, rated, vodka)]
     items = _sort_items(items, sort, q)
     chunk, more = _paginate(items, page, SOURCES[source]["per_page"])
     data = _catalog_response(source, chunk, page, len(items), more, stale=stale,
@@ -1300,7 +1404,7 @@ def _github_files_from_url(url: str, label: str = "", sha256: str = "",
             opt, internal = _external_option(url, _t("GitHub no responde ahora (limite temporal); abre la ficha original.", "GitHub is not responding right now (temporary limit); open the original page."))
             return [opt], [internal], "rate_limit"
         opt, internal = _external_option(url, _t("No se pudo consultar GitHub para este mod.", "Could not query GitHub for this mod."))
-        return [opt], [internal], ""
+        return [opt], [internal], "unreachable"
     if files:
         return [x[0] for x in files], [x[1] for x in files], ""
     opt, internal = _external_option(url, _t("La release de GitHub no tiene assets .zip.", "The GitHub release has no .zip assets."))
@@ -1409,7 +1513,9 @@ def _detail_response(source: str, mod_id: str, name: str, summary: str, descript
                      author: str, version: str, category: str, licence: str,
                      works: list[str], works_vodka: bool | None, page_url: str,
                      repo_url: str, files: list[dict[str, Any]], external_url: str,
-                     note: str = "") -> dict[str, Any]:
+                     note: str = "", verified: bool | None = None,
+                     verification: dict | None = None, safety: dict | None = None,
+                     rating: dict | None = None, badges: list | None = None) -> dict[str, Any]:
     return {
         "ok": True, "source": source, "source_name": SOURCES[source]["name"],
         "id": mod_id, "name": _trunc(name or mod_id, 180), "summary": _trunc(summary or "", 300),
@@ -1419,6 +1525,11 @@ def _detail_response(source: str, mod_id: str, name: str, summary: str, descript
         "licence": licence or "", "works_vodka": works_vodka, "works": works or [],
         "page_url": page_url, "repo_url": repo_url or "", "files": files,
         "external_url": external_url or page_url, "note": note or "",
+        "verified": verified,
+        "verification": verification or {"status": "unknown", "by": ""},
+        "safety": safety or {"status": "unknown", "by": ""},
+        "rating": rating,  # dict {value, count, scale} or None
+        "badges": badges or [],
     }
 
 
@@ -1458,7 +1569,7 @@ def _parse_vice_detail(text: str, base: str, slug: str) -> dict[str, Any]:
     category = _category_id("vicemods", _text(_first(tree, cls="mod-category")))
     ver_node = _first(tree, cls="version") or _first(tree, cls="version-name")
     if ver_node is not None:
-        version = _normalize_version(_text(ver_node))
+        version = _version_from_text(_text(ver_node).split()[0] if _text(ver_node) else "")
     else:
         version = _normalize_version(_version_from_text(_text(tree)))
     licence = _licence_from_tree(tree)
@@ -1481,10 +1592,16 @@ def _parse_vice_detail(text: str, base: str, slug: str) -> dict[str, Any]:
             links.append(href)
     # dedupe y limita
     links = list(dict.fromkeys(links))[:10]
+    rating = None
+    summary_node = _first(tree, cls="rating-summary")
+    if summary_node is not None:
+        count = re.search(r"([\d,]+)\s+ratings?", _text(summary_node))
+        rating = _rating(_text(_first(summary_node, cls="rating-big")), count.group(1) if count else None)
     return {
         "name": name, "description": description, "author": author, "category": category,
         "version": version, "licence": licence, "works_vodka": works_vodka,
         "works": ["vodka"] if works_vodka else [], "page_url": page_url,
+        "rating": rating,
         "repo_url": repo_url, "links": links, "summary": _trunc(description, 300),
     }
 
@@ -1545,7 +1662,8 @@ def _vice_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, 
     data = _detail_response(source, mod_id, parsed["name"], parsed["summary"], parsed["description"],
                             parsed["author"], parsed["version"], parsed["category"], parsed["licence"],
                             parsed["works"], parsed["works_vodka"], parsed["page_url"],
-                            parsed["repo_url"], files, parsed["page_url"])
+                            parsed["repo_url"], files, parsed["page_url"],
+                            rating=parsed.get("rating"), **_trust_fields(source))
     for internal in internals:
         _cache_put_file(internal["file_id"], internal)
     _cache_put("details", key, {"data": data, "internal": internals})
@@ -1615,11 +1733,327 @@ def _portwatch_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[
                             str(mod.get("body") or item.get("summary") or ""), str(item.get("author") or ""),
                             version, str(item.get("category") or ""), str(mod.get("licence") or ""),
                             works_names, works_vodka, page_url, repo_url, files,
-                            (repo_url or page_url) if not files else (files[0].get("external_url") or page_url))
+                            (repo_url or page_url) if not files else (files[0].get("external_url") or page_url),
+                            verified=item.get("verified"), verification=item.get("verification"))
     for internal in internals:
         _cache_put_file(internal["file_id"], internal)
     _cache_put("details", key, {"data": data, "internal": internals})
     return data, internals, stale
+
+
+# --------------------------------------------------------------------------- confianza por fuente
+
+# Solo lo que cada web declara; portwatch lo trae por mod.
+SOURCE_TRUST: dict[str, tuple[str, str]] = {
+    "vicemods": ("community", "unknown"),
+    "portwatch": ("unknown", "unknown"),
+    "vicemods6": ("reviewed", "scanned"),
+    "vipermods": ("reviewed", "unknown"),
+}
+
+
+def _trust_fields(source: str) -> dict[str, Any]:
+    ver, safe = SOURCE_TRUST.get(source, ("unknown", "unknown"))
+    return {
+        "verified": None,
+        "verification": {"status": ver, "by": "source" if ver != "unknown" else ""},
+        "safety": {"status": safe, "by": "source" if safe != "unknown" else ""},
+    }
+
+
+def _rating(value: Any, count: Any = None) -> dict[str, Any] | None:
+    try:
+        v = round(float(value), 1)
+    except (TypeError, ValueError):
+        return None
+    if not 0 < v <= 5:
+        return None
+    try:
+        c = int(str(count).replace(",", "")) if count is not None else None
+    except ValueError:
+        c = None
+    if c == 0:
+        return None
+    return {"value": v, "count": c, "scale": 5}
+
+
+def _ld_objects(text: str) -> list[dict[str, Any]]:
+    out: list[dict[str, Any]] = []
+    for m in re.finditer(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', text, re.S):
+        try:
+            data = json.loads(m.group(1))
+        except ValueError:
+            continue
+        for d in data if isinstance(data, list) else [data]:
+            if not isinstance(d, dict):
+                continue
+            graph = d.get("@graph")
+            out.extend(x for x in (graph if isinstance(graph, list) else [d]) if isinstance(x, dict))
+    return out
+
+
+def _by_title(node: _Node, pattern: str) -> re.Match | None:
+    for el in _walk(node):
+        m = re.fullmatch(pattern, str(el.attrs.get("title") or ""))
+        if m:
+            return m
+    return None
+
+
+def _to_int(raw: str) -> int | None:
+    try:
+        return int(re.sub(r"[.,]", "", raw))
+    except ValueError:
+        return None
+
+
+# --------------------------------------------------------------------------- Vice Mods VI
+
+_VM6_HREF = re.compile(r"/mods/([A-Za-z0-9][A-Za-z0-9.-]*)/([A-Za-z0-9][A-Za-z0-9._-]*)")
+
+
+def _parse_vm6_catalog(text: str, base: str) -> list[dict[str, Any]]:
+    source = "vicemods6"
+    tree = _tree(text)
+    labels = {en.casefold(): cid for cid, en in _SOURCES_EN[source]["categories"].items()}
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for h2 in _find_all(tree, tag="h2"):
+        link = _first(h2, tag="a")
+        m = _VM6_HREF.fullmatch(link.attrs.get("href") or "") if link is not None else None
+        if not m or m.group(1) == "c":
+            continue
+        mod_id = f"{m.group(1)}__{m.group(2)}"
+        if mod_id in seen or not _ID_RE.fullmatch(mod_id):
+            continue
+        card: _Node | None = h2.parent
+        while card is not None and _by_title(card, r"[\d,]+ downloads?") is None:
+            card = card.parent
+        if card is None or len(_find_all(card, tag="h2")) != 1:
+            continue
+        seen.add(mod_id)
+        author = ""
+        for a in _find_all(card, tag="a"):
+            if (a.attrs.get("href") or "").startswith("/u/"):
+                author = _text(a)
+                break
+        cats = []
+        for span in _find_all(card, tag="span"):
+            cid = labels.get(_text(span).casefold())
+            if cid and cid not in cats:
+                cats.append(cid)
+        dl = _by_title(card, r"([\d,]+) downloads?")
+        rt = _by_title(card, r"([\d.]+) out of 5 from ([\d,]+) ratings?")
+        ctext = _text(card)
+        badges = []
+        if "Contains code" in ctext:
+            badges.append("code")
+        if "18+" in ctext:
+            badges.append("adult")
+        item = _item(source, mod_id, _text(link), _text(_first(card, tag="p", cls="line-clamp-2")),
+                     author, cats[0] if cats else "", "", _to_int(dl.group(1)) if dl else None,
+                     None, None, f"{base}/mods/{m.group(1)}/{m.group(2)}",
+                     rating=_rating(rt.group(1), rt.group(2)) if rt else None, badges=badges)
+        item["_cats"] = cats
+        out.append(item)
+    return out
+
+
+def _load_vm6(sort: str) -> list[dict[str, Any]]:
+    base = SOURCES["vicemods6"]["base"]
+    order = {"newest": "newest", "updated": "updated", "rating": "rating"}.get(sort, "")
+    items: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for page in range(1, 11):
+        params = {"page": str(page)}
+        if order:
+            params["sort"] = order
+        res = _fetch_text(base + "/mods?" + urllib.parse.urlencode(params))
+        fresh = [it for it in _parse_vm6_catalog(res["text"], base) if it["id"] not in seen]
+        if not fresh:
+            break
+        seen.update(it["id"] for it in fresh)
+        items.extend(fresh)
+    return items
+
+
+# --------------------------------------------------------------------------- VIper Mods
+
+# categoria de la web -> etiquetas que usan sus tarjetas
+_VIPER_TAGS = {
+    "trainers": {"trainer", "trainers"}, "appearance": {"appearance"}, "vehicles": {"vehicles"},
+    "gameplay": {"gameplay"}, "roleplay": {"roleplay", "crime"}, "vr-camera": {"vr camera", "camera"},
+    "multiplayer": {"multiplayer"}, "weapons": {"weapons"}, "performance": {"performance"},
+    "audio-radio": {"audio radio"}, "controls": {"controls"}, "tools": {"tools", "utility"},
+}
+
+
+def _parse_viper_catalog(text: str, base: str) -> list[dict[str, Any]]:
+    source = "vipermods"
+    out: list[dict[str, Any]] = []
+    for card in _find_all(_tree(text), tag="article", cls="card"):
+        mod_id = card.attrs.get("data-id") or ""
+        if not _ID_RE.fullmatch(mod_id):
+            continue
+        tags_node = _first(card, cls="mini-tags")
+        tags = {_text(s).casefold() for s in _find_all(tags_node, tag="span")} if tags_node else set()
+        cats = [cid for cid, names in _VIPER_TAGS.items() if names & tags]
+        dl = _by_title(card, r"([\d,]+) downloads?")
+        author = re.sub(r"^by\s+", "", _text(_first(card, cls="by")))
+        item = _item(source, mod_id, _text(_first(card, tag="h3")), _text(_first(card, tag="p", cls="desc")),
+                     author, cats[0] if cats else "", "", _to_int(dl.group(1)) if dl else None,
+                     None, None, f"{base}/mods/{mod_id}",
+                     badges=["external"] if "external" in tags else [])
+        item["_cats"] = cats
+        out.append(item)
+    return out
+
+
+def _load_viper(sort: str) -> list[dict[str, Any]]:
+    base = SOURCES["vipermods"]["base"]
+    return _parse_viper_catalog(_fetch_text(base + "/mods")["text"], base)
+
+
+# --------------------------------------------------------------------------- catalogo local comun
+
+_LOCAL_LOADERS = {"vicemods6": _load_vm6, "vipermods": _load_viper}
+
+
+def _local_items(source: str, sort: str) -> tuple[list[dict[str, Any]], bool]:
+    order = sort if source == "vicemods6" and sort in ("newest", "updated", "rating") else ""
+    key = f"{source}|__all__|{order}"
+    cached = _cache_get("catalogs", key)
+    if _fresh(cached, CATALOG_TTL_MS):
+        return list(cached.get("items") or []), False
+    try:
+        items = _LOCAL_LOADERS[source](sort)
+        if not items:
+            raise _err("bad_upstream", _t("La web de origen cambio de formato o no devolvio mods.",
+                                          "The source site changed its format or returned no mods."), 502)
+    except ModWebError:
+        if cached:
+            return list(cached.get("items") or []), True
+        raise
+    _cache_put("catalogs", key, {"items": items})
+    return list(items), False
+
+
+def _local_catalog(query: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    source, q, cat, sort, page, verified, safe, rated, vodka = _validate_catalog_params(query)
+    items, stale = _local_items(source, sort)
+    trust = _trust_fields(source)
+    items = [dict(it, **trust, category_label=_category_label(source, it.get("category") or "")) for it in items]
+    if q:
+        ql = q.casefold()
+        items = [it for it in items
+                 if ql in (it.get("name") or "").casefold()
+                 or ql in (it.get("summary") or "").casefold()
+                 or ql in (it.get("author") or "").casefold()]
+    if cat:
+        items = [it for it in items if cat in (it.get("_cats") or [])]
+    items = [it for it in items if _passes(it, verified, safe, rated, vodka)]
+    items = _sort_items(items, sort, q)
+    chunk, more = _paginate(items, page, SOURCES[source]["per_page"])
+    chunk = [{k: v for k, v in it.items() if not k.startswith("_")} for it in chunk]
+    data = _catalog_response(source, chunk, page, len(items), more, stale=stale, offline=stale,
+                             message=_t("Sin conexion: mostrando catalogo guardado.",
+                                        "Offline: showing saved catalog.") if stale else "")
+    return data, stale
+
+
+def _passes(item: dict[str, Any], verified: int, safe: int, rated: int, vodka: int) -> bool:
+    if verified and (item.get("verification") or {}).get("status") not in ("verified", "reviewed"):
+        return False
+    if safe and (item.get("safety") or {}).get("status") not in ("safe", "scanned"):
+        return False
+    if rated and not item.get("rating"):
+        return False
+    if vodka and item.get("works_vodka") is not True:
+        return False
+    return True
+
+
+# --------------------------------------------------------------------------- fichas de las webs nuevas
+
+def _local_page(source: str, mod_id: str) -> tuple[str, str]:
+    base = SOURCES[source]["base"]
+    if source == "vicemods6":
+        author, sep, slug = mod_id.partition("__")
+        if not sep or not slug:
+            raise _err("bad_id", _t("Identificador de mod no valido.", "Invalid mod ID."), 400)
+        url = f"{base}/mods/{urllib.parse.quote(author)}/{urllib.parse.quote(slug)}"
+    else:
+        url = f"{base}/mods/{urllib.parse.quote(mod_id)}"
+    return url, _fetch_text(url)["text"]
+
+
+def _local_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
+    source = _validate_source(_q1(query, "source"))
+    mod_id = _validate_id(_q1(query, "id"))
+    key = f"{source}|{mod_id}"
+    cached = _cache_get("details", key)
+    if _fresh(cached, DETAIL_TTL_MS):
+        return dict(cached["data"]), list(cached.get("internal") or []), False
+    try:
+        items, _stale = _local_items(source, "relevance")
+        item = next((it for it in items if it.get("id") == mod_id), None)
+        files: list[dict[str, Any]] = []
+        internals: list[dict[str, Any]] = []
+        licence, repo_url, description, gh_error, page_name = "", "", "", "", ""
+        version = str(item.get("version") or "") if item else ""
+        page_url, text = _local_page(source, mod_id)
+        tree = _tree(text)
+        meta: dict[str, Any] = {}
+        for obj in _ld_objects(text):
+            if obj.get("@type") in ("CreativeWork", "SoftwareApplication") and obj.get("name"):
+                meta = obj
+                break
+        page_name = str(meta.get("name") or "")
+        description = str(meta.get("description") or "")
+        for head in _find_all(tree, tag="h2"):
+            title = _text(head).casefold()
+            if (title == "description" or title.startswith("about ")) and head.parent is not None:
+                node = head.parent
+                while node.parent is not None and len(_text(node)) <= len(title) + 40:
+                    node = node.parent
+                body = _raw_text(node).strip()
+                if body.casefold().startswith(title):
+                    body = body[len(title):].lstrip()
+                if len(body) > len(description):
+                    description = body
+                break
+        version = str(meta.get("version") or meta.get("softwareVersion") or version)
+        licence = str(meta.get("license") or "")
+        for a in _find_all(tree, tag="a"):
+            href = a.attrs.get("href") or ""
+            gh = _parse_github_url(href)
+            if gh and not href.rstrip("/").endswith(("/viper", "/viper-mod-manager/releases")):
+                repo_url = href
+                break
+        opt, internal = _external_option(page_url, _t(
+            "Esta web instala desde su propia aplicacion: se abre en el navegador.",
+            "This site installs through its own app: opens in the browser."))
+        files, internals = [opt], [internal]
+    except ModWebError:
+        if cached:
+            data = dict(cached["data"])
+            data.update({"stale": True, "offline": True, "message": _t("Sin conexion: mostrando ficha guardada.", "Offline: showing saved details.")})
+            return data, list(cached.get("internal") or []), True
+        raise
+    files, internals = _dedupe_files(files, internals)
+    name = (item or {}).get("name") or page_name or mod_id
+    author = (item or {}).get("author") or ""
+    works_vodka = (item or {}).get("works_vodka")
+    data = _detail_response(source, mod_id, name, (item or {}).get("summary") or description,
+                            description, author, version, (item or {}).get("category") or "", licence,
+                            ["vodka"] if works_vodka else [], works_vodka, page_url, repo_url, files,
+                            page_url, rating=(item or {}).get("rating"), badges=(item or {}).get("badges"),
+                            **_trust_fields(source))
+    for internal in internals:
+        _cache_put_file(internal["file_id"], internal)
+    if not gh_error:
+        _cache_put("details", key, {"data": data, "internal": internals})
+    return data, internals, False
 
 
 def _get_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
@@ -1627,25 +2061,61 @@ def _get_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, A
     _validate_id(_q1(query, "id"))
     if source == "vicemods":
         return _vice_detail(query)
-    return _portwatch_detail(query)
+    if source == "portwatch":
+        return _portwatch_detail(query)
+    return _local_detail(query)
 
 
 # --------------------------------------------------------------------------- catalogo / detalle publicos
 
 def sources_payload() -> dict[str, Any]:
-    return {"ok": True, "sources": [
-        {"id": sid, "name": SOURCES[sid]["name"], "home": SOURCES[sid]["home"],
-         "note": _t(SOURCES[sid]["note"], _SOURCES_EN[sid]["note"])}
-        for sid in ("vicemods", "portwatch")
-    ]}
+    out = []
+    for sid, src in SOURCES.items():
+        host = urllib.parse.urlsplit(src["base"]).hostname or ""
+        ver, safe = SOURCE_TRUST[sid]
+        caps = ["catalog", "search", "category", "sort", "pagination"]
+        if sid == "portwatch" or ver in ("verified", "reviewed"):
+            caps.append("verified")
+        if sid == "vicemods6":
+            caps.append("rating")
+        out.append({
+            "id": sid, "name": src["name"], "home": src["home"],
+            "note": _t(src["note"], _SOURCES_EN[sid]["note"]),
+            "hosts": [host, "www." + host],
+            "trust": {"reviewed": True if sid == "portwatch" or ver == "reviewed" else None,
+                      "scanned": True if safe == "scanned" else None},
+            "capabilities": caps,
+            "kind": "json" if sid == "portwatch" else "html",
+        })
+    return {"ok": True, "sources": out}
 
 
 def get_catalog(query: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-    source = _validate_source(_q1(query, "source"))
-    if source == "vicemods":
-        data, _stale = _vice_catalog(query)
-    else:
+    source, _q, _cat, _sort, page, verified, safe, rated, vodka = _validate_catalog_params(query)
+    if source == "portwatch":
         data, _stale = _portwatch_catalog(query)
+        return 200, data
+    if source in _LOCAL_LOADERS:
+        data, _stale = _local_catalog(query)
+        return 200, data
+    # webs paginadas en su servidor: la confianza es la de la fuente
+    ver, safety = SOURCE_TRUST[source]
+    missing = ""
+    if verified and ver not in ("verified", "reviewed"):
+        missing = _t("Esta web no declara verificacion de sus mods.", "This site does not state that its mods are verified.")
+    elif safe and safety not in ("safe", "scanned"):
+        missing = _t("Esta web no declara analisis de seguridad.", "This site does not state any security scan.")
+    elif rated:
+        missing = _t("Esta web no muestra valoraciones en su catalogo.", "This site shows no ratings in its catalog.")
+    if missing:
+        return 200, _catalog_response(source, [], page, 0, False, message=missing)
+    data, _stale = _vice_catalog(query)
+    data = dict(data)
+    trust = _trust_fields(source)
+    data["items"] = [dict(it, **trust) for it in data.get("items", [])]
+    if vodka:
+        data["items"] = [it for it in data["items"] if it.get("works_vodka") is True]
+        data["total"] = None
     return 200, data
 
 
@@ -1742,7 +2212,7 @@ def _zip_plan(archive: str, mods_dir: str) -> tuple[zipfile.ZipFile, list[zipfil
 def _prepare_response(meta: dict[str, Any], plan: list[dict[str, Any]], conflicts: list[str],
                       plugins: list[str], total_files: int, total_bytes: int, archive: dict[str, Any],
                       warnings: list[str]) -> dict[str, Any]:
-    return {
+    out = {
         "ok": True, "token": meta["token"], "source": meta["source"],
         "source_name": SOURCES.get(meta["source"], {}).get("name", meta["source"]),
         "id": meta["id"], "name": meta.get("name") or meta["id"],
@@ -1754,6 +2224,10 @@ def _prepare_response(meta: dict[str, Any], plan: list[dict[str, Any]], conflict
         "conflicts": conflicts, "plugins": plugins, "mods_dir": meta["mods_dir"],
         "warnings": warnings,
     }
+    safety = meta.get("safety")
+    if safety:
+        out["safety"] = safety
+    return out
 
 
 def prepare(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -1788,17 +2262,37 @@ def prepare(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         zf, infos, names, plan, conflicts, plugins, total_files, total_bytes = _zip_plan(archive_path, _mods_dir())
         with zf:
             pass
+        # analisis de seguridad con bease_modsafe (si esta disponible)
+        safety_report = None
+        if _MODSAFE_AVAILABLE and _modsafe is not None:
+            try:
+                safety_report = _modsafe.scan_zip(archive_path)
+            except Exception:  # noqa: BLE001
+                safety_report = None
+        if safety_report is None:
+            safety_report = {"level": "unknown", "label_es": "Sin analizar", "label_en": "Not analyzed",
+                             "summary_es": "Modulo de analisis no disponible.", "summary_en": "Safety module not available.",
+                             "flags": [], "stats": {}, "truncated": False,
+                             "disclaimer_es": DISCLAIMER_ES if 'DISCLAIMER_ES' in globals() else "Analisis estatico basico; no sustituye a un antivirus.",
+                             "disclaimer_en": DISCLAIMER_EN if 'DISCLAIMER_EN' in globals() else "Basic static analysis; not a substitute for antivirus."}
+        meta_safety = safety_report
         warnings: list[str] = []
         if _game_running():
             warnings.append(_t("Cierra VODKA antes de instalar: el commit se bloqueara.", "Close VODKA before installing: the commit will be blocked."))
         if conflicts:
             warnings.append(_t("Sustituye archivos existentes: se guardara copia en mods-backups.", "Existing files will be replaced: a copy will be saved in mods-backups."))
+        sl = safety_report.get("level") if isinstance(safety_report, dict) else "unknown"
+        if sl == "danger":
+            warnings.append(_t("Riesgo detectado en el analisis estatico: no instalar salvo que aceptes el riesgo.", "Risk detected in static analysis: do not install unless you accept the risk."))
+        elif sl == "caution":
+            warnings.append(_t("El analisis estatico indica que revisar antes de instalar.", "Static analysis suggests reviewing before installing."))
         meta = {
             "token": token, "source": source, "id": mod_id, "name": detail.get("name") or mod_id,
             "version": detail.get("version") or "", "author": detail.get("author") or "",
             "page_url": detail.get("page_url") or "", "file_id": file_id,
             "label": file_opt.get("label") or "", "mods_dir": _mods_dir(),
             "archive": {"filename": filename, "size": size, "sha256": sha},
+            "safety": meta_safety,
             "created_at": time.time(), "file": internal,
         }
         _atomic_write(os.path.join(sdir, "meta.json"),
@@ -1889,6 +2383,12 @@ def commit(data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     if not created or time.time() - created > STAGING_TTL_SEC:
         shutil.rmtree(sdir, ignore_errors=True)
         raise _err("staging_missing", _t("La descarga temporal ya no esta disponible. Vuelve a intentarlo.", "The temporary download is no longer available. Try again."), 404)
+    # bloqueo por seguridad: danger sin accept_risk explicito
+    safety_level = (meta.get("safety") or {}).get("level")
+    accept_risk = data.get("accept_risk")
+    accept_risk = accept_risk is True or str(accept_risk).lower() in ("true", "1", "on")
+    if safety_level == "danger" and not accept_risk:
+        raise _err("unsafe_archive", _t("El analisis estatico detecto riesgo en este ZIP. Para instalar de todos modos envia accept_risk:true.", "Static analysis detected risk in this ZIP. To install anyway, send accept_risk:true."), 409)
     if _game_running():
         raise _err("game_running", _t("Cierra VODKA antes de instalar mods.", "Close VODKA before installing mods."), 409)
     archive = os.path.join(sdir, "archive.zip")

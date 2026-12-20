@@ -1,5 +1,26 @@
 [
   {
+    "version": "0.4.0",
+    "date": "2026-12-19",
+    "title": "Cheats por sala, apodos, avisos de Windows y menú Menyoo estilo Bease",
+    "changes": [
+      "Online > Crear sala: nueva opción «Activar cheats», desactivada por defecto. Sin ella, Bease pone el Menyoo solo online y aparta los demás mods inyectables mientras juegas en la sala (se restauran después).",
+      "Monitor > Solucionador: botón para poner los ajustes recomendados en cada error que tiene arreglo automático.",
+      "Amigos: los nombres largos ya no se cortan, puedes poner apodo a cada amigo y elegir el tuyo, sincronizado con Menyoo.",
+      "Avisos propios de Bease en la esquina inferior derecha: amigos añadidos, invitaciones y mensajes del servidor de Menyoo.",
+      "Menú de Menyoo con el estilo de Bease.",
+      "Online por invitación e inicio de sesión de Discord gestionados desde el launcher.",
+      "DLSS 5 en RTX 40: ajuste seguro al guardar.",
+      "Amigos: en Discord se ve si cada amigo está jugando la historia, en una sala Bease o solo en el launcher.",
+      "Amigos de Bease: si el amigo tiene Discord, aparece su foto de perfil en la lista.",
+      "Invitar a sala por Discord: el botón se desactiva un instante al enviarla para que no se duplique.",
+      "Salas dedicadas: hueco reservado de 2 minutos para reconectar sin perder la partida si se corta la conexión.",
+      "Inicio: el botón de Cheats mide ahora lo mismo que Jugar, y el aviso «Todo en orden» tiene su propio recuadro a la derecha.",
+      "Arreglado: el botón de Jugar se salía del marco del selector de perfil en algunos monitores.",
+      "Si actualizas desde la 0.3.7: cierra Bease después de pulsar actualizar para que se aplique."
+    ]
+  },
+  {
     "version": "0.3.7",
     "date": "2026-12-18",
     "title": "VODKA incluido con overlay Bease, Mods, asistente, tema oscuro y rendimiento",

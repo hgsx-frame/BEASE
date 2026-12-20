@@ -2,6 +2,21 @@
 
 🌐 **English** · [Español](CHANGELOG.es.md)
 
+## v0.4.0 - 2026-12-19
+
+- Per-room **Enable cheats** toggle when creating an online room (off by default).
+- Troubleshooter: button that applies the recommended settings for errors with an automatic fix.
+- Friend nicknames (and your own), synced with Menyoo.
+- Bease notifications in the bottom-right corner.
+- Bease-style Menyoo menu.
+- Friends: Discord friends now show whether they're playing the story, in a Bease room, or just in the launcher.
+- Bease friends: a friend's Discord profile picture now shows in the list when they have one linked.
+- Invite to room via Discord: the button briefly disables while sending so it can't be sent twice.
+- Dedicated rooms: 2-minute reserved slot to reconnect without losing your spot if the connection drops.
+- Home: the Cheats button now matches Play's width, and the "All good" check has its own panel on the right.
+- Fixed: the Play button could overflow past the profile selector's frame on some displays.
+- **Updating from 0.3.7:** close Bease after pressing update so it gets applied.
+
 ## 🚧 In development (after v0.3.7)
 
 > Changes already integrated in the working tree plus the round in progress. The number of the next release will be confirmed when the single `.exe` is published.

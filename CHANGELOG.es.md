@@ -1,8 +1,21 @@
-# Bease ? historial de cambios
+# Bease — historial de cambios
 
 🌐 [English](CHANGELOG.md) · **Español**
 
-🌐 [English](CHANGELOG.md) · **Español**
+## v0.4.0 - 2026-12-19
+
+- Opción **Activar cheats** por sala al crear una sala online (desactivada por defecto).
+- Solucionador: botón que pone los ajustes recomendados en los errores con arreglo automático.
+- Apodos para los amigos (y el tuyo), sincronizados con Menyoo.
+- Avisos propios de Bease en la esquina inferior derecha.
+- Menú de Menyoo con el estilo de Bease.
+- Amigos: en Discord se ve si cada amigo está jugando la historia, en una sala Bease o solo en el launcher.
+- Amigos de Bease: si el amigo tiene Discord enlazado, ahora se ve su foto de perfil en la lista.
+- Invitar a sala por Discord: el botón se desactiva un instante al enviarla para que no se duplique.
+- Salas dedicadas: hueco reservado de 2 minutos para reconectar sin perder la partida si se corta la conexión.
+- Inicio: el botón de Cheats mide ahora lo mismo que Jugar, y el aviso «Todo en orden» tiene su propio recuadro a la derecha.
+- Arreglado: el botón de Jugar se salía del marco del selector de perfil en algunos monitores.
+- **Si actualizas desde la 0.3.7:** cierra Bease después de pulsar actualizar para que se aplique.
 
 ## ?? En desarrollo (despu?s de la v0.3.7)
 

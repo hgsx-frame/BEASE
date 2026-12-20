@@ -34,8 +34,40 @@ os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", WEBVIEW2_ARGS)
 import bease_server as srv  # noqa: E402
 
 ICON_FILE = os.path.join(HERE, "assets", "bease.ico")
+ICON_FILES = {
+    "blue": os.path.join(HERE, "assets", "bease-blue.ico"),
+    "pink": os.path.join(HERE, "assets", "bease-pink.ico"),
+    "green": os.path.join(HERE, "assets", "bease-green.ico"),
+}
+ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.3.7"
+APP_TITLE = "Bease · VODKA Control 0.4.0"
+
+
+def theme_accent(theme) -> str:
+    """Acento de icono para un tema de Bease: *-pink -> pink, *-green -> green, resto blue."""
+    name = str(theme or "").strip().lower()
+    if name.endswith("-pink"):
+        return "pink"
+    if name.endswith("-green"):
+        return "green"
+    return "blue"
+
+
+def icon_accent(value) -> str:
+    """Normaliza un acento o un tema al acento de ICON_FILES (desconocido -> blue)."""
+    name = str(value or "").strip().lower()
+    if name in ICON_FILES:
+        return name
+    return theme_accent(name)
+
+
+def icon_path_for(accent) -> str:
+    """Ruta del ICO del acento; si el archivo falta, cae a assets\\bease.ico."""
+    path = ICON_FILES.get(icon_accent(accent), "")
+    if path and os.path.isfile(path):
+        return path
+    return ICON_FILE
 
 
 def log(msg: str) -> None:
@@ -50,18 +82,23 @@ def log(msg: str) -> None:
 _ICON_HANDLES: list[int] = []
 
 
-def apply_window_icon(form, hwnd: int) -> bool:
-    """Icono propio para la barra de tareas y Alt+Tab (Form.Icon + WM_SETICON con tamanos reales)."""
+def apply_window_icon(form, hwnd: int, accent: str = "blue") -> bool:
+    """Icono propio para la barra de tareas y Alt+Tab (Form.Icon + WM_SETICON con tamanos reales).
+
+    Usa el ICO del acento pedido (blue/pink/green) y cae a assets\\bease.ico si falta.
+    """
     ok = False
+    accent = icon_accent(accent)
+    path = icon_path_for(accent)
     try:
         from System.Drawing import Icon
-        if os.path.isfile(ICON_FILE):
-            form.Icon = Icon(ICON_FILE)
+        if os.path.isfile(path):
+            form.Icon = Icon(path)
             form.ShowIcon = True
             ok = True
     except Exception as exc:  # noqa: BLE001
         log("form.Icon error: " + repr(exc))
-    if not os.path.isfile(ICON_FILE):
+    if not os.path.isfile(path):
         return ok
     try:
         u = ctypes.WinDLL("user32", use_last_error=True)
@@ -75,12 +112,12 @@ def apply_window_icon(form, hwnd: int) -> bool:
         big = (int(u.GetSystemMetrics(11)) or 32, int(u.GetSystemMetrics(12)) or 32)
         small = (int(u.GetSystemMetrics(49)) or 16, int(u.GetSystemMetrics(50)) or 16)
         for which, (cx, cy) in ((1, big), (0, small), (2, small)):  # ICON_BIG, ICON_SMALL, ICON_SMALL2
-            h = u.LoadImageW(None, ICON_FILE, IMAGE_ICON, cx, cy, LR_LOADFROMFILE)
+            h = u.LoadImageW(None, path, IMAGE_ICON, cx, cy, LR_LOADFROMFILE)
             if h:
                 u.SendMessageW(hwnd, WM_SETICON, which, h)
                 _ICON_HANDLES.append(int(h))
                 ok = True
-        log(f"icono aplicado ({big[0]}x{big[1]} / {small[0]}x{small[1]})")
+        log(f"icono aplicado acento={accent} ruta={path} ({big[0]}x{big[1]} / {small[0]}x{small[1]})")
     except Exception as exc:  # noqa: BLE001
         log("WM_SETICON error: " + repr(exc))
     return ok
@@ -259,6 +296,24 @@ def run_native(port: int) -> None:
         def ping(self):
             return True
 
+        # -- icono de ventana/barra de tareas sincronizado con el tema
+        def set_theme_icon(self, accent="blue"):
+            """Aplica el ICO del acento (blue/pink/green) en el hilo de UI; desconocido -> blue."""
+            name = icon_accent(accent)
+            state = {"ok": False}
+
+            def go(form, hwnd):
+                state["ok"] = bool(apply_window_icon(form, hwnd, name))
+
+            try:
+                invoked = bool(self._invoke(go))
+            except Exception as exc:  # noqa: BLE001
+                log("set_theme_icon error: " + repr(exc))
+                return False
+            if not invoked:
+                return False
+            return bool(state["ok"])
+
         # -- diálogos nativos de archivo/carpeta (con vuelta a la entrada de texto si fallan)
         def _pick(self, folder: bool, start="", title="", kinds: str = "zip"):
             try:
@@ -320,6 +375,7 @@ def run_native(port: int) -> None:
             from System import Action
             from System.Windows.Forms import Screen
             form = win.native
+            accent = theme_accent(srv.read_prefs().get("theme", "light-blue"))
 
             def go():
                 # La ventana sin marco debe maximizarse al area de trabajo (no tapar la barra de tareas)
@@ -327,7 +383,7 @@ def run_native(port: int) -> None:
                     form.MaximizedBounds = Screen.FromControl(form).WorkingArea
                 except Exception:  # noqa: BLE001
                     pass
-                apply_window_icon(form, int(form.Handle.ToInt32()))
+                apply_window_icon(form, int(form.Handle.ToInt32()), accent)
 
             if form.InvokeRequired:
                 form.Invoke(Action(go))
@@ -349,9 +405,28 @@ def run_native(port: int) -> None:
 
 
 # ----------------------------------------------------------------------------- main
+def register_discord_protocol() -> None:
+    """Para que "Unirse" en Discord abra Bease si esta cerrado. Solo desde Bease.exe."""
+    exe = os.environ.get("BEASE_EXE", "")
+    if not os.path.isfile(exe) or os.environ.get("BEASE_NO_PROTOCOL") == "1":
+        return
+    try:
+        import winreg
+
+        import bease_online
+        key = "Software\\Classes\\discord-" + bease_online.DEFAULT_CLIENT_ID
+        for sub, name, value in (("", "", "URL:Bease"), ("", "URL Protocol", ""),
+                                 ("\\DefaultIcon", "", exe), ("\\shell\\open\\command", "", '"%s"' % exe)):
+            with winreg.CreateKey(winreg.HKEY_CURRENT_USER, key + sub) as k:
+                winreg.SetValueEx(k, name, 0, winreg.REG_SZ, value)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def main() -> int:
     if not single_instance():
         return 0
+    register_discord_protocol()
     try:
         srv.register_launch()
     except Exception:  # noqa: BLE001
@@ -360,6 +435,14 @@ def main() -> int:
     srv.HTTPD = httpd
     port = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    srv.watch_session(wait_start=0)  # devuelve mods apartados si Bease se cerro a media partida
+    try:
+        import bease_toast
+        bease_toast.watch(lambda: [os.path.join(d, "bease_toasts.jsonl") for d in
+                                   (srv.menyoo_stuff_dir(),
+                                    os.path.join(srv.game_dir(), "menyooStuff"))])
+    except Exception as exc:  # noqa: BLE001
+        print("toast:", exc)
     log(f"Bease v{srv.read_version()} arrancando en http://127.0.0.1:{port}")
     try:
         import webview  # noqa: F401

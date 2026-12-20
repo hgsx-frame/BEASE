@@ -104,7 +104,6 @@
 
   function canRun() {
     return !document.hidden && !blurred
-      && document.body.classList.contains('christmas-on')
       && !document.documentElement.classList.contains('fx-paused')
       && !document.body.classList.contains('snow-off')
       && !prefersReduced();
@@ -175,7 +174,7 @@
       return;
     }
     stop();
-    if (prefersReduced() && !document.hidden && document.body.classList.contains('christmas-on') && !document.body.classList.contains('snow-off')) {
+    if (prefersReduced() && !document.hidden && !blurred && !document.body.classList.contains('snow-off')) {
       paint(performance.now(), 0);
     }
   }

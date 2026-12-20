@@ -6,7 +6,7 @@
 
 | Versión | Soporte |
 |---|---|
-| 0.3.7 (actual, ZIP portable) | ✅ |
+| 0.4.0 (actual, ZIP portable) | ✅ |
 | Anteriores (0.1.x, 0.2.0, 1.0.0) | ❌ sustituidas |
 
 ## 📣 Cómo reportar un problema de seguridad

@@ -1,9 +1,9 @@
-"""Bease - backend local (solo stdlib). Gestiona VODKA 0.7.7 sin tocar vodka.exe.
+"""Bease - backend local (solo stdlib). Gestiona VODKA/Tequila/LARP u otros lanzadores sin tocar sus ejecutables.
 
 v0.3.7: asistente inicial (carpetas, tema, fuentes, sonidos, partidas), mods,
 partidas (importar/exportar), deteccion del PC con rendimiento estimado,
-presets recomendados Series X/S, instalador de VODKA incluido y actualizaciones
-de Bease y VODKA.
+presets recomendados Series X/S, instalador de VODKA 0.8.1 incluido,
+compatibilidad AMD experimental y actualizaciones de Bease y VODKA.
 """
 from __future__ import annotations
 
@@ -20,6 +20,7 @@ import subprocess
 import threading
 import time
 import urllib.request
+import uuid
 import zipfile
 import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -46,16 +47,22 @@ GAME_EXE = "game_scarlett_master.exe"
 SETTINGS_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "larp", "data", "7952987A")
 SETTINGS = os.path.join(SETTINGS_DIR, "settings.ini")
 
-DATA_DIR = os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Bease")
+# Bease.exe define BEASE_HOME (carpeta "Bease" junto al exe): ahi va todo lo de Bease
+BEASE_HOME = os.environ.get("BEASE_HOME", "")
+DATA_DIR = (os.path.join(BEASE_HOME, "datos") if BEASE_HOME
+            else os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "Bease"))
+if BEASE_HOME:
+    DEFAULT_VODKA = os.path.join(BEASE_HOME, "VODKA")
+else:
+    DEFAULT_VODKA = ""
 CONFIG_FILE = os.path.join(DATA_DIR, "config.json")
 PREFS_FILE = os.path.join(DATA_DIR, "prefs.json")
 FEEDBACK_FILE = os.path.join(DATA_DIR, "feedback.json")
 DEFAULT_PREFS: dict = {
     "christmas": True, "sounds": True, "volume": 0.7, "snow": True,
-    "theme": "light", "font_pack": "snow", "sound_pack": "snow", "lang": "es",
+    "theme": "light-blue", "font_pack": "snow", "sound_pack": "snow", "lang": "es",
     "overlay_style": "classic",
     "overlay_theme": "auto",
-    "overlay_accent": "auto",
     "overlay_lang": "auto",
     "overlay_scale": 100,
     "overlay_position": "center",
@@ -63,19 +70,47 @@ DEFAULT_PREFS: dict = {
     "overlay_radius": 18,
     "overlay_shadow": True,
 }
-PREFS_THEMES = ("light", "dark", "bubblegum", "lime")
+PREFS_THEMES = ("light-blue", "light-pink", "light-green", "dark-blue", "dark-pink", "dark-green")
 PREFS_FONTS = ("snow", "classic", "modern", "mono")
 PREFS_SOUNDS = ("snow", "crystal", "retro")
 PREFS_LANGS = ("es", "en")
 OVERLAY_STYLES = ("classic", "bease")
-OVERLAY_THEMES = ("auto", "light", "dark", "bubblegum", "lime")
-OVERLAY_ACCENTS = ("auto", "blue", "pink", "green")
+OVERLAY_THEMES = ("auto", "light-blue", "light-pink", "light-green", "dark-blue", "dark-pink", "dark-green")
+THEME_ALIASES = {
+    "light": "light-blue", "dark": "dark-blue", "bubblegum": "light-pink", "lime": "light-green",
+    "bease": "light-blue", "bease-light": "light-blue", "bease-dark": "dark-blue",
+}
 OVERLAY_LANGS = ("auto", "es", "en")
 OVERLAY_POSITIONS = ("center", "top-left", "top-right", "bottom-left", "bottom-right")
+PACK_KEYS = ("pack_ultimate", "pack_vice")
+PACK_ENTITLEMENTS = {
+    "pack_ultimate": "9PN4LLBR8RCH",  # Ultimate Edition Upgrade
+    "pack_vice": "9PLVSSH8849X",      # Vice City Pack / Bonus Add-On Pack
+}
 OVERLAY_PREF_KEYS = (
-    "overlay_style", "overlay_theme", "overlay_accent", "overlay_lang",
+    "overlay_style", "overlay_theme", "overlay_lang",
     "overlay_scale", "overlay_position", "overlay_logo", "overlay_radius", "overlay_shadow",
 )
+
+
+def _canon_theme(value: object, default: str = "light-blue") -> str:
+    if isinstance(value, str):
+        if value in PREFS_THEMES:
+            return value
+        alias = THEME_ALIASES.get(value)
+        if alias:
+            return alias
+    return default
+
+
+def _canon_overlay_theme(value: object) -> str:
+    if isinstance(value, str):
+        if value in OVERLAY_THEMES:
+            return value
+        alias = THEME_ALIASES.get(value)
+        if alias:
+            return alias
+    return "auto"
 
 
 def _ui_lang() -> str:
@@ -163,16 +198,212 @@ def write_config(cfg: dict) -> None:
     _write_json(CONFIG_FILE, cfg if isinstance(cfg, dict) else {})
 
 
+def _vodka_pack_defaults() -> dict:
+    """Valores iniciales de los packs: los que ya tenga VODKA en launcher-config.json."""
+    cfg = _read_json(os.path.join(base_dir(), "launcher-config.json"))
+    launch = cfg.get("launch") if isinstance(cfg.get("launch"), dict) else {}
+    return {
+        "pack_ultimate": launch.get("ultimateEdition") is True,
+        "pack_vice": launch.get("viceCityPack") is True,
+    }
+
+
+def pack_flags(cfg: dict | None = None) -> dict:
+    """Packs activos en Bease; sin valor guardado hereda el de VODKA."""
+    current = cfg if isinstance(cfg, dict) else read_config()
+    defaults = _vodka_pack_defaults()
+    return {
+        key: (current[key] if isinstance(current.get(key), bool) else defaults.get(key, False))
+        for key in PACK_KEYS
+    }
+
+
+def pack_entitlements(flags: dict) -> list[str]:
+    return [PACK_ENTITLEMENTS[key] for key in PACK_KEYS if flags.get(key) is True]
+
+
 def _clean_dir(value: object) -> str:
     if not isinstance(value, str):
         return ""
     return value.strip().strip('"').strip()
 
 
-def _looks_vodka_dir(path: str) -> bool:
-    if not path or not os.path.isdir(path):
+LAUNCHER_KINDS = ("auto", "vodka", "tequila", "larp", "gui", "custom")
+_LAUNCHER_NAMES = {
+    "vodka": "VODKA",
+    "tequila": "Tequila",
+    "larp": "LARP",
+    "gui": "Launcher",
+    "custom": "Launcher",
+}
+_GUI_LAUNCHER_RE = re.compile(r"^(vodka|tequila|larp)[-_ ]?launcher(?:[-_ ].*)?\.exe$", re.I)
+
+
+def _clean_exe_name(value: object) -> str:
+    if not isinstance(value, str):
+        return ""
+    return value.strip().strip('"').strip()
+
+
+def _safe_exe_name(name: str) -> bool:
+    if not isinstance(name, str) or not name:
         return False
-    return any(os.path.isfile(os.path.join(path, n)) for n in ("vodka.exe", LAUNCHER_X, LAUNCHER_S))
+    low = name.lower()
+    if not low.endswith(".exe") or low == ".exe":
+        return False
+    if any(ch in name for ch in ("/", "\\", ":", "\x00")):
+        return False
+    if name in (".", "..") or ".." in name or os.path.basename(name) != name:
+        return False
+    return True
+
+
+def _root_exes(path: str) -> list[str]:
+    try:
+        names = os.listdir(path)
+    except OSError:
+        return []
+    out: list[str] = []
+    for n in names:
+        if not isinstance(n, str) or not n.lower().endswith(".exe"):
+            continue
+        if os.path.isfile(os.path.join(path, n)):
+            out.append(n)
+    out.sort(key=lambda s: s.casefold())
+    return out
+
+
+def _is_gui_candidate_name(name: str) -> bool:
+    low = name.casefold()
+    if "launcher" not in low or not low.endswith(".exe"):
+        return False
+    if low.startswith("unins") or "setup" in low or "crash" in low:
+        return False
+    return True
+
+
+def _auto_pick_exe(path: str) -> str:
+    for name in ("vodka.exe", "tequila.exe", "larp.exe"):
+        if os.path.isfile(os.path.join(path, name)):
+            return name
+    exes = _root_exes(path)
+    gui = [n for n in exes if _is_gui_candidate_name(n)]
+    if gui:
+        return gui[0]
+    if len(exes) == 1:
+        return exes[0]
+    return ""
+
+
+def _pick_exe(path: str, cfg: dict | None = None) -> str:
+    cfg = cfg if isinstance(cfg, dict) else {}
+    configured = _clean_exe_name(cfg.get("launcher_exe"))
+    if configured and _safe_exe_name(configured) and os.path.isfile(os.path.join(path, configured)):
+        return configured
+    kind = str(cfg.get("launcher_kind") or "auto").strip().lower()
+    if kind not in LAUNCHER_KINDS:
+        kind = "auto"
+    if kind in ("vodka", "tequila", "larp"):
+        cand = f"{kind}.exe"
+        if os.path.isfile(os.path.join(path, cand)):
+            return cand
+    if kind == "gui":
+        exes = _root_exes(path)
+        gui = [n for n in exes if _is_gui_candidate_name(n)]
+        if gui:
+            return gui[0]
+        if len(exes) == 1:
+            return exes[0]
+        return ""
+    if kind == "custom":
+        exes = _root_exes(path)
+        noncore = [n for n in exes if n.casefold() not in ("vodka.exe", "tequila.exe", "larp.exe")]
+        if len(noncore) == 1:
+            return noncore[0]
+        if noncore:
+            return noncore[0]
+        if len(exes) == 1:
+            return exes[0]
+        return ""
+    return _auto_pick_exe(path)
+
+
+def _launcher_kind_from_name(exe_name: str, forced_kind: str = "auto") -> str:
+    low = os.path.basename(str(exe_name or "")).casefold()
+    stem = os.path.splitext(low)[0]
+    if low == "vodka.exe":
+        kind = "vodka"
+    elif low == "tequila.exe":
+        kind = "tequila"
+    elif "larp" in stem and "launcher" not in stem:
+        kind = "larp"
+    elif _GUI_LAUNCHER_RE.match(low) or stem == "launcher" or stem.startswith("launcher-"):
+        kind = "gui"
+    else:
+        kind = "custom"
+    fk = str(forced_kind or "auto").strip().lower()
+    if fk in ("gui", "custom"):
+        kind = fk
+    return kind
+
+
+def _launcher_mode(kind: str) -> str:
+    if kind in ("vodka", "tequila", "larp"):
+        return "cli"
+    if kind == "gui":
+        return "gui"
+    return "custom"
+
+
+def _launcher_display_name(kind: str) -> str:
+    return _LAUNCHER_NAMES.get(kind, "—") if kind else "—"
+
+
+def _launcher_details(path: str | None = None, cfg: dict | None = None) -> dict:
+    cfg = cfg if isinstance(cfg, dict) else {}
+    base = os.path.abspath(path) if isinstance(path, str) and path else os.path.abspath(base_dir())
+    out = {
+        "found": False,
+        "dir": base,
+        "exe": "",
+        "exe_path": "",
+        "kind": "",
+        "name": "—",
+        "mode": "",
+        "cli_family": False,
+        "forced_kind": str(cfg.get("launcher_kind") or "auto").strip().lower() or "auto",
+    }
+    if not base or not os.path.isdir(base):
+        return out
+    exe = _pick_exe(base, cfg)
+    if not exe:
+        return out
+    forced = str(cfg.get("launcher_kind") or "auto").strip().lower()
+    kind = _launcher_kind_from_name(exe, forced)
+    mode = _launcher_mode(kind)
+    out.update({
+        "found": True,
+        "exe": exe,
+        "exe_path": os.path.join(base, exe),
+        "kind": kind,
+        "name": _launcher_display_name(kind),
+        "mode": mode,
+        "cli_family": mode == "cli",
+    })
+    return out
+
+
+def _looks_launcher_dir(path: str, exe: object = None, cfg: dict | None = None) -> bool:
+    if not isinstance(path, str) or not path or not os.path.isdir(path):
+        return False
+    if exe is not None and str(exe).strip():
+        name = _clean_exe_name(exe)
+        return bool(name) and _safe_exe_name(name) and os.path.isfile(os.path.join(path, name))
+    return bool(_pick_exe(path, cfg if isinstance(cfg, dict) else {}))
+
+
+def _looks_vodka_dir(path: str) -> bool:
+    return _looks_launcher_dir(path, cfg=read_config())
 
 
 def _looks_game_dir(path: str) -> bool:
@@ -180,12 +411,27 @@ def _looks_game_dir(path: str) -> bool:
 
 
 def base_dir() -> str:
-    env = os.environ.get("BEASE_VODKA_DIR", "").strip().strip('"')
-    cfg = read_config().get("vodka_dir", "")
-    for cand in (env, cfg, DEFAULT_BASE, os.path.join(os.path.dirname(APP_DIR), "VODKA")):
-        if cand and _looks_vodka_dir(cand):
+    cfg = read_config()
+    candidates: list[str] = []
+    for env_key in ("BEASE_LAUNCHER_DIR", "BEASE_VODKA_DIR"):
+        raw_env = os.environ.get(env_key, "")
+        if raw_env:
+            candidates.append(_clean_dir(raw_env))
+    for key in ("launcher_dir", "vodka_dir"):
+        raw_cfg = _clean_dir(cfg.get(key))
+        if raw_cfg:
+            candidates.append(raw_cfg)
+    candidates.append(DEFAULT_VODKA)
+    candidates.append(DEFAULT_BASE)
+    candidates.append(os.path.join(os.path.dirname(APP_DIR), "VODKA"))
+    for cand in candidates:
+        if cand and os.path.isdir(cand) and _looks_launcher_dir(cand, cfg=cfg):
             return os.path.abspath(cand)
-    return os.path.abspath(cfg) if cfg else DEFAULT_BASE
+    for key in ("launcher_dir", "vodka_dir"):
+        raw_cfg = _clean_dir(cfg.get(key))
+        if raw_cfg:
+            return os.path.abspath(raw_cfg)
+    return os.path.abspath(DEFAULT_VODKA or DEFAULT_BASE)
 
 
 def cmd_paths() -> dict:
@@ -223,9 +469,23 @@ def saves_dir() -> str:
     return os.path.abspath(cfg) if cfg else os.path.join(SETTINGS_DIR, "saves")
 
 
+def _payload_runtimes(path: str) -> list[str]:
+    checks = (
+        ("D3D12", os.path.isfile(os.path.join(path, "D3D12", "D3D12Core.dll"))),
+        ("dlss", os.path.isfile(os.path.join(path, "dlss", "nvngx_dlss.dll"))),
+        ("streamline", os.path.isdir(os.path.join(path, "streamline"))),
+        ("mfg", os.path.isdir(os.path.join(path, "mfg"))),
+        ("fsr", os.path.isdir(os.path.join(path, "fsr"))),
+        ("SDL3.dll", os.path.isfile(os.path.join(path, "SDL3.dll"))),
+    )
+    return [name for name, present in checks if present]
+
+
 def vodka_payload_info() -> dict:
     exe = os.path.join(VODKA_PAYLOAD_DIR, "vodka.exe")
     marker = _read_json(os.path.join(VODKA_PAYLOAD_DIR, "version.json"))
+    version = str(marker.get("version") or "").strip() or None
+    source = str(marker.get("source") or "").strip()
     size = 0
     files = 0
     if os.path.isdir(VODKA_PAYLOAD_DIR):
@@ -236,22 +496,122 @@ def vodka_payload_info() -> dict:
                     files += 1
                 except OSError:
                     pass
+    official = bool(
+        version == "0.8.1"
+        or "oficial" in source.casefold()
+        or "official" in source.casefold()
+    )
+    amd_ready = (
+        os.path.isfile(os.path.join(VODKA_PAYLOAD_DIR, "fsr", "amd_fidelityfx_upscaler_dx12.dll"))
+        and os.path.isfile(os.path.join(VODKA_PAYLOAD_DIR, "D3D12", "D3D12Core.dll"))
+        and os.path.isfile(os.path.join(VODKA_PAYLOAD_DIR, "SDL3.dll"))
+    )
     return {
         "available": os.path.isfile(exe),
         "dir": VODKA_PAYLOAD_DIR,
-        "version": str(marker.get("version") or "").strip() or None,
+        "version": version,
         "size": size,
         "files": files,
+        "official": official,
+        "amd_ready": bool(amd_ready),
+        "runtimes": _payload_runtimes(VODKA_PAYLOAD_DIR),
     }
 
 
-def vodka_version() -> str:
-    marker = _read_json(os.path.join(base_dir(), ".bease-vodka.json"))
+def _dir_version(path: str) -> str:
+    marker = _read_json(os.path.join(path, ".bease-vodka.json"))
     v = str(marker.get("version") or "").strip()
     if v:
         return v
-    payload = vodka_payload_info().get("version")
-    return str(payload or "0.7.7")
+    marker = _read_json(os.path.join(path, "version.json"))
+    return str(marker.get("version") or "").strip()
+
+
+def vodka_version() -> str:
+    return _dir_version(base_dir())
+
+
+_CAPS_CACHE: dict[str, dict] = {}
+_CAP_MARKERS = {
+    "stream_budget": b"--stream-budget",
+    "console_profiles": b"--console",
+    "overlay_bease": b"LARP_OVERLAY_STYLE",
+    "amd_glass": b"LARP_AMD_GLASS_PREPASS",
+    "amd_fast_fp": b"LARP_AMD_FAST_FP",
+}
+
+
+def _empty_capabilities() -> dict:
+    return {k: False for k in _CAP_MARKERS}
+
+
+def launcher_capabilities(exe_path: str | None = None) -> dict:
+    if exe_path is None:
+        det = _launcher_details(None, read_config())
+        exe_path = det.get("exe_path") or ""
+    if not exe_path or not os.path.isfile(exe_path):
+        return _empty_capabilities()
+    full = os.path.abspath(exe_path)
+    try:
+        st = os.stat(full)
+        sig = (st.st_size, st.st_mtime_ns)
+    except OSError:
+        return _empty_capabilities()
+    cached = _CAPS_CACHE.get(full)
+    if isinstance(cached, dict) and cached.get("sig") == sig:
+        return {k: bool(cached["caps"].get(k)) for k in _CAP_MARKERS}
+    found = {k: False for k in _CAP_MARKERS}
+    remaining = set(_CAP_MARKERS)
+    chunk_size = 4 * 1024 * 1024
+    overlap = 64
+    try:
+        with open(full, "rb") as fh:
+            carry = b""
+            while remaining:
+                chunk = fh.read(chunk_size)
+                if not chunk:
+                    break
+                buf = carry + chunk
+                for key in list(remaining):
+                    if _CAP_MARKERS[key] in buf:
+                        found[key] = True
+                        remaining.discard(key)
+                carry = buf[-overlap:] if len(buf) > overlap else buf
+    except OSError:
+        return _empty_capabilities()
+    _CAPS_CACHE[full] = {"sig": sig, "caps": dict(found)}
+    return dict(found)
+
+
+def launcher_info(base: str | None = None, cfg: dict | None = None) -> dict:
+    cfg = cfg if isinstance(cfg, dict) else read_config()
+    base_path = os.path.abspath(base) if isinstance(base, str) and base else base_dir()
+    det = _launcher_details(base_path, cfg)
+    found = bool(det.get("found"))
+    caps = launcher_capabilities(det.get("exe_path")) if found else _empty_capabilities()
+    version = _dir_version(base_path) if base_path else ""
+    try:
+        hw = detect_hardware()
+    except Exception:  # noqa: BLE001
+        hw = {}
+    return {
+        "found": found,
+        "dir": base_path,
+        "exe": det.get("exe", "") if found else "",
+        "exe_path": det.get("exe_path", "") if found else "",
+        "kind": det.get("kind", "") if found else "",
+        "name": det.get("name", "—") if found else "—",
+        "version": version,
+        "mode": det.get("mode", "") if found else "",
+        "cli_family": bool(det.get("cli_family")) if found else False,
+        "supports": {k: bool(caps.get(k)) for k in ("stream_budget", "console_profiles", "overlay_bease", "amd_glass")},
+        "launchers": {
+            "x": os.path.isfile(os.path.join(base_path, LAUNCHER_X)),
+            "s": os.path.isfile(os.path.join(base_path, LAUNCHER_S)),
+            "vbs": os.path.isfile(os.path.join(base_path, HIDDEN_LAUNCHER)),
+        },
+        "amd": _amd_block(hw),
+    }
 
 
 def config_info() -> dict:
@@ -259,15 +619,27 @@ def config_info() -> dict:
     game = game_dir()
     saves = saves_dir()
     cfg = read_config()
+    packs = pack_flags(cfg)
+    linfo = launcher_info(base, cfg)
+    kind = str(cfg.get("launcher_kind") or "auto").strip().lower()
+    if kind not in LAUNCHER_KINDS:
+        kind = "auto"
     return {
         "vodka_dir": base,
-        "vodka_found": _looks_vodka_dir(base),
+        "launcher_dir": base,
+        "launcher_exe": _clean_exe_name(cfg.get("launcher_exe")),
+        "launcher_kind": kind,
+        "launcher_args": str(cfg.get("launcher_args") or "") if isinstance(cfg.get("launcher_args"), str) else "",
+        "vodka_found": bool(linfo.get("found")),
+        "launcher": linfo,
         "launchers": {k: os.path.isfile(p) for k, p in cmd_paths().items()},
         "game_dir": game,
         "game_found": _looks_game_dir(game),
         "saves_dir": saves,
         "saves_exists": os.path.isdir(saves),
         "setup_done": bool(cfg.get("setup_done")),
+        "pack_ultimate": packs["pack_ultimate"],
+        "pack_vice": packs["pack_vice"],
         "vodka_version": vodka_version(),
         "payload": vodka_payload_info(),
         "preset": cfg.get("preset"),
@@ -277,64 +649,173 @@ def config_info() -> dict:
 def set_paths(changes: object) -> tuple[bool, str, dict]:
     if not isinstance(changes, dict) or not changes:
         return False, _t("No hay cambios.", "No changes."), config_info()
-    allowed = ("vodka_dir", "game_dir", "saves_dir", "setup_done")
+    allowed = (
+        "vodka_dir", "launcher_dir", "launcher_exe", "launcher_kind", "launcher_args",
+        "game_dir", "saves_dir", "setup_done", *PACK_KEYS,
+    )
     unknown = [k for k in changes if k not in allowed]
     if unknown:
         return False, _t(f"Campo no válido: {unknown[0]}", f"Invalid field: {unknown[0]}"), config_info()
-    for key in ("vodka_dir", "game_dir", "saves_dir"):
+    for key in ("vodka_dir", "launcher_dir", "launcher_exe", "launcher_kind", "launcher_args",
+                "game_dir", "saves_dir"):
         if key in changes and not isinstance(changes.get(key), str):
             return False, _t(f"Valor no válido para {key}.", f"Invalid value for {key}."), config_info()
     if "setup_done" in changes and not isinstance(changes.get("setup_done"), bool):
         return False, _t("Valor no válido para setup_done.", "Invalid value for setup_done."), config_info()
+    for key in PACK_KEYS:
+        if key in changes and not isinstance(changes.get(key), bool):
+            return False, _t(f"Valor no válido para {key}.", f"Invalid value for {key}."), config_info()
     cfg = read_config()
+    new_cfg = dict(cfg)
     messages: list[str] = []
-    if "vodka_dir" in changes:
-        raw = _clean_dir(changes.get("vodka_dir"))
-        if not raw:
-            cfg.pop("vodka_dir", None)
-            messages.append(_t("Carpeta de VODKA en automático.", "VODKA folder set to automatic."))
+
+    dir_present = "launcher_dir" in changes or "vodka_dir" in changes
+    dir_key = "launcher_dir" if "launcher_dir" in changes else ("vodka_dir" if "vodka_dir" in changes else "")
+    dir_raw = _clean_dir(changes.get(dir_key)) if dir_key else ""
+    prospective = dict(new_cfg)
+    if dir_raw:
+        prospective["launcher_dir"] = os.path.abspath(dir_raw)
+        prospective["vodka_dir"] = os.path.abspath(dir_raw)
+
+    if "launcher_kind" in changes:
+        raw_kind = str(changes.get("launcher_kind") or "").strip().lower() or "auto"
+        if raw_kind not in LAUNCHER_KINDS:
+            return False, _t(
+                f"Tipo de launcher no válido: {raw_kind}. Usa auto, vodka, tequila, larp, gui o custom.",
+                f"Invalid launcher kind: {raw_kind}. Use auto, vodka, tequila, larp, gui or custom.",
+            ), config_info()
+        if raw_kind == "auto":
+            prospective.pop("launcher_kind", None)
+            messages.append(_t("Tipo de launcher en automático.", "Launcher kind set to automatic."))
         else:
-            if not os.path.isdir(raw):
-                return False, _t("La carpeta de VODKA no existe.", "The VODKA folder does not exist."), config_info()
-            if not _looks_vodka_dir(raw):
-                return False, _t("Esa carpeta no contiene VODKA (vodka.exe o los lanzadores).",
-                                 "That folder does not contain VODKA (vodka.exe or the launchers)."), config_info()
-            cfg["vodka_dir"] = os.path.abspath(raw)
-            messages.append(_t("Carpeta de VODKA guardada.", "VODKA folder saved."))
+            prospective["launcher_kind"] = raw_kind
+            messages.append(_t("Tipo de launcher guardado.", "Launcher kind saved."))
+
+    if "launcher_args" in changes:
+        args_raw = str(changes.get("launcher_args") or "").strip()
+        if len(args_raw) > 1024 or any(ord(c) < 32 or ord(c) == 127 for c in args_raw):
+            return False, _t("Argumentos del launcher no válidos.", "Invalid launcher arguments."), config_info()
+        if args_raw:
+            prospective["launcher_args"] = args_raw
+            messages.append(_t("Argumentos del launcher guardados.", "Launcher arguments saved."))
+        else:
+            prospective.pop("launcher_args", None)
+            messages.append(_t("Argumentos del launcher vaciados.", "Launcher arguments cleared."))
+
+    exe_raw = _clean_exe_name(changes.get("launcher_exe")) if "launcher_exe" in changes else None
+    if exe_raw is not None:
+        if exe_raw:
+            if not _safe_exe_name(exe_raw):
+                return False, _t(
+                    "Nombre de ejecutable del launcher no válido (debe ser un .exe sin rutas).",
+                    "Invalid launcher executable name (must be a .exe without paths).",
+                ), config_info()
+            prospective["launcher_exe"] = exe_raw
+            messages.append(_t("Ejecutable del launcher guardado.", "Launcher executable saved."))
+        else:
+            prospective.pop("launcher_exe", None)
+            messages.append(_t("Ejecutable del launcher en automático.", "Launcher executable set to automatic."))
+
+    if dir_raw:
+        if not os.path.isdir(dir_raw):
+            return False, _t("La carpeta del launcher no existe.", "The launcher folder does not exist."), config_info()
+        target_dir = os.path.abspath(dir_raw)
+        if exe_raw and not os.path.isfile(os.path.join(target_dir, exe_raw)):
+            return False, _t(
+                f"El ejecutable indicado no existe en la carpeta del launcher: {exe_raw}.",
+                f"The specified executable does not exist in the launcher folder: {exe_raw}.",
+            ), config_info()
+        if "launcher_exe" not in changes:
+            old_exe = _clean_exe_name(prospective.get("launcher_exe"))
+            if old_exe and not os.path.isfile(os.path.join(target_dir, old_exe)):
+                prospective.pop("launcher_exe", None)
+        if not _looks_launcher_dir(target_dir, cfg=prospective):
+            return False, _t(
+                "Esa carpeta no contiene ningún launcher detectable (vodka.exe, tequila.exe, larp.exe u otro ejecutable).",
+                "That folder does not contain a detectable launcher (vodka.exe, tequila.exe, larp.exe or another executable).",
+            ), config_info()
+        new_cfg["launcher_dir"] = target_dir
+        new_cfg["vodka_dir"] = target_dir
+        messages.append(_t("Carpeta del launcher guardada.", "Launcher folder saved."))
+    elif dir_present:
+        new_cfg.pop("launcher_dir", None)
+        new_cfg.pop("vodka_dir", None)
+        messages.append(_t("Carpeta del launcher en automático.", "Launcher folder set to automatic."))
+    elif exe_raw:
+        check_dir = base_dir()
+        if not os.path.isfile(os.path.join(check_dir, exe_raw)):
+            return False, _t(
+                f"El ejecutable indicado no existe en la carpeta del launcher: {exe_raw}.",
+                f"The specified executable does not exist in the launcher folder: {exe_raw}.",
+            ), config_info()
+
+    if "launcher_kind" in changes:
+        if "launcher_kind" in prospective:
+            new_cfg["launcher_kind"] = prospective["launcher_kind"]
+        else:
+            new_cfg.pop("launcher_kind", None)
+    if "launcher_args" in changes:
+        if "launcher_args" in prospective:
+            new_cfg["launcher_args"] = prospective["launcher_args"]
+        else:
+            new_cfg.pop("launcher_args", None)
+    if "launcher_exe" in changes:
+        if "launcher_exe" in prospective:
+            new_cfg["launcher_exe"] = prospective["launcher_exe"]
+        else:
+            new_cfg.pop("launcher_exe", None)
+    elif dir_raw:
+        if "launcher_exe" in prospective:
+            new_cfg["launcher_exe"] = prospective["launcher_exe"]
+        else:
+            new_cfg.pop("launcher_exe", None)
+        if "launcher_exe" not in changes and exe_raw is None:
+            old_exe = _clean_exe_name(new_cfg.get("launcher_exe"))
+            if old_exe and not os.path.isfile(os.path.join(os.path.abspath(dir_raw), old_exe)):
+                new_cfg.pop("launcher_exe", None)
+
     if "game_dir" in changes:
         raw = _clean_dir(changes.get("game_dir"))
         if not raw:
-            cfg.pop("game_dir", None)
+            new_cfg.pop("game_dir", None)
             messages.append(_t("Carpeta del juego en automático.", "Game folder set to automatic."))
         else:
             if not _looks_game_dir(raw):
                 return False, _t(f"Esa carpeta no contiene el juego ({GAME_EXE}).",
                                  f"That folder does not contain the game ({GAME_EXE})."), config_info()
-            cfg["game_dir"] = os.path.abspath(raw)
+            new_cfg["game_dir"] = os.path.abspath(raw)
             messages.append(_t("Carpeta del juego guardada.", "Game folder saved."))
     if "saves_dir" in changes:
         raw = _clean_dir(changes.get("saves_dir"))
         if not raw:
-            cfg.pop("saves_dir", None)
+            new_cfg.pop("saves_dir", None)
             messages.append(_t("Carpeta de partidas en automático.", "Saves folder set to automatic."))
         else:
             if not os.path.isdir(raw):
                 return False, _t("La carpeta de partidas no existe.", "The saves folder does not exist."), config_info()
-            cfg["saves_dir"] = os.path.abspath(raw)
+            new_cfg["saves_dir"] = os.path.abspath(raw)
             messages.append(_t("Carpeta de partidas guardada.", "Saves folder saved."))
     if "setup_done" in changes:
-        cfg["setup_done"] = changes.get("setup_done") is True
-        if cfg["setup_done"]:
+        new_cfg["setup_done"] = changes.get("setup_done") is True
+        if new_cfg["setup_done"]:
             messages.append(_t("Asistente completado.", "Setup completed."))
+    packs_changed = False
+    for key in PACK_KEYS:
+        if key in changes:
+            new_cfg[key] = changes.get(key) is True
+            packs_changed = True
+    if packs_changed:
+        messages.append(_t("Contenido extra guardado.", "Extra content saved."))
     try:
-        write_config(cfg)
+        write_config(new_cfg)
     except OSError as exc:
         return False, _t(f"No se pudo guardar: {exc}", f"Could not save: {exc}"), config_info()
     return True, " ".join(messages) or _t("Guardado.", "Saved."), config_info()
 
 
 def set_vodka_dir(path: object) -> tuple[bool, str, dict]:
-    return set_paths({"vodka_dir": path})
+    return set_paths({"launcher_dir": path})
+
 
 # ----------------------------------------------------------------------------- catalogo F10
 CATALOG_FILE = os.path.join(APP_DIR, "f10_catalog.json")
@@ -391,6 +872,45 @@ if not ALLOWED:  # respaldo minimo si falta el catalogo
         "rain_fix": ["on", "off"],
     }
 
+# Claves extendidas reales que no estan en el catalogo F10 (126 claves de ALLOWED).
+EXTRA_ALLOWED: dict[str, list[str]] = {
+    "borderless": ["on", "off", "default"],
+    "antilag2": ["on", "off", "default"],
+    "darner_mouse": ["on", "off", "default"],
+    "nvapi_cvv": ["on", "off", "default"],
+    "language": ["default", "es-ES", "en-US"],
+    "decoration_texture_shift": ["default"],
+    "vehicle_texture_limit": ["default"],
+    "weapon_texture_limit": ["default"],
+    "people_texture_limit": ["default"],
+    "texture_distance_high_mat": ["default"],
+    "texture_distance_medium_mat": ["default"],
+}
+FRAME_GENERATOR_EXTRA = ("mvfg", "default")
+_LANGUAGE_RE = re.compile(r"^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,2}$")
+
+
+def _is_known_setting_key(key: object) -> bool:
+    return isinstance(key, str) and (key in ALLOWED or key in EXTRA_ALLOWED)
+
+
+def _is_valid_setting_value(key: object, val: object) -> bool:
+    if not isinstance(key, str) or not isinstance(val, str):
+        return False
+    if val == "" or len(val) > 64 or val != val.strip():
+        return False
+    if any(ord(c) < 32 or ord(c) == 127 for c in val):
+        return False
+    if key in ALLOWED:
+        return val == "default" or val in ALLOWED[key] or (
+            key == "frame_generator" and val in FRAME_GENERATOR_EXTRA)
+    if key in EXTRA_ALLOWED:
+        if val == "default" or val in EXTRA_ALLOWED[key]:
+            return True
+        return key == "language" and bool(_LANGUAGE_RE.match(val))
+    return False
+
+
 SHUTDOWN_FLAG = threading.Event()
 EDGE_PROC = None
 HTTPD = None
@@ -407,9 +927,39 @@ def _run(args: list[str], timeout: float = 20) -> subprocess.CompletedProcess:
         return subprocess.CompletedProcess(args, 1, "", str(exc))
 
 
+def _launcher_process_names(det: dict | None = None) -> list[str]:
+    det = det if isinstance(det, dict) else _launcher_details(None, read_config())
+    if not det.get("found"):
+        return []
+    base = det.get("dir") or ""
+    exe = det.get("exe") or ""
+    stem = os.path.splitext(exe)[0]
+    names: list[str] = []
+
+    def add(value: str) -> None:
+        val = str(value or "").strip()
+        if val and val.casefold() not in [n.casefold() for n in names]:
+            names.append(val)
+
+    add(stem)
+    low = stem.casefold()
+    if low in ("vodka", "tequila", "larp"):
+        add(f"{low}-launcher")
+    elif low.endswith("-launcher"):
+        core = low[:-len("-launcher")]
+        if core in ("vodka", "tequila", "larp") or os.path.isfile(os.path.join(base, core + ".exe")):
+            add(core)
+    return names
+
+
 def game_running() -> bool:
-    r = _run(["tasklist", "/FI", "IMAGENAME eq vodka.exe", "/NH"])
-    return "vodka.exe" in (r.stdout or "").lower()
+    det = _launcher_details(None, read_config())
+    for stem in _launcher_process_names(det):
+        r = _run(["tasklist", "/FI", f"IMAGENAME eq {stem}.exe", "/NH"])
+        out = (r.stdout or "").lower()
+        if f"{stem.lower()}.exe" in out:
+            return True
+    return False
 
 
 def _backup_name(prefix: str = "settings.ini.bak-bease-") -> str:
@@ -467,8 +1017,8 @@ def read_prefs() -> dict:
             if not math.isfinite(num):
                 continue
             prefs[key] = round(max(0.0, min(1.0, num)), 2)
-        elif key == "theme" and val in PREFS_THEMES:
-            prefs[key] = val
+        elif key == "theme" and isinstance(val, str):
+            prefs[key] = _canon_theme(val)
         elif key == "font_pack" and val in PREFS_FONTS:
             prefs[key] = val
         elif key == "sound_pack" and val in PREFS_SOUNDS:
@@ -477,10 +1027,8 @@ def read_prefs() -> dict:
             prefs[key] = val
         elif key == "overlay_style" and val in OVERLAY_STYLES:
             prefs[key] = val
-        elif key == "overlay_theme" and val in OVERLAY_THEMES:
-            prefs[key] = val
-        elif key == "overlay_accent" and val in OVERLAY_ACCENTS:
-            prefs[key] = val
+        elif key == "overlay_theme":
+            prefs[key] = _canon_overlay_theme(val)
         elif key == "overlay_lang" and val in OVERLAY_LANGS:
             prefs[key] = val
         elif key == "overlay_position" and val in OVERLAY_POSITIONS:
@@ -532,9 +1080,6 @@ def save_prefs(changes: object) -> tuple[bool, object]:
             elif key == "overlay_theme":
                 if val not in OVERLAY_THEMES:
                     return False, _t("Tema de overlay no válido.", "Invalid overlay theme.")
-            elif key == "overlay_accent":
-                if val not in OVERLAY_ACCENTS:
-                    return False, _t("Acento de overlay no válido.", "Invalid overlay accent.")
             elif key == "overlay_lang":
                 if val not in OVERLAY_LANGS:
                     return False, _t("Idioma de overlay no válido.", "Invalid overlay language.")
@@ -563,6 +1108,44 @@ def save_prefs(changes: object) -> tuple[bool, object]:
     return True, prefs
 
 
+# ----------------------------------------------------------------------------- arranque (HTML inyectado)
+_BOOT_BODY_MARKER = b'<body class="christmas-on booting">'
+
+
+def _boot_body_class(prefs: dict) -> str:
+    theme = _canon_theme(prefs.get("theme", "light-blue"))
+    classes = [f"theme-{theme}"]
+    if prefs.get("christmas"):
+        classes.append("christmas-on")
+    if prefs.get("snow") is False:
+        classes.append("snow-off")
+    font = prefs.get("font_pack")
+    if font not in PREFS_FONTS:
+        font = "snow"
+    classes.append(f"font-{font}")
+    classes.append("booting")
+    return " ".join(classes)
+
+
+def inject_boot_html(html: bytes) -> bytes:
+    """Inyecta tema/acento guardados en la respuesta de index.html (nunca en el archivo fisico).
+
+    Si falta el marcador o algo falla, devuelve el HTML original sin romper la respuesta.
+    """
+    try:
+        prefs = read_prefs()
+        theme = _canon_theme(prefs.get("theme", "light-blue"))
+        accent = "pink" if theme.endswith("-pink") else "green" if theme.endswith("-green") else "blue"
+        if _BOOT_BODY_MARKER not in html:
+            return html
+        body = ('<body class="' + _boot_body_class(prefs) + '">').encode("utf-8")
+        out = html.replace(_BOOT_BODY_MARKER, body)
+        out = out.replace(b"assets/bease.png", f"assets/bease-{accent}.png".encode("utf-8"))
+        return out
+    except Exception:  # noqa: BLE001
+        return html
+
+
 # ----------------------------------------------------------------------------- settings
 def read_settings() -> dict[str, str]:
     out: dict[str, str] = {}
@@ -586,13 +1169,11 @@ def save_settings(changes: object) -> tuple[bool, str, list[str]]:
         return False, _t("No hay cambios que guardar.", "There are no changes to save."), []
     clean: dict[str, str] = {}
     for k, v in changes.items():
-        if not isinstance(k, str) or k not in ALLOWED:
+        if not _is_known_setting_key(k):
             return False, _t(f"Ajuste no permitido: {k}", f"Setting not allowed: {k}"), []
-        if isinstance(v, (list, dict)) or v is None:
-            return False, _t(f"Valor no válido para {k}: {v}", f"Invalid value for {k}: {v}"), []
-        v = str(v).strip()
-        if v not in ALLOWED[k]:
-            return False, _t(f"Valor no válido para {k}: {v}", f"Invalid value for {k}: {v}"), []
+        if not _is_valid_setting_value(k, v):
+            shown = "" if isinstance(v, str) else repr(v)
+            return False, _t(f"Valor no válido para {k}: {shown}", f"Invalid value for {k}: {shown}"), []
         clean[k] = v
     with _STATE_LOCK:
         if not os.path.isfile(SETTINGS):
@@ -700,9 +1281,9 @@ def save_raw_settings(text: object) -> dict:
                 f"Línea {i}: la clave '{key}' ya aparecía en la línea {seen[key]}.",
                 f"Line {i}: key '{key}' already appeared on line {seen[key]}.")}
         seen[key] = i
-        if key in ALLOWED:
+        if _is_known_setting_key(key):
             known += 1
-            if val not in ALLOWED[key]:
+            if not _is_valid_setting_value(key, val):
                 warnings.append(_t(
                     f"Línea {i}: «{key} = {val}» no es un valor habitual del F10 (VODKA podría ignorarlo).",
                     f"Line {i}: «{key} = {val}» is not a common F10 value (VODKA may ignore it)."))
@@ -734,6 +1315,252 @@ def save_raw_settings(text: object) -> dict:
     return {"ok": True, "message": _t(es_msg, en_msg), "warnings": warnings, "text": "\n".join(lines) + "\n"}
 
 
+# ----------------------------------------------------------------------------- custom configs
+def custom_configs_path() -> str:
+    return os.path.join(DATA_DIR, "custom_configs.json")
+
+
+def _custom_now() -> str:
+    return _dt.datetime.now().isoformat(timespec="seconds")
+
+
+def _normalize_custom_config(item: object) -> dict | None:
+    if not isinstance(item, dict):
+        return None
+    cid = item.get("id")
+    name = item.get("name")
+    settings = item.get("settings")
+    if not isinstance(cid, str) or not cid or not isinstance(name, str) or not name:
+        return None
+    if not isinstance(settings, dict):
+        return None
+    clean_settings = {
+        k: v for k, v in settings.items()
+        if isinstance(k, str) and isinstance(v, str)
+    }
+    created = item.get("created_at") if isinstance(item.get("created_at"), str) else ""
+    updated = item.get("updated_at") if isinstance(item.get("updated_at"), str) else ""
+    return {
+        "id": cid,
+        "name": name,
+        "created_at": created,
+        "updated_at": updated,
+        "settings": clean_settings,
+    }
+
+
+def _load_custom_configs() -> list[dict]:
+    path = custom_configs_path()
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+    except Exception:  # noqa: BLE001
+        return []
+    if not isinstance(data, dict):
+        return []
+    items = data.get("configs")
+    if not isinstance(items, list):
+        return []
+    out: list[dict] = []
+    for item in items:
+        cfg = _normalize_custom_config(item)
+        if cfg is not None:
+            out.append(cfg)
+    return out
+
+
+def _public_custom_config(cfg: dict) -> dict:
+    return {
+        "id": cfg["id"],
+        "name": cfg["name"],
+        "created_at": cfg["created_at"],
+        "updated_at": cfg["updated_at"],
+        "count": len(cfg["settings"]),
+        "settings": dict(cfg["settings"]),
+    }
+
+
+def custom_configs_list() -> list[dict]:
+    try:
+        return [_public_custom_config(cfg) for cfg in _load_custom_configs()]
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _save_custom_configs(configs: list[dict]) -> str:
+    """Guarda la lista completa bajo _STATE_LOCK; backup si el archivo ya existia."""
+    with _STATE_LOCK:
+        path = custom_configs_path()
+        backup = ""
+        if os.path.isfile(path):
+            stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+            backup = _unique_path(os.path.join(DATA_DIR, f"custom_configs.json.bak-bease-{stamp}"))
+            shutil.copy2(path, backup)
+        _write_json(path, {"version": 1, "configs": configs})
+        return backup
+
+
+def _validate_custom_config_name(name: object, configs: list[dict],
+                                 exclude_id: str | None = None) -> tuple[str, str]:
+    raw = name if isinstance(name, str) else ""
+    clean = raw.strip()
+    if not clean:
+        return "", _t("El nombre no puede estar vacío.", "The name cannot be empty.")
+    if len(clean) > 60:
+        return "", _t("El nombre es demasiado largo (máximo 60 caracteres).",
+                      "The name is too long (maximum 60 characters).")
+    if any(ord(c) < 32 or ord(c) == 127 for c in clean):
+        return "", _t("El nombre contiene caracteres no válidos.",
+                      "The name contains invalid characters.")
+    folded = clean.casefold()
+    for cfg in configs:
+        if exclude_id is not None and cfg.get("id") == exclude_id:
+            continue
+        if str(cfg.get("name", "")).casefold() == folded:
+            return "", _t("Ya existe una configuración con ese nombre.",
+                          "A configuration with that name already exists.")
+    return clean, ""
+
+
+def _new_custom_config_id(configs: list[dict]) -> str:
+    used = {cfg.get("id") for cfg in configs}
+    while True:
+        cid = uuid.uuid4().hex[:12]
+        if cid not in used:
+            return cid
+
+
+def _require_custom_config_id(data: dict) -> tuple[str, str]:
+    cid = data.get("id")
+    if not isinstance(cid, str) or not cid.strip():
+        return "", _t("Falta el identificador de la configuración.",
+                      "Configuration id is required.")
+    return cid, ""
+
+
+def custom_configs_action(data: object) -> tuple[int, dict]:
+    if not isinstance(data, dict):
+        data = {}
+    action = data.get("action")
+    if action not in ("create", "rename", "delete", "apply"):
+        return 400, {"ok": False, "error": _t("Acción no válida.", "Invalid action.")}
+
+    if action == "create":
+        with _STATE_LOCK:
+            configs = _load_custom_configs()
+            name, err = _validate_custom_config_name(data.get("name"), configs)
+            if err:
+                return 400, {"ok": False, "error": err}
+            if not os.path.isfile(SETTINGS):
+                return 400, {"ok": False, "error": _t(
+                    "No hay ajustes válidos en settings.ini para guardar.",
+                    "There are no valid settings in settings.ini to save.")}
+            current = read_settings()
+            valid = {k: v for k, v in current.items() if _is_valid_setting_value(k, v)}
+            if not valid:
+                return 400, {"ok": False, "error": _t(
+                    "No hay ajustes válidos en settings.ini para guardar.",
+                    "There are no valid settings in settings.ini to save.")}
+            now = _custom_now()
+            cfg = {
+                "id": _new_custom_config_id(configs),
+                "name": name,
+                "created_at": now,
+                "updated_at": now,
+                "settings": valid,
+            }
+            configs.append(cfg)
+            _save_custom_configs(configs)
+            public = _public_custom_config(cfg)
+            return 200, {
+                "ok": True,
+                "config": public,
+                "configs": [_public_custom_config(item) for item in configs],
+                "message": _t("Configuración guardada.", "Configuration saved."),
+            }
+
+    if action == "rename":
+        cid, err = _require_custom_config_id(data)
+        if err:
+            return 400, {"ok": False, "error": err}
+        with _STATE_LOCK:
+            configs = _load_custom_configs()
+            cfg = next((item for item in configs if item.get("id") == cid), None)
+            if cfg is None:
+                return 404, {"ok": False, "error": _t("No se encontró la configuración.",
+                                                      "Configuration not found.")}
+            name, err = _validate_custom_config_name(data.get("name"), configs, exclude_id=cid)
+            if err:
+                return 400, {"ok": False, "error": err}
+            cfg["name"] = name
+            cfg["updated_at"] = _custom_now()
+            _save_custom_configs(configs)
+            return 200, {
+                "ok": True,
+                "config": _public_custom_config(cfg),
+                "configs": [_public_custom_config(item) for item in configs],
+                "message": _t("Configuración renombrada.", "Configuration renamed."),
+            }
+
+    if action == "delete":
+        cid, err = _require_custom_config_id(data)
+        if err:
+            return 400, {"ok": False, "error": err}
+        with _STATE_LOCK:
+            configs = _load_custom_configs()
+            idx = next((i for i, item in enumerate(configs) if item.get("id") == cid), -1)
+            if idx < 0:
+                return 404, {"ok": False, "error": _t("No se encontró la configuración.",
+                                                      "Configuration not found.")}
+            configs.pop(idx)
+            _save_custom_configs(configs)
+            return 200, {
+                "ok": True,
+                "deleted_id": cid,
+                "configs": [_public_custom_config(item) for item in configs],
+                "message": _t("Configuración eliminada.", "Configuration deleted."),
+            }
+
+    # apply
+    cid, err = _require_custom_config_id(data)
+    if err:
+        return 400, {"ok": False, "error": err}
+    with _STATE_LOCK:
+        configs = _load_custom_configs()
+        cfg = next((item for item in configs if item.get("id") == cid), None)
+        if cfg is None:
+            return 404, {"ok": False, "error": _t("No se encontró la configuración.",
+                                                  "Configuration not found.")}
+        if game_running():
+            return 409, {"ok": False, "error": _t(
+                "Cierra VODKA antes de aplicar una configuración.",
+                "Close VODKA before applying a configuration.")}
+        valid: dict[str, str] = {}
+        omitted: list[dict] = []
+        for key, val in cfg.get("settings", {}).items():
+            if isinstance(key, str) and _is_valid_setting_value(key, val):
+                valid[key] = val
+            else:
+                omitted.append({"key": key, "value": val, "reason": _skip_reason(key, val)})
+        if not valid:
+            return 400, {"ok": False, "error": _t(
+                "La configuración no tiene ajustes válidos para aplicar.",
+                "The configuration has no valid settings to apply.")}
+        ok, msg, changed = save_settings(valid)
+        if not ok:
+            return 400, {"ok": False, "error": msg}
+        return 200, {
+            "ok": True,
+            "applied": len(changed),
+            "total": len(valid),
+            "changed": changed,
+            "omitted": omitted,
+            "message": msg,
+            "settings": read_settings(),
+            "configs": [_public_custom_config(item) for item in configs],
+        }
+
+
 # ----------------------------------------------------------------------------- stream budget
 def _is_cmd_comment(line: str) -> bool:
     s = line.lstrip()
@@ -747,6 +1574,9 @@ def _cmd_launcher_lines(text: str) -> list[str]:
 
 
 def read_stream_budget() -> int | None:
+    det = _launcher_details(None, read_config())
+    if not det.get("found") or det.get("mode") != "cli":
+        return None
     try:
         text = open(cmd_paths()["x"], "r", encoding="utf-8", errors="replace").read()
     except OSError:
@@ -761,7 +1591,33 @@ def read_stream_budget() -> int | None:
     return found
 
 
+def _ensure_cli_launchers() -> None:
+    """Crea los .cmd que falten junto a un vodka.exe que ya existe (no toca los que haya)."""
+    base = base_dir()
+    game = game_dir()
+    if not os.path.isfile(os.path.join(base, "vodka.exe")) or _check_launcher_paths(base, game):
+        return
+    try:
+        wanted = {
+            HIDDEN_LAUNCHER: _encode_vbs_text(_hidden_launcher_vbs()),
+            LAUNCHER_X: _encode_cmd_text(_launcher_text("x", base, game, exe_name="vodka.exe", mode="cli")),
+            LAUNCHER_S: _encode_cmd_text(_launcher_text("s", base, game, exe_name="vodka.exe", mode="cli")),
+        }
+        for name, data in wanted.items():
+            target = os.path.join(base, name)
+            if not os.path.exists(target):
+                _write_bytes_atomic(target, data)
+    except (OSError, ValueError):
+        return
+
+
 def set_stream_budget(value: object) -> tuple[bool, str]:
+    det = _launcher_details(None, read_config())
+    if not det.get("found") or det.get("mode") != "cli":
+        return False, _t(
+            "El stream budget solo está disponible para lanzadores CLI (VODKA/Tequila/LARP).",
+            "Stream budget is only available for CLI launchers (VODKA/Tequila/LARP).",
+        )
     if game_running():
         return False, _t("Cierra el juego antes de editar el stream budget.",
                          "Close the game before editing the stream budget.")
@@ -778,6 +1634,8 @@ def set_stream_budget(value: object) -> tuple[bool, str]:
                          "The stream budget must be between 1024 and 8192 MB.")
     with _STATE_LOCK:
         path = cmd_paths()["x"]
+        if not os.path.isfile(path):
+            _ensure_cli_launchers()
         if not os.path.isfile(path):
             return False, _t("No se encontró el lanzador de Series X.",
                              "The Series X launcher was not found.")
@@ -872,28 +1730,25 @@ def restore_backup(name: object) -> tuple[bool, str]:
 # ----------------------------------------------------------------------------- game control
 def overlay_state(prefs: object = None) -> dict:
     p = prefs if isinstance(prefs, dict) else read_prefs()
-    return {k: p.get(k, DEFAULT_PREFS[k]) for k in OVERLAY_PREF_KEYS}
+    out = {k: p.get(k, DEFAULT_PREFS[k]) for k in OVERLAY_PREF_KEYS}
+    out["overlay_theme"] = _canon_overlay_theme(out.get("overlay_theme"))
+    return out
 
 
 def overlay_env(prefs: object = None) -> dict:
     """Variables LARP_OVERLAY_* para VODKA. Overlay 1 (classic) conserva el mapeo de siempre."""
     p = prefs if isinstance(prefs, dict) else read_prefs()
-    app_theme = p.get("theme", "light")
-    if app_theme not in PREFS_THEMES:
-        app_theme = "light"
+    app_theme = _canon_theme(p.get("theme"), "light-blue")
     style = p.get("overlay_style", "classic")
     if style not in OVERLAY_STYLES:
         style = "classic"
     if style == "classic":
         return {
             "LARP_OVERLAY_STYLE": "classic",
-            "LARP_OVERLAY_THEME": "bease-dark" if app_theme == "dark" else "bease",
+            "LARP_OVERLAY_THEME": "bease-dark" if app_theme.startswith("dark-") else "bease",
         }
-    otheme = p.get("overlay_theme", "auto")
-    theme = app_theme if (otheme == "auto" or otheme not in OVERLAY_THEMES) else otheme
-    accent = p.get("overlay_accent", "auto")
-    if not (isinstance(accent, str) and (accent in OVERLAY_ACCENTS or re.fullmatch(r"#[0-9A-Fa-f]{6}", accent))):
-        accent = "auto"
+    otheme = _canon_overlay_theme(p.get("overlay_theme", "auto"))
+    theme = app_theme if otheme == "auto" else otheme
     olang = p.get("overlay_lang", "auto")
     if olang == "auto" or olang not in OVERLAY_LANGS:
         olang = p.get("lang", "es")
@@ -915,7 +1770,7 @@ def overlay_env(prefs: object = None) -> dict:
     return {
         "LARP_OVERLAY_STYLE": "bease",
         "LARP_OVERLAY_THEME": theme,
-        "LARP_OVERLAY_ACCENT": accent,
+        "LARP_OVERLAY_ACCENT": "auto",
         "LARP_OVERLAY_LANG": olang,
         "LARP_OVERLAY_SCALE": str(scale),
         "LARP_OVERLAY_POSITION": position,
@@ -925,12 +1780,114 @@ def overlay_env(prefs: object = None) -> dict:
     }
 
 
-def launch_game(console: object = "x") -> tuple[bool, str]:
+def _parse_launcher_args(raw: object) -> list[str]:
+    if not isinstance(raw, str):
+        return []
+    text = raw.strip()
+    if not text:
+        return []
+    args: list[str] = []
+    buf: list[str] = []
+    quote = ""
+    for ch in text:
+        if quote:
+            if ch == quote:
+                quote = ""
+            else:
+                buf.append(ch)
+        elif ch in ('"', "'"):
+            quote = ch
+        elif ch.isspace():
+            if buf:
+                args.append("".join(buf))
+                buf = []
+        else:
+            buf.append(ch)
+    if buf:
+        args.append("".join(buf))
+    return args
+
+
+def _build_launch_env(det: dict, console: str, base: str, game: str) -> dict:
+    local = os.environ.get("LOCALAPPDATA", "")
+    env = os.environ.copy()
+    env.update({
+        "LARP_GAME_DIR": game,
+        "LARP_DATA_DIR": os.path.join(local, "larp", "data"),
+        "LARP_CACHE_DIR": os.path.join(local, "larp", "cache"),
+        "LARP_RESOLUTION": "1920x1080",
+        "LARP_FRAME_RATE": "60",
+        "LARP_COMPACT_TEXTURES": "0",
+        "LARP_KEPT_MIPS_MB": "64",
+        "LARP_WEATHER_FIX": "1",
+        "LARP_RAIN_FIX": "1",
+        "LARP_LOG_FILE": os.path.join(base, LOG_NAME),
+    })
+    owned = pack_entitlements(pack_flags())
+    if owned:
+        env["LARP_OWNED"] = ",".join(owned)
+    else:
+        env.pop("LARP_OWNED", None)
+    try:
+        hw = detect_hardware()
+    except Exception:  # noqa: BLE001
+        hw = {}
+    is_amd = str(hw.get("gpu_vendor") or "").strip().upper() == "AMD"
+    caps = launcher_capabilities(det.get("exe_path"))
+    if is_amd:
+        fsr = os.path.join(base, "fsr")
+        if os.path.isdir(fsr):
+            env["LARP_FSR_PATH"] = fsr
+        else:
+            env.pop("LARP_FSR_PATH", None)
+        if caps.get("amd_glass"):
+            env["LARP_AMD_GLASS_PREPASS"] = "0"
+        else:
+            env.pop("LARP_AMD_GLASS_PREPASS", None)
+        if str(hw.get("rdna") or "") == "rdna4":
+            env["LARP_AMD_FAST_FP"] = "0"
+        else:
+            env.pop("LARP_AMD_FAST_FP", None)
+        for key in ("LARP_DLSS_PATH", "LARP_STREAMLINE_DIR", "LARP_MFG_UNLOCKER"):
+            env.pop(key, None)
+    else:
+        env.update({
+            "LARP_DLSS_PATH": os.path.join(base, "dlss"),
+            "LARP_STREAMLINE_DIR": os.path.join(base, "streamline"),
+            "LARP_MFG_UNLOCKER": os.path.join(base, "mfg", "MFGUnlocker.dll"),
+            "LARP_FSR_PATH": os.path.join(base, "fsr"),
+        })
+    if caps.get("overlay_bease"):
+        env.update(overlay_env(read_prefs()))
+    return env
+
+
+def launch_game(console: object = "x", cheats: bool | None = None) -> tuple[bool, str]:
     console = str(console if console is not None and str(console).strip() else "x").strip().lower()
     if console not in ("x", "s"):
         return False, _t("Perfil no válido.", "Invalid profile.")
+    if not game_running():
+        if cheats is None and _online is not None:
+            cheats = _online.current_cheats()  # «Jugar» con una sala abierta o pendiente
+        ok, msg = menyoo_enforce(cheats is True)
+        if not ok:
+            return False, msg
+    cfg = read_config()
+    base = base_dir()
+    det = _launcher_details(base, cfg)
+    kind_cfg = str(cfg.get("launcher_kind") or "auto").strip().lower()
+    if det.get("found"):
+        display = str(det.get("name") or "Launcher")
+    else:
+        expected = _clean_exe_name(cfg.get("launcher_exe"))
+        if not expected:
+            expected = f"{kind_cfg}.exe" if kind_cfg in ("vodka", "tequila", "larp") else "vodka.exe"
+        return False, _t(
+            f"No se encontró {expected} en {base}. Revisa la carpeta del launcher en Ajustes.",
+            f"{expected} was not found in {base}. Check the launcher folder in Settings.",
+        )
     if game_running():
-        return False, _t("VODKA ya está abierto.", "VODKA is already running.")
+        return False, _t(f"{display} ya está abierto.", f"{display} is already running.")
     try:
         osum = online_summary()
     except Exception:  # noqa: BLE001
@@ -938,11 +1895,6 @@ def launch_game(console: object = "x") -> tuple[bool, str]:
     if (bool(osum.get("room")) or bool(osum.get("pending_join"))) and not menyoo_status().get("installed"):
         return False, _t("Menyoo DX12 es obligatorio para jugar online. Instálalo en mods desde Bease.",
                          "Menyoo DX12 is required to play online. Install it in mods from Bease.")
-    base = base_dir()
-    exe = os.path.join(base, "vodka.exe")
-    if not os.path.isfile(exe):
-        return False, _t(f"No se encontró vodka.exe en {base}. Revisa la carpeta de VODKA en Ajustes.",
-                         f"vodka.exe was not found in {base}. Check the VODKA folder in Settings.")
     game = game_dir()
     game_exe = os.path.join(game, GAME_EXE)
     if not os.path.isfile(game_exe):
@@ -953,54 +1905,59 @@ def launch_game(console: object = "x") -> tuple[bool, str]:
                          "Paths containing '%' are not supported by the launcher; use folders without '%'.")
     profile = "series-x" if console == "x" else "series-s"
     budget = 2600 if console == "x" else 3200
-    local = os.environ.get("LOCALAPPDATA", "")
-    env = os.environ.copy()
-    env.update({
-        "LARP_GAME_DIR": game,
-        "LARP_DATA_DIR": os.path.join(local, "larp", "data"),
-        "LARP_CACHE_DIR": os.path.join(local, "larp", "cache"),
-        "LARP_DLSS_PATH": os.path.join(base, "dlss"),
-        "LARP_STREAMLINE_DIR": os.path.join(base, "streamline"),
-        "LARP_MFG_UNLOCKER": os.path.join(base, "mfg", "MFGUnlocker.dll"),
-        "LARP_FSR_PATH": os.path.join(base, "fsr"),
-        "LARP_RESOLUTION": "1920x1080",
-        "LARP_FRAME_RATE": "60",
-        "LARP_COMPACT_TEXTURES": "0",
-        "LARP_KEPT_MIPS_MB": "64",
-        "LARP_WEATHER_FIX": "1",
-        "LARP_RAIN_FIX": "1",
-        "LARP_LOG_FILE": os.path.join(base, LOG_NAME),
-    })
-    # Overlay 1 (classic) hereda el tema claro/oscuro de Bease; overlay 2 recibe su personalizacion.
-    env.update(overlay_env(read_prefs()))
+    exe_path = det["exe_path"]
+    if det.get("mode") == "cli":
+        cmd = [exe_path, "run", game_exe, "--execute", "--console", profile,
+               "--stream-budget", str(budget)]
+    else:
+        cmd = [exe_path] + _parse_launcher_args(cfg.get("launcher_args"))
+    env = _build_launch_env(det, console, base, game)
+    if cheats is False:
+        env.pop("LARP_MODS_DIR", None)
+    ok, msg = cheat_lock(cheats is False)
+    if not ok:
+        return False, msg
+    global LAUNCH_CHEATS
+    LAUNCH_CHEATS = cheats
     try:
-        subprocess.Popen([exe, "run", game_exe, "--execute", "--console", profile,
-                          "--stream-budget", str(budget)],
-                         cwd=base, env=env,
+        subprocess.Popen(cmd, cwd=base, env=env,
                          creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
     except Exception as exc:  # noqa: BLE001
+        cheat_lock(False)
+        LAUNCH_CHEATS = None
         return False, _t(f"No se pudo lanzar: {exc}", f"Could not launch: {exc}")
+    if cheats is not None:
+        watch_session()
     label = "Series X" if console == "x" else "Series S"
-    return True, _t(f"Lanzando VODKA ({label})...", f"Launching VODKA ({label})...")
+    shown = display.upper()
+    return True, _t(f"Lanzando {shown} ({label})...", f"Launching {shown} ({label})...")
 
 
 def stop_game() -> tuple[bool, str]:
-    ps = (
-        "$p = Get-Process vodka -ErrorAction SilentlyContinue; "
-        "if($p){ $p.CloseMainWindow() | Out-Null; "
-        "if($p.WaitForExit(12000)){ 'closed' } else { 'timeout' } } else { 'notrunning' }"
-    )
-    r = _run(["powershell", "-NoProfile", "-Command", ps], timeout=25)
-    res = (r.stdout or "").strip().lower()
-    if res == "closed":
-        return True, _t("VODKA se está cerrando.", "VODKA is closing.")
-    if res == "notrunning":
-        return True, _t("VODKA no estaba abierto.", "VODKA was not running.")
-    if res == "timeout":
-        return False, _t("VODKA no respondió al cierre; ciérralo manualmente.",
-                         "VODKA did not respond to the close request; close it manually.")
-    return False, _t("No se pudo cerrar el juego.", "Could not close the game.")
+    det = _launcher_details(None, read_config())
+    names = _launcher_process_names(det)
+    if not names:
+        return True, _t("No había ningún juego abierto.", "The game was not running.")
+    display = str(det.get("name") or "Launcher")
+    for stem in names:
+        safe = re.sub(r"[^A-Za-z0-9_.-]", "", stem) or stem
+        quoted = safe.replace("'", "''")
+        ps = (
+            f"$p = Get-Process -Name '{quoted}' -ErrorAction SilentlyContinue; "
+            "if($p){ $p.CloseMainWindow() | Out-Null; "
+            "if($p.WaitForExit(12000)){ 'closed' } else { 'timeout' } } else { 'notrunning' }"
+        )
+        r = _run(["powershell", "-NoProfile", "-Command", ps], timeout=25)
+        res = (r.stdout or "").strip().lower()
+        if res == "closed":
+            return True, _t(f"{display} se está cerrando.", f"{display} is closing.")
+        if res == "timeout":
+            return False, _t(f"{display} no respondió al cierre; ciérralo manualmente.",
+                             f"{display} did not respond to the close request; close it manually.")
+        if res != "notrunning":
+            return False, _t("No se pudo cerrar el juego.", "Could not close the game.")
+    return True, _t(f"{display} no estaba abierto.", f"{display} was not running.")
 
 
 # ----------------------------------------------------------------------------- log parser
@@ -1031,6 +1988,48 @@ def _clip240(value: object, limit: int = _ISSUE_TEXT_MAX) -> str:
     if len(text) > limit:
         text = text[: max(0, limit - 1)].rstrip() + "\u2026"
     return text[:limit]
+
+
+_CALM = {"neural_rendering": "off", "ray_reconstruction": "off", "frame_generation": "off", "frame_warp": "off"}
+_ISSUE_RECOMMENDED = {
+    "dlss_streamline": {"frame_generation": "off", "frame_warp": "off"},
+    "gpu_pipeline": {"async_compute_enabled": "off", "transfer_queues_enabled": "off"},
+    "hitches": {"upscaler_mode": "performance", "rt_local_shadows": "low", "rt_directional_shadows": "low",
+                "rt_dynamic_shadows": "off", "volumetrics_lighting_quality": "low", "reflection_quality": "low"},
+    "vram_pressure": {"texture_detail": "2 levels down", "frame_generation": "off", "neural_rendering": "off",
+                      "ray_reconstruction": "off"},
+    "crash": _CALM,
+    "stall": {**_CALM, "rt_dynamic_shadows": "off"},
+}
+
+
+def apply_issue_fix(issue_id: object) -> tuple[bool, str, list[str]]:
+    """Aplica el ajuste recomendado de un problema detectado (nunca los valores que mande la web)."""
+    issue = next((i for i in read_log().get("issues") or [] if i.get("id") == str(issue_id)), None)
+    if issue is None:
+        return False, _t("Ese problema ya no aparece en el registro.", "That issue is no longer in the log."), []
+    keys = issue.get("keys") or []
+    if keys:
+        if game_running():
+            return False, _t("Cierra el juego antes de editar los ajustes.",
+                             "Close the game before editing the settings."), []
+        with _STATE_LOCK:
+            if not os.path.isfile(SETTINGS):
+                return False, _t("No se encontró settings.ini.", "settings.ini was not found."), []
+            try:
+                lines = _read_lines_strict(SETTINGS)
+                names = "|".join(re.escape(k) for k in keys)
+                kept = [ln for ln in lines if not re.match(rf"^\s*(?:{names})\s*=", ln)]
+                if len(kept) == len(lines):
+                    return True, _t("Esas claves ya no están.", "Those keys are already gone."), []
+                shutil.copy2(SETTINGS, os.path.join(SETTINGS_DIR, _backup_name()))
+                _write_lines(SETTINGS, kept)
+            except (OSError, UnicodeError) as exc:
+                return False, str(exc), []
+        return True, _t("Claves desconocidas quitadas (con copia).", "Unknown keys removed (with backup)."), list(keys)
+    if not issue.get("recommended"):
+        return False, _t("Este problema no tiene ajuste automático.", "This issue has no automatic setting."), []
+    return save_settings(issue["recommended"])
 
 
 def _make_issue(issue_id: str, severity: str, title: str, detail: str, count: int,
@@ -1070,6 +2069,7 @@ def _make_issue(issue_id: str, severity: str, title: str, detail: str, count: in
         "count": max(1, n),
         "examples": ex,
         "fixes": fx,
+        "recommended": _preset_settings(_ISSUE_RECOMMENDED.get(str(issue_id), {})),
     }
 
 
@@ -1167,6 +2167,7 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
             [{"text": _t("Quita o corrige esas claves en Config libre",
                          "Remove or fix those keys in Free config"), "action": "raw"}],
         )
+        buckets["settings_unknown_keys"]["keys"] = keys
     if dlss_hits:
         buckets["dlss_streamline"] = _make_issue(
             "dlss_streamline", "warn",
@@ -1528,16 +2529,19 @@ def state() -> dict:
         "log": read_log(),
         "console_default": "x",
         "paths": {"base": base_dir(), "settings": SETTINGS, "log": log_path()},
+        "launcher": launcher_info(),
         "vodka_found": _looks_vodka_dir(base_dir()),
         "version": read_version(),
         "vodka_version": vodka_version(),
         "setup_done": bool(cfg.get("setup_done")),
+        "packs": pack_flags(cfg),
         "preset": cfg.get("preset"),
-        "theme": read_prefs().get("theme", "light"),
+        "theme": read_prefs().get("theme", "light-blue"),
         "lang": read_prefs().get("lang", "es"),
         "overlay": overlay_state(read_prefs()),
         "online": online_summary(),
         "menyoo": menyoo_status(),
+        "custom_configs": custom_configs_list(),
     }
 
 
@@ -1662,7 +2666,8 @@ def check_update(manifest_url: str | None = None, save_manifest: bool = False) -
 
 
 # ----------------------------------------------------------------------------- exportar logs
-EXPORT_DIR = os.path.join(os.path.expanduser("~"), "Documents", "Bease exportaciones")
+EXPORT_DIR = (os.path.join(BEASE_HOME, "exportaciones") if BEASE_HOME
+              else os.path.join(os.path.expanduser("~"), "Documents", "Bease exportaciones"))
 
 
 def _safe_read(path: str, limit: int = 8_000_000) -> bytes | None:
@@ -1863,11 +2868,9 @@ def _parse_settings_text(text: str) -> dict[str, str]:
 
 
 def _skip_reason(key: str, value: str) -> str:
-    if key not in ALLOWED:
+    if not _is_known_setting_key(key):
         return _t("Clave desconocida en el catálogo de Bease.",
                   "Unknown key in the Bease catalog.")
-    if value == "default":
-        return _t("Valor 'default' no importable.", "'default' value cannot be imported.")
     return _t("Valor no permitido en Bease.", "Value not allowed in Bease.")
 
 
@@ -1927,7 +2930,7 @@ def _migrate_profile_entry(path: str, profile: str, kind: str, meta: dict | None
                 text = fh.read()
             skipped = []
             for key, val in _parse_settings_text(text).items():
-                if key not in ALLOWED or val not in ALLOWED[key]:
+                if not _is_valid_setting_value(key, val):
                     skipped.append({"key": key, "value": val, "reason": _skip_reason(key, val)})
             if skipped:
                 entry["skipped"] = skipped
@@ -2267,9 +3270,9 @@ def migrate_config(data: dict) -> tuple[int, dict]:
     apply_values: dict[str, str] = {}
     same_count = 0
     for key, val in _parse_settings_text(text).items():
-        if key in ALLOWED:
+        if _is_known_setting_key(key):
             current = cur.get(key, "")
-            if val in ALLOWED[key]:
+            if _is_valid_setting_value(key, val):
                 if current == val:
                     status = "same"
                     same_count += 1
@@ -2619,6 +3622,13 @@ def detect_hardware(force: bool = False) -> dict:
     up = norm(name)
     vendor = "NVIDIA" if re.search(r"NVIDIA|GEFORCE|RTX|GTX", up) else "AMD" if re.search(r"AMD|RADEON|\bRX\b", up) else "Intel" if re.search(r"INTEL|ARC", up) else "Otro"
     vram_gb = float(primary["vram_gb"]) if primary else 0.0
+    rdna = ""
+    if vendor == "AMD":
+        m_rx = re.search(r"\bRX\s*([679])\d{3}\b", up)
+        if m_rx:
+            rdna = {"6": "rdna2", "7": "rdna3", "9": "rdna4"}.get(m_rx.group(1), "")
+    amd_supported = bool(vendor == "AMD" and rdna in ("rdna2", "rdna3", "rdna4") and vram_gb >= 8.0)
+    amd_experimental = vendor == "AMD"
     resolution = f"{primary['rx']}x{primary['ry']}" if primary and primary["rx"] and primary["ry"] else ""
     try:
         ram_gb = round(float(raw.get("ram") or 0) / (1024 ** 3), 1)
@@ -2633,6 +3643,9 @@ def detect_hardware(force: bool = False) -> dict:
         "os": str(raw.get("os") or "").strip(),
         "gpu": name,
         "gpu_vendor": vendor,
+        "rdna": rdna,
+        "amd_supported": amd_supported,
+        "amd_experimental": amd_experimental,
         "vram_gb": vram_gb,
         "driver": primary["driver"] if primary else "",
         "resolution": resolution,
@@ -2643,6 +3656,63 @@ def detect_hardware(force: bool = False) -> dict:
     _HW_CACHE["at"] = now
     _HW_CACHE["data"] = hw
     return dict(hw)
+
+
+_AMD_RECOMMENDED = {
+    "upscaler": "fsr",
+    "upscaler_mode": "balanced",
+    "frame_generator": "fsr",
+    "frame_generation": "off",
+    "reflex": "off",
+    "frame_warp": "off",
+    "neural_rendering": "off",
+    "ray_reconstruction": "off",
+    "glass_prepass": "off",
+}
+
+
+def _amd_block(hw: dict | None = None) -> dict:
+    hw = hw if isinstance(hw, dict) else {}
+    vendor = str(hw.get("gpu_vendor") or "Otro")
+    rdna = str(hw.get("rdna") or "")
+    try:
+        vram = float(hw.get("vram_gb") or 0.0)
+    except (TypeError, ValueError):
+        vram = 0.0
+    min_vram = vram >= 8.0
+    if vendor == "AMD":
+        supported = bool(hw.get("amd_supported"))
+        experimental = True
+        if supported:
+            notes = [
+                _t("Soporte AMD experimental (RDNA2+)", "Experimental AMD support (RDNA2+)"),
+                _t("Empieza con FSR y frame generation off", "Start with FSR and frame generation off"),
+                _t("El cristal del coche puede desactivarse (LARP_AMD_GLASS_PREPASS=0)",
+                   "Car glass may be disabled (LARP_AMD_GLASS_PREPASS=0)"),
+            ]
+        else:
+            notes = [
+                _t("VODKA 0.8.1 requiere Radeon RX 6000+ y 8 GB de VRAM",
+                   "VODKA 0.8.1 requires Radeon RX 6000+ and 8 GB VRAM"),
+                _t("Soporte AMD experimental (RDNA2+)", "Experimental AMD support (RDNA2+)"),
+            ]
+    elif vendor == "NVIDIA":
+        supported = True
+        experimental = False
+        notes = []
+    else:
+        supported = False
+        experimental = False
+        notes = []
+    return {
+        "vendor": vendor,
+        "rdna": rdna,
+        "supported": supported,
+        "experimental": experimental,
+        "min_vram_ok": bool(min_vram),
+        "recommended": dict(_AMD_RECOMMENDED),
+        "notes": notes,
+    }
 
 
 def _verdict(fps: float) -> str:
@@ -2688,6 +3758,7 @@ def hardware_report(force: bool = False) -> dict:
         "ok": True,
         "hardware": hw,
         "estimates": estimates,
+        "amd": _amd_block(hw),
         "note": _t(
             "Estimación orientativa según tu GPU, VRAM, CPU y RAM. Los fps son con el factor de Frame Generation de cada modo (tope de 60 fps); la fluidez real depende del juego y del streaming de texturas.",
             "Rough estimate based on your GPU, VRAM, CPU and RAM. The FPS numbers include each mode's Frame Generation factor (capped at 60 fps); actual smoothness depends on the game and texture streaming."),
@@ -2946,8 +4017,8 @@ PERF_SETTINGS: dict[str, str] = {
 
 
 def _preset_settings(raw: dict[str, str]) -> dict[str, str]:
-    """Solo claves que Bease puede escribir en settings.ini (catalogo F10 + ALLOWED)."""
-    return {k: v for k, v in raw.items() if k in ALLOWED and v in ALLOWED[k]}
+    """Solo claves y valores que Bease puede escribir en settings.ini."""
+    return {k: v for k, v in raw.items() if isinstance(k, str) and _is_valid_setting_value(k, v)}
 
 
 PRESETS: dict[str, dict] = {
@@ -3048,9 +4119,20 @@ def _preset_display(pid: str, p: dict) -> dict[str, str]:
             "hint": p.get("hint", "")}
 
 
+def _amd_x_ultra_message() -> str:
+    return _t(
+        "El perfil Series X ultra calidad usa DLSS 5 (Neural Rendering) y requiere NVIDIA RTX.",
+        "The Series X ultra quality profile uses DLSS 5 (Neural Rendering) and requires NVIDIA RTX.",
+    )
+
+
 def preset_list() -> list[dict]:
     cur = read_settings()
     has = os.path.isfile(SETTINGS)
+    try:
+        is_amd = str(detect_hardware().get("gpu_vendor") or "").strip().upper() == "AMD"
+    except Exception:  # noqa: BLE001
+        is_amd = False
     out = []
     for p in PRESETS.values():
         stock = bool(p.get("stock"))
@@ -3062,12 +4144,24 @@ def preset_list() -> list[dict]:
             matches = bool(has and not diff)
             differences = len(diff)
         disp = _preset_display(p["id"], p)
+        if is_amd:
+            if p["id"] == "x_ultra":
+                amd = {"compatible": False, "reason": _amd_x_ultra_message()}
+            else:
+                amd = {
+                    "compatible": True,
+                    "reason": _t("Adaptado a AMD: FSR y frame generation off.",
+                                 "Adapted for AMD: FSR and frame generation off."),
+                }
+        else:
+            amd = {"compatible": True, "reason": ""}
         out.append({
             "id": p["id"], "name": disp["name"], "badge": disp["badge"], "family": p["family"],
             "console": p["console"], "stream_budget": p["stream_budget"],
             "summary": disp["summary"], "hint": disp["hint"], "stock": stock,
             "matches": matches, "differences": differences,
             "settings": {} if stock else p["settings"],
+            "amd": amd,
         })
     return out
 
@@ -3102,16 +4196,43 @@ def _apply_stock_preset(pid: str, p: dict) -> tuple[bool, str]:
     return True, _t("Ya tenías los ajustes de serie.", "You already had the stock settings.")
 
 
-def apply_preset(pid: object) -> tuple[bool, str]:
+def _apply_preset_ex(pid: object) -> tuple[bool, str, dict]:
     pid = str(pid or "").lower()
     p = PRESETS.get(pid)
     if not p:
-        return False, _t("Perfil no válido.", "Invalid profile.")
+        return False, _t("Perfil no válido.", "Invalid profile."), {"adapted_for_amd": False}
+    try:
+        hw = detect_hardware()
+        is_amd = str(hw.get("gpu_vendor") or "").strip().upper() == "AMD"
+        vram = float(hw.get("vram_gb") or 0.0)
+    except Exception:  # noqa: BLE001
+        is_amd, vram = False, 0.0
+    if is_amd and pid == "x_ultra":
+        return False, _amd_x_ultra_message(), {"adapted_for_amd": False}
     if p.get("stock"):
-        return _apply_stock_preset(pid, p)
-    ok, msg, changed = save_settings(p["settings"])
+        ok, msg = _apply_stock_preset(pid, p)
+        return ok, msg, {"adapted_for_amd": False}
+    settings = dict(p["settings"])
+    adapted = False
+    if is_amd:
+        adapted = True
+        if settings.get("upscaler") == "dlss":
+            settings["upscaler"] = "fsr"
+        if settings.get("frame_generator") == "dlss":
+            settings["frame_generator"] = "fsr"
+        for key in ("frame_generation", "reflex", "frame_warp", "neural_rendering", "ray_reconstruction"):
+            settings[key] = "off"
+        if "nvapi_cvv" in EXTRA_ALLOWED or "nvapi_cvv" in ALLOWED:
+            settings["nvapi_cvv"] = "off"
+        settings["upscaler_sharpener"] = "rcas"
+    # DLSS 5 ocupa unos 3,5 GB aparte del juego: en 8 GB o menos, VODKA lo pausa.
+    low_vram = 0 < vram <= 8.5 and settings.get("neural_rendering") == "on"
+    if low_vram:
+        settings["upscaler_mode"] = "performance"
+        settings["neural_rendering_scale"] = "25%"
+    ok, msg, changed = save_settings(settings)
     if not ok:
-        return False, msg
+        return False, msg, {"adapted_for_amd": adapted}
     try:
         cfg = read_config()
         if cfg.get("preset") != pid:
@@ -3120,13 +4241,35 @@ def apply_preset(pid: object) -> tuple[bool, str]:
     except OSError:
         pass
     disp_name = _preset_display(pid, p)["name"]
+    if low_vram:
+        return True, _t(
+            f"Perfil {p['name']} aplicado en modo 8 GB o menos (DLSS 5 al 25% y DLSS Performance). Puede seguir pausándose por memoria; cierra lo demás. Reinicia VODKA para verlo.",
+            f"Profile {disp_name} applied in 8 GB or less mode (DLSS 5 at 25% and DLSS Performance). It may still pause for lack of memory; close other apps. Restart VODKA to see it.",
+        ), {"adapted_for_amd": False}
+    if adapted:
+        if changed:
+            return True, _t(
+                f"Perfil {p['name']} aplicado adaptado a AMD ({len(changed)} cambios): FSR, frame generation off y sin efectos NVIDIA. Reinicia VODKA para verlo.",
+                f"Profile {disp_name} applied adapted for AMD ({len(changed)} changes): FSR, frame generation off and no NVIDIA effects. Restart VODKA to see it.",
+            ), {"adapted_for_amd": True}
+        return True, _t(
+            f"Ya tenías el perfil {p['name']} adaptado a AMD (FSR y frame generation off).",
+            f"You already had the {disp_name} profile adapted for AMD (FSR and frame generation off).",
+        ), {"adapted_for_amd": True}
     if changed:
         return True, _t(
             f"Perfil {p['name']} aplicado ({len(changed)} cambios). Reinicia VODKA para verlo.",
-            f"Profile {disp_name} applied ({len(changed)} changes). Restart VODKA to see it.")
+            f"Profile {disp_name} applied ({len(changed)} changes). Restart VODKA to see it.",
+        ), {"adapted_for_amd": False}
     return True, _t(
         f"Ya tenias el perfil {p['name']}.",
-        f"You already had the {disp_name} profile.")
+        f"You already had the {disp_name} profile.",
+    ), {"adapted_for_amd": False}
+
+
+def apply_preset(pid: object) -> tuple[bool, str]:
+    ok, msg, _meta = _apply_preset_ex(pid)
+    return ok, msg
 
 
 # ----------------------------------------------------------------------------- partidas guardadas
@@ -3381,6 +4524,178 @@ def menyoo_stuff_dir() -> str:
     return os.path.join(base_dir(), "menyooStuff")
 
 
+_MENYOO_HASH_CACHE: dict = {}
+
+
+def _menyoo_is_bease(path: str) -> bool:
+    """True si el DLL es el de Bease (sin trucos), no otro Menyoo."""
+    try:
+        st = os.stat(path)
+        key = (path, st.st_size, st.st_mtime_ns)
+        if key not in _MENYOO_HASH_CACHE:
+            _MENYOO_HASH_CACHE[key] = _file_sha256(path)
+        manifest = _read_json(MENYOO_MANIFEST)
+        return _MENYOO_HASH_CACHE[key] in {str(manifest.get(k) or "").lower()
+                                           for k in ("dll_sha256", "cheats_dll_sha256")} - {""}
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def menyoo_enforce(cheats: bool = False) -> tuple[bool, str]:
+    """Antes de jugar: el Menyoo del juego es el de Bease, sin trucos o completo segun la sala."""
+    dll = menyoo_dll_path()
+    if not os.path.isfile(dll):
+        if cheats:
+            return False, _t("Instala Menyoo DX12 en mods antes de jugar con cheats.",
+                             "Install Menyoo DX12 in mods before playing with cheats.")
+        return True, ""
+    if not _menyoo_is_bease(dll):
+        res = install_menyoo()
+        if not res.get("ok"):
+            return False, str(res.get("message") or res.get("error"))
+    try:
+        manifest = _read_json(MENYOO_MANIFEST)
+        want = str(manifest.get("cheats_dll_sha256" if cheats else "dll_sha256") or "").lower()
+        if not want or _file_sha256(dll) == want:
+            return (True, "") if want else (False, _t("Falta el Menyoo con cheats en Bease.",
+                                                      "The Menyoo with cheats is missing from Bease."))
+        if cheats:
+            with open(os.path.join(MENYOO_DIR, "MenyooDX12-cheats.dll"), "rb") as fh:
+                data = fh.read()
+        else:
+            with zipfile.ZipFile(MENYOO_PAYLOAD) as zf:
+                data = zf.read("MenyooDX12.dll")
+        if hashlib.sha256(data).hexdigest() != want:
+            raise ValueError("hash")
+        with open(dll + ".tmp", "wb") as fh:
+            fh.write(data)
+        os.replace(dll + ".tmp", dll)
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile) as exc:
+        return False, _t(f"No se pudo preparar Menyoo: {exc}", f"Could not prepare Menyoo: {exc}")
+    return True, ""
+
+
+CHEAT_LOCK_SUFFIX = ".beaselock"
+# Nombres que Windows carga solos junto al exe (inyectores proxy).
+_PROXY_DLLS = {f"{n}.dll" for n in ("dxgi", "d3d12", "version", "winmm", "dinput8", "xinput1_3", "xinput1_4",
+                                   "xinput9_1_0", "dsound", "winhttp", "wininet")}
+
+
+def _cheat_lock_file() -> str:
+    return os.path.join(DATA_DIR, "cheat_lock.json")
+
+
+def _injectables() -> list[str]:
+    """Todo lo que podria meter trucos en el juego, salvo el Menyoo de Bease."""
+    found: list[str] = []
+
+    def scan(folder, match):
+        try:
+            for entry in os.scandir(folder):
+                if entry.is_file() and match(entry.name.lower()):
+                    found.append(os.path.abspath(entry.path))
+        except OSError:
+            pass
+
+    for folder in {os.path.normcase(os.path.join(base_dir(), "mods")): os.path.join(base_dir(), "mods"),
+                   os.path.normcase(mods_dir()): mods_dir()}.values():
+        scan(folder, lambda n: n.endswith((".dll", ".asi")) and n != MENYOO_DLL.lower())
+    for folder in (base_dir(), game_dir()):
+        scan(folder, lambda n: n in _PROXY_DLLS)
+    scan(os.path.join(menyoo_stuff_dir(), "plugins"), lambda n: n.endswith((".dll", ".asi")))
+    return list(dict.fromkeys(found))
+
+
+_CHEAT_MUTEX = threading.RLock()
+
+
+def cheat_lock(locked: bool) -> tuple[bool, str]:
+    with _CHEAT_MUTEX:
+        return _cheat_lock(locked)
+
+
+def _cheat_lock(locked: bool) -> tuple[bool, str]:
+    """locked=True aparta lo inyectable (renombrando); False devuelve lo apartado."""
+    store = _cheat_lock_file()
+    try:
+        held = [p for p in (_read_json(store).get("files") or []) if isinstance(p, str)]
+    except Exception:  # noqa: BLE001
+        held = []
+    try:
+        if not locked:
+            left = []
+            for path in held:
+                try:
+                    if os.path.isfile(path + CHEAT_LOCK_SUFFIX):
+                        if os.path.exists(path):
+                            left.append(path)  # hay otro puesto: la copia apartada se sigue recordando
+                        else:
+                            os.replace(path + CHEAT_LOCK_SUFFIX, path)
+                except OSError:
+                    left.append(path)
+            if held:
+                _write_cheat_lock(left)
+            return True, ""
+        targets = _injectables()
+        # primero se anota: si algo falla a medias, se puede devolver
+        _write_cheat_lock(list(dict.fromkeys(held + targets)))
+        for path in targets:
+            aside = path + CHEAT_LOCK_SUFFIX
+            if os.path.exists(aside):
+                # nunca pisar una copia apartada antes
+                bkdir = os.path.join(DATA_DIR, "mods-backups")
+                os.makedirs(bkdir, exist_ok=True)
+                stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+                shutil.move(aside, os.path.join(bkdir, f"{os.path.basename(path)}.{stamp}.bak"))
+            os.replace(path, aside)
+    except OSError as exc:
+        if locked:
+            cheat_lock(False)
+        return False, _t(f"Sala sin cheats: no se pudo apartar un mod ({exc}).",
+                         f"No-cheats room: could not set a mod aside ({exc}).")
+    return True, ""
+
+
+def _write_cheat_lock(files: list[str]) -> None:
+    os.makedirs(DATA_DIR, exist_ok=True)
+    tmp = _cheat_lock_file() + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump({"files": files}, fh, ensure_ascii=False)
+    os.replace(tmp, _cheat_lock_file())
+
+
+# Modo del ultimo arranque hecho por Bease: True/False en sala, None fuera de linea.
+LAUNCH_CHEATS: bool | None = None
+_SESSION_WATCH = 0
+
+
+def watch_session(wait_start: float = 180.0, every: float = 5.0) -> threading.Thread:
+    """Espera a que se cierre el juego y devuelve lo apartado."""
+    global _SESSION_WATCH
+    _SESSION_WATCH += 1
+    mine = _SESSION_WATCH
+
+    def run():
+        global LAUNCH_CHEATS
+        deadline = time.monotonic() + wait_start
+        seen, gone = False, 0
+        while mine == _SESSION_WATCH:
+            if game_running():
+                seen, gone = True, 0
+            elif seen or time.monotonic() > deadline:
+                gone += 1
+                if gone >= 3:
+                    break
+            time.sleep(every)
+        if mine == _SESSION_WATCH:
+            cheat_lock(False)
+            LAUNCH_CHEATS = None
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    return thread
+
+
 def menyoo_status() -> dict:
     try:
         md = mods_dir()
@@ -3391,7 +4706,7 @@ def menyoo_status() -> dict:
         rvas = os.path.isfile(os.path.join(stuff, "rvas.json"))
         names = os.path.isfile(os.path.join(stuff, "names.json"))
         stuff_present = bool(rvas and names)
-        installed = bool(dll_present and stuff_present)
+        installed = bool(dll_present and stuff_present and _menyoo_is_bease(dll))
         missing = []
         if not dll_present:
             missing.append(MENYOO_DLL)
@@ -3517,6 +4832,10 @@ def install_menyoo() -> dict:
         copied = 0
         skipped = 0
         try:
+            if os.path.isfile(dll_path) and not _menyoo_is_bease(dll_path):
+                bkdir = os.path.join(DATA_DIR, "mods-backups")
+                os.makedirs(bkdir, exist_ok=True)
+                shutil.copy2(dll_path, os.path.join(bkdir, "MenyooDX12.dll.%s.bak" % _dt.datetime.now().strftime("%Y%m%d-%H%M%S")))
             if os.path.isfile(disabled_path):
                 bkdir = os.path.join(DATA_DIR, "mods-backups")
                 os.makedirs(bkdir, exist_ok=True)
@@ -4045,7 +5364,7 @@ def _cmd_percent(value: str) -> str:
     return value.replace("%", "%%")
 
 
-def _launcher_text(console: str, base: str, game: str) -> str:
+def _launcher_text(console: str, base: str, game: str, exe_name: str = "vodka.exe", mode: str = "cli") -> str:
     c = str(console if console is not None and str(console).strip() else "x").strip().lower()
     if c not in ("x", "s"):
         raise ValueError(_t("Perfil de consola no válido.", "Invalid console profile."))
@@ -4054,6 +5373,10 @@ def _launcher_text(console: str, base: str, game: str) -> str:
     profile = "series-x" if is_x else "series-s"
     b = _cmd_percent(base)
     g = _cmd_percent(game)
+    e = _cmd_percent(str(exe_name or "vodka.exe"))
+    invoke = f'wscript.exe //nologo //B "%~dp0{HIDDEN_LAUNCHER}" "%BASE%\\{e}"'
+    if str(mode or "cli").strip().lower() == "cli":
+        invoke += f' run "%LARP_GAME_DIR%\\game_scarlett_master.exe" --execute --console {profile} --stream-budget {budget}'
     lines = [
         "@echo off",
         "setlocal",
@@ -4071,14 +5394,14 @@ def _launcher_text(console: str, base: str, game: str) -> str:
         'set "LARP_COMPACT_TEXTURES=0"',
         "rem tope de texturas de zonas ya no cargadas en VRAM (64 MB)",
         'set "LARP_KEPT_MIPS_MB=64"',
-        "rem arreglos oficiales 0.7.7 para build 1.0.2.1: clima dinamico y lluvia",
+        "rem arreglos oficiales de clima dinamico y lluvia",
         'set "LARP_WEATHER_FIX=1"',
         'set "LARP_RAIN_FIX=1"',
         "rem log de la ultima sesion",
         'set "LARP_LOG_FILE=%BASE%\\vodka-ultima-sesion.log"',
         "rem el tema del overlay (Bease claro u oscuro) lo pone Bease al lanzar",
         'cd /d "%BASE%"',
-        f'wscript.exe //nologo //B "%~dp0{HIDDEN_LAUNCHER}" "%BASE%\\vodka.exe" run "%LARP_GAME_DIR%\\game_scarlett_master.exe" --execute --console {profile} --stream-budget {budget}',
+        invoke,
         "endlocal",
     ]
     return "\r\n".join(lines) + "\r\n"
@@ -4142,9 +5465,16 @@ def _check_launcher_paths(base: str, game: str) -> str:
 def vodka_install_status() -> dict:
     info = vodka_payload_info()
     base = base_dir()
+    linfo = launcher_info(base)
     return {
-        "ok": True, "payload": info, "target": base, "installed_version": vodka_version(),
-        "game_running": game_running(), "game_dir": game_dir(),
+        "ok": True,
+        "payload": info,
+        "target": base,
+        "installed_version": vodka_version(),
+        "game_running": game_running(),
+        "game_dir": game_dir(),
+        "launcher": linfo,
+        "amd": linfo.get("amd") or _amd_block({}),
         "launchers": {
             **{k: os.path.isfile(p) for k, p in cmd_paths().items()},
             "vbs": os.path.isfile(os.path.join(base, HIDDEN_LAUNCHER)),
@@ -4163,15 +5493,19 @@ def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
                          "Bease does not include the VODKA files (the vodka folder is missing)."), vodka_install_status()
     raw = _clean_dir(dest) or base_dir()
     dest = os.path.abspath(raw)
+    if os.path.exists(dest) and not os.path.isdir(dest):
+        return False, _t("El destino de instalación no es una carpeta válida.",
+                         "The install destination is not a valid folder."), vodka_install_status()
     game = game_dir()
     err = _check_launcher_paths(dest, game)
     if err:
         return False, err, vodka_install_status()
+    payload_exe = "vodka.exe"
     try:
         launcher_bytes = {
             HIDDEN_LAUNCHER: _encode_vbs_text(_hidden_launcher_vbs()),
-            LAUNCHER_X: _encode_cmd_text(_launcher_text("x", dest, game)),
-            LAUNCHER_S: _encode_cmd_text(_launcher_text("s", dest, game)),
+            LAUNCHER_X: _encode_cmd_text(_launcher_text("x", dest, game, exe_name=payload_exe, mode="cli")),
+            LAUNCHER_S: _encode_cmd_text(_launcher_text("s", dest, game, exe_name=payload_exe, mode="cli")),
         }
     except ValueError as exc:
         return False, _t(f"No se pudieron generar los lanzadores: {exc}",
@@ -4192,13 +5526,11 @@ def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
             target_dir = dest if rel_dir == "." else os.path.join(dest, rel_dir)
             os.makedirs(target_dir, exist_ok=True)
             for fn in fns:
-                if rel_dir == "." and fn in ("version.json", "Abrir VODKA.cmd", LAUNCHER_X, LAUNCHER_S, HIDDEN_LAUNCHER):
+                if rel_dir == "." and fn in ("version.json", ".bease-vodka.json", "Abrir VODKA.cmd", LAUNCHER_X, LAUNCHER_S, HIDDEN_LAUNCHER):
                     continue
-                if fn.lower().startswith("vodka.exe.bak") or fn.lower().endswith((".cmd", ".bat")) and rel_dir == ".":
+                if fn.lower().startswith("vodka.exe.bak") or (fn.lower().endswith((".cmd", ".bat")) and rel_dir == "."):
                     continue
                 shutil.copy2(os.path.join(dp, fn), os.path.join(target_dir, fn))
-        # Lanzadores: primero el .vbs (los .cmd lo invocan) y luego los .cmd, con
-        # rollback de lo ya escrito si algo falla.
         order = (HIDDEN_LAUNCHER, LAUNCHER_X, LAUNCHER_S)
         old_bytes: dict[str, bytes | None] = {}
         for name in order:
@@ -4227,13 +5559,27 @@ def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
                     pass
             raise
         info = vodka_payload_info()
-        version = str(info.get("version") or "0.7.7")
+        version = str(info.get("version") or "").strip()
         _write_json(os.path.join(dest, ".bease-vodka.json"), {
-            "version": version, "installed_at": _dt.datetime.now().isoformat(timespec="seconds"), "source": "Bease",
+            "version": version,
+            "installed_at": _dt.datetime.now().isoformat(timespec="seconds"),
+            "source": "Bease",
         })
-        set_vodka_dir(dest)
-        return True, _t(f"VODKA {version} instalado en {dest} con sus dos lanzadores.",
-                        f"VODKA {version} installed in {dest} with both launchers."), vodka_install_status()
+        ok_cfg, cfg_msg, _info = set_paths({
+            "launcher_dir": dest,
+            "launcher_kind": "auto",
+            "launcher_exe": "",
+            "launcher_args": "",
+        })
+        if not ok_cfg:
+            return False, _t(
+                f"VODKA se copió pero no se pudo guardar la configuración del launcher: {cfg_msg}",
+                f"VODKA was copied but the launcher configuration could not be saved: {cfg_msg}",
+            ), vodka_install_status()
+        return True, _t(
+            f"VODKA {version} instalado en {dest} (compatible con AMD Radeon RX 6000+ RDNA2+, experimental; sin overlay Bease en la build oficial).",
+            f"VODKA {version} installed in {dest} (AMD Radeon RX 6000+ RDNA2+ compatible, experimental; no Bease overlay in the official build).",
+        ), vodka_install_status()
     except Exception as exc:  # noqa: BLE001
         return False, _t(f"No se pudo instalar VODKA: {exc}", f"Could not install VODKA: {exc}"), vodka_install_status()
 
@@ -4527,7 +5873,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.3.7"
+    server_version = "Bease/0.4.0"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -4650,6 +5996,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/catalog":
                 self._json(200, {"ok": True, "settings": CATALOG, "allowed": ALLOWED})
                 return
+            if path == "/api/custom_configs":
+                self._json(200, {"ok": True, "configs": custom_configs_list()})
+                return
             if path == "/api/prefs":
                 self._json(200, {"ok": True, "prefs": read_prefs(), "defaults": DEFAULT_PREFS})
                 return
@@ -4683,7 +6032,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/mods":
                 self._json(200, mods_info())
                 return
-            if path == "/api/vodka/status":
+            if path in ("/api/vodka/status", "/api/launcher/status"):
                 self._json(200, vodka_install_status())
                 return
         except Exception as exc:  # noqa: BLE001
@@ -4722,7 +6071,10 @@ class Handler(BaseHTTPRequestHandler):
         ctype = _MIME.get(os.path.splitext(full)[1].lower(), "application/octet-stream")
         try:
             with open(full, "rb") as fh:
-                self._send(200, fh.read(), ctype)
+                body = fh.read()
+            if rel == "index.html":
+                body = inject_boot_html(body)
+            self._send(200, body, ctype)
         except OSError:
             self._send(500, b"error", "text/plain")
 
@@ -4743,14 +6095,22 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(code, obj)
                 return
             if path == "/api/launch":
-                ok, msg = launch_game(data.get("console", "x"))
+                cheats_in = data.get("cheats")
+                cheats = bool(cheats_in) if isinstance(cheats_in, bool) else None
+                ok, msg = launch_game(data.get("console", "x"), cheats=cheats)
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "game_running": game_running()})
             elif path == "/api/stop":
                 ok, msg = stop_game()
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "game_running": game_running()})
+            elif path == "/api/issues/fix":
+                ok, msg, changed = apply_issue_fix(data.get("id"))
+                self._json(200 if ok else 400, {"ok": ok, "message": msg, "changed": changed})
             elif path == "/api/settings":
                 ok, msg, changed = save_settings(data.get("changes"))
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "changed": changed, "settings": read_settings()})
+            elif path == "/api/custom_configs":
+                code, obj = custom_configs_action(data)
+                self._json(code, obj)
             elif path == "/api/settings/raw":
                 res = save_raw_settings(data.get("text"))
                 self._json(200 if res.get("ok") else 400, res)
@@ -4800,8 +6160,8 @@ class Handler(BaseHTTPRequestHandler):
                 ok, msg, info = set_paths(data)
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, **info})
             elif path == "/api/preset/apply":
-                ok, msg = apply_preset(data.get("preset"))
-                self._json(200 if ok else 400, {"ok": ok, "message": msg, "presets": preset_list(), "settings": read_settings()})
+                ok, msg, meta = _apply_preset_ex(data.get("preset"))
+                self._json(200 if ok else 400, {"ok": ok, "message": msg, **meta, "presets": preset_list(), "settings": read_settings()})
             elif path == "/api/saves/export":
                 res = export_saves()
                 self._json(200 if res.get("ok") else 400, res)
