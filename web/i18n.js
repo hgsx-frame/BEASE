@@ -1412,6 +1412,30 @@
   "que la contiene. Sirven las dos, y también un ZIP con ellas dentro.": "that contains it. Both work, and so does a ZIP with them inside.",
   "Launcher portable:": "Portable launcher:",
   "El campo «Carpeta de partidas» es dónde se guardan: déjalo vacío salvo que quieras cambiar de sitio. Para traer las tuyas usa «Importar carpeta».": "The \"Saves folder\" field is where they are stored: leave it empty unless you want to move them. To bring yours in, use \"Import folder\".",
+  "Pantalla completa": "Full screen",
+  "Restaurar ventana": "Restore window",
+  "Actívalo para estirar la ventana desde los bordes o las esquinas y para que salga el cuadradito de pantalla completa junto a la X (F11 oculta también la barra de tareas).": "Turn it on to stretch the window from its edges or corners and to show the full-screen square next to the X (F11 also hides the taskbar).",
+  "Permitir modificar la ventana": "Allow resizing the window",
+  "Turbo": "Turbo",
+  "Estrecha y de carreras (por defecto).": "Narrow, racing style (default).",
+  "Elegante": "Elegant",
+  "Con remates, de revista.": "Serif, magazine style.",
+  "Cartel": "Poster",
+  "Títulos enormes de póster.": "Huge poster headlines.",
+  "Cómic": "Comic",
+  "Redondeada y desenfadada.": "Rounded and playful.",
+  "Garabato": "Scribble",
+  "Títulos escritos a mano.": "Handwritten headlines.",
+  "Golpes suaves y amortiguados (por defecto).": "Soft, muffled thumps (default).",
+  "Copas que tintinean, con eco largo.": "Clinking glasses with a long echo.",
+  "Marimba": "Marimba",
+  "Madera seca y cálida.": "Warm, dry wood.",
+  "Nave": "Spaceship",
+  "Barridos de ciencia ficción.": "Sci-fi sweeps.",
+  "Burbujas": "Bubbles",
+  "Plops que suben de tono.": "Rising plops.",
+  "Retro 8-bit": "Retro 8-bit",
+  "Arpegios de consola antigua.": "Old-console arpeggios.",
   "Conexión directa de SixM": "SixM direct connect",
   "Para servidores de comunidad: SixM no permite conexión automática desde fuera de su launcher. Pulsa «Datos» en un servidor o escribe la dirección, el puerto y la clave TLS, y pégalos en SixM → Servidores guardados → Conexión directa.": "For community servers: SixM does not allow automatic connection from outside its launcher. Press “Details” on a server or type the address, port and TLS key, then paste them into SixM → Saved Servers → Direct connect.",
   "Dirección (host)": "Address (host)",
@@ -1788,7 +1812,7 @@
     [new RegExp("^Sala de (.+)$"), "$1's room"],
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.4.4', en: 'Bease · VODKA Control 0.4.4' };
+  var TITLES = { es: 'Bease · VODKA Control 0.4.5', en: 'Bease · VODKA Control 0.4.5' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

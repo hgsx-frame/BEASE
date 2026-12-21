@@ -1017,12 +1017,6 @@ body.christmas-on .gifts { display: block; }
    ============================================================ */
 
 /* ---------------- paquetes de fuentes ---------------- */
-body.font-classic { --font: "Segoe UI", Tahoma, Verdana, sans-serif; --display: "Segoe UI", Tahoma, Verdana, sans-serif; --black: "Segoe UI", Tahoma, Verdana, sans-serif; }
-body.font-modern { --font: "Segoe UI Variable Text", "Segoe UI", sans-serif; --display: "Segoe UI Variable Display", "Segoe UI", sans-serif; --black: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; }
-body.font-modern .brand-text h1, body.font-modern .panel-head h2, body.font-modern .hero h2, body.font-modern .modal-card h3 { letter-spacing: .02em; }
-body.font-mono { --font: "Cascadia Mono", Consolas, "Courier New", monospace; --display: "Cascadia Mono", Consolas, monospace; --black: "Cascadia Mono", Consolas, monospace; }
-body.font-mono .brand-text h1 { letter-spacing: .06em; }
-body.font-mono .panel-head h2, body.font-mono .hero h2 { letter-spacing: -.03em; }
 
 /* ---------------- TEMAS: 6 variantes = 2 bases x 3 acentos ---------------- */
 body.theme-light-blue {
@@ -2667,3 +2661,48 @@ html.no-motion .opt-row::after { display: none; }
 .wiz-ini-help summary { cursor: pointer; font-weight: 700; }
 .wiz-ini-help ul { margin: 6px 0; padding-left: 18px; }
 .wiz-ini-help code { overflow-wrap: anywhere; user-select: text; }
+
+/* ventana propia: se estira desde los bordes y el contenido ocupa todo el ancho */
+body.host .app { max-width: 1900px; }
+.win-grip { display: none; position: fixed; z-index: 2147483000; touch-action: none; }
+body.host.can-resize:not(.win-max) .win-grip { display: block; }
+body:not(.can-resize) #winMax, #btnWizFull[hidden] { display: none; }
+html body .win-grip.g-top, html body .win-grip.g-bottom { left: 10px; right: 10px; height: 5px; cursor: ns-resize; }
+html body .win-grip.g-left, html body .win-grip.g-right { top: 10px; bottom: 10px; width: 5px; cursor: ew-resize; }
+.win-grip.g-top { top: 0; }
+.win-grip.g-bottom { bottom: 0; }
+.win-grip.g-left { left: 0; }
+.win-grip.g-right { right: 0; }
+html body .win-grip.g-topleft, html body .win-grip.g-bottomright { width: 10px; height: 10px; cursor: nwse-resize; }
+html body .win-grip.g-topright, html body .win-grip.g-bottomleft { width: 10px; height: 10px; cursor: nesw-resize; }
+.win-grip.g-topleft { top: 0; left: 0; }
+.win-grip.g-topright { top: 0; right: 0; width: 6px !important; height: 6px !important; }
+.win-grip.g-bottomleft { bottom: 0; left: 0; }
+.win-grip.g-bottomright { bottom: 0; right: 0; }
+#winMax .ic-restore, body.win-max #winMax .ic-max { display: none; }
+body.win-max #winMax .ic-restore { display: block; }
+.win-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.win-row .wiz-hint { flex: 1 1 100%; margin: 0; }
+.wiz-field label.win-toggle { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; margin: 0; font-size: 13px; color: inherit; letter-spacing: 0; text-transform: none; }
+
+/* paquetes de fuentes (todas vienen con Windows) */
+body.font-turbo { --font: "Bahnschrift", "Segoe UI", sans-serif; --display: "Bahnschrift", "Segoe UI", sans-serif; --black: "Bahnschrift", "Segoe UI", sans-serif; }
+body.font-elegante { --font: "Constantia", "Cambria", serif; --display: "Georgia", "Constantia", serif; --black: "Georgia", "Constantia", serif; }
+body.font-cartel { --font: "Franklin Gothic Medium", "Segoe UI", sans-serif; --display: "Impact", "Arial Black", sans-serif; --black: "Impact", "Arial Black", sans-serif; }
+body.font-comic { --font: "Comic Sans MS", "Comic Sans", cursive; --display: "Comic Sans MS", "Comic Sans", cursive; --black: "Comic Sans MS", "Comic Sans", cursive; }
+body.font-garabato { --font: "Candara", "Segoe UI", sans-serif; --display: "Ink Free", "Segoe Print", cursive; --black: "Ink Free", "Segoe Print", cursive; }
+html body .fp-turbo, html body .fp-turbo small { font-family: "Bahnschrift", "Segoe UI", sans-serif; }
+html body .fp-turbo .fp-sample, html body .fp-turbo strong, html body .chip-btn.fp-turbo { font-family: "Bahnschrift", "Segoe UI", sans-serif; }
+html body .fp-elegante, html body .fp-elegante small { font-family: "Constantia", "Cambria", serif; }
+html body .fp-elegante .fp-sample, html body .fp-elegante strong, html body .chip-btn.fp-elegante { font-family: "Georgia", "Constantia", serif; }
+html body .fp-cartel, html body .fp-cartel small { font-family: "Franklin Gothic Medium", "Segoe UI", sans-serif; }
+html body .fp-cartel .fp-sample, html body .fp-cartel strong, html body .chip-btn.fp-cartel { font-family: "Impact", "Arial Black", sans-serif; }
+html body .fp-comic, html body .fp-comic small { font-family: "Comic Sans MS", "Comic Sans", cursive; }
+html body .fp-comic .fp-sample, html body .fp-comic strong, html body .chip-btn.fp-comic { font-family: "Comic Sans MS", "Comic Sans", cursive; }
+html body .fp-garabato, html body .fp-garabato small { font-family: "Candara", "Segoe UI", sans-serif; }
+html body .fp-garabato .fp-sample, html body .fp-garabato strong, html body .chip-btn.fp-garabato { font-family: "Ink Free", "Segoe Print", cursive; }
+.fp-sample { display: block; font-size: 30px; line-height: 1.15; margin-bottom: 2px; }
+/* los titulos estrechos o manuscritos no necesitan el espaciado negativo de la letra original */
+body:is(.font-cartel, .font-comic, .font-garabato) :is(.hero h2, .panel-head h2, .modal-card h3) { letter-spacing: .01em; }
+body.font-comic .tab { font-size: 12.5px; }
+#wizFontGrid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }

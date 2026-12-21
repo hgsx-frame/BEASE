@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.4.5",
+    "date": "2026-12-21",
+    "title": "Ventana ajustable, fuentes nuevas y sonidos nuevos",
+    "changes": [
+      "Nuevo en Estilo: «Permitir modificar la ventana». Al activarlo puedes estirarla desde los bordes o las esquinas y aparece el botón de pantalla completa junto a la X.",
+      "Con la ventana grande o en pantalla completa la interfaz se amplía y se reparte por el espacio. F11 oculta también la barra de tareas.",
+      "Cinco paquetes de fuentes nuevos (Turbo, Elegante, Cartel, Cómic y Garabato), con vista previa en el propio botón.",
+      "Seis paquetes de sonido bien distintos: Nieve, Cristal, Marimba, Nave, Burbujas y Retro 8-bit."
+    ]
+  },
+  {
     "version": "0.4.4",
     "date": "2026-12-21",
     "title": "Estilo primero, tamaño de la interfaz y settings.ini",

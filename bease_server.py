@@ -81,7 +81,7 @@ FEEDBACK_FILE = os.path.join(DATA_DIR, "feedback.json")
 RECENT_SEARCH_FILE = os.path.join(DATA_DIR, "search_recent.json")
 DEFAULT_PREFS: dict = {
     "christmas": True, "sounds": True, "volume": 0.7, "snow": True,
-    "theme": "light-blue", "ui_size": "normal", "font_pack": "snow", "sound_pack": "snow", "lang": "es",
+    "theme": "light-blue", "ui_size": "normal", "ui_resize": False, "font_pack": "turbo", "sound_pack": "snow", "lang": "es",
     "overlay_style": "classic",
     "overlay_theme": "auto",
     "overlay_lang": "auto",
@@ -93,8 +93,8 @@ DEFAULT_PREFS: dict = {
 }
 PREFS_THEMES = ("light-blue", "light-pink", "light-green", "dark-blue", "dark-pink", "dark-green")
 PREFS_UI_SIZES = ("small", "normal", "large")
-PREFS_FONTS = ("snow", "classic", "modern", "mono")
-PREFS_SOUNDS = ("snow", "crystal", "retro")
+PREFS_FONTS = ("turbo", "elegante", "cartel", "comic", "garabato")
+PREFS_SOUNDS = ("snow", "crystal", "wood", "scifi", "bubble", "retro")
 PREFS_LANGS = ("es", "en")
 OVERLAY_STYLES = ("classic",)  # overlay 2 (Bease) retirado: VODKA usa siempre su overlay clasico
 OVERLAY_THEMES = ("auto", "light-blue", "light-pink", "light-green", "dark-blue", "dark-pink", "dark-green")
@@ -1537,7 +1537,7 @@ def _boot_body_class(prefs: dict) -> str:
         classes.append("snow-off")
     font = prefs.get("font_pack")
     if font not in PREFS_FONTS:
-        font = "snow"
+        font = "turbo"
     classes.append(f"font-{font}")
     classes.append("booting")
     return " ".join(classes)
@@ -6844,7 +6844,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.4"
+    server_version = "Bease/0.4.5"
 
     def log_message(self, fmt, *args):  # silencio
         return

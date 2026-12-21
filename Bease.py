@@ -6,7 +6,9 @@ desde los bordes se resuelven con la API nativa de Win32 a traves de pywebview.
 from __future__ import annotations
 
 import ctypes
+from ctypes import wintypes
 import datetime as _dt
+import json
 import os
 import subprocess
 import sys
@@ -42,7 +44,7 @@ ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.4.4"
+APP_TITLE = "Bease · VODKA Control 0.4.5"
 
 
 def theme_accent(theme) -> str:
@@ -187,7 +189,10 @@ def run_edge_fallback(port: int) -> None:
 
 
 UI_SCALES = {"small": 0.85, "normal": 1.0, "large": 1.15}
+MIN_ZOOM = 0.7
 _BASE_SIZE: list = []  # tamano de la ventana al abrirse, antes de escalar
+# preset: tamano elegido en Estilo · free: estirada a mano · max: area de trabajo · full: pantalla entera
+_WINDOW: dict = {"mode": "preset", "size": None, "back": None}
 
 
 def window_scale(wanted: float, width: int, height: int, area_width: int, area_height: int) -> float:
@@ -197,24 +202,98 @@ def window_scale(wanted: float, width: int, height: int, area_width: int, area_h
     return min(wanted, area_width / width, area_height / height)
 
 
+def window_zoom(mode: str, wanted: float, width: int, height: int, base_width: int, base_height: int) -> float:
+    """Zoom de la interfaz para una ventana de width x height; lo que sobra de ancho o alto lo llena el diseno."""
+    if base_width <= 0 or base_height <= 0:
+        return 1.0
+    fit = min(width / base_width, height / base_height)
+    if mode in ("max", "full"):
+        fit *= wanted
+    return max(MIN_ZOOM, fit)
+
+
+def resize_rect(edge: str, rect: tuple, dx: int, dy: int, min_width: int, min_height: int) -> tuple:
+    """Nuevo (x, y, ancho, alto) al arrastrar un borde o esquina; el lado contrario no se mueve."""
+    x, y, width, height = rect
+    if "right" in edge:
+        width = max(min_width, width + dx)
+    if "left" in edge:
+        new = max(min_width, width - dx)
+        x, width = x + width - new, new
+    if "bottom" in edge:
+        height = max(min_height, height + dy)
+    if "top" in edge:
+        new = max(min_height, height - dy)
+        y, height = y + height - new, new
+    return x, y, width, height
+
+
+def _window_file() -> str:
+    return os.path.join(srv.DATA_DIR, "window.json")
+
+
+def load_window_state() -> None:
+    try:
+        with open(_window_file(), "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        mode = data.get("mode")
+        size = data.get("size")
+        if mode in ("preset", "free", "max", "full"):
+            _WINDOW["mode"] = mode
+        if isinstance(size, list) and len(size) == 2 and all(isinstance(v, int) and 200 <= v <= 20000 for v in size):
+            _WINDOW["size"] = size
+        if _WINDOW["mode"] == "free" and not _WINDOW["size"]:
+            _WINDOW["mode"] = "preset"
+    except (OSError, ValueError, AttributeError):
+        pass
+
+
+def save_window_state() -> None:
+    try:
+        os.makedirs(srv.DATA_DIR, exist_ok=True)
+        with open(_window_file(), "w", encoding="utf-8") as fh:
+            json.dump({"mode": _WINDOW["mode"], "size": _WINDOW["size"]}, fh)
+    except OSError as exc:
+        log("no se pudo guardar el tamano de la ventana: " + repr(exc))
+
+
+def resize_allowed() -> bool:
+    """Estirar, maximizar y F11 solo si se ha activado en Estilo."""
+    return srv.read_prefs().get("ui_resize") is True
+
+
 def fit_to_screen(form) -> None:
-    """Ventana y zoom cambian a la vez, asi que la interfaz se ve identica a cualquier tamano."""
+    """Coloca la ventana segun el modo y ajusta el zoom. Se puede llamar las veces que haga falta."""
     from System.Drawing import Point, Size
     from System.Windows.Forms import Screen
 
     if not _BASE_SIZE:
         _BASE_SIZE.extend((form.Width, form.Height))
-    width, height = _BASE_SIZE
-    area = Screen.FromControl(form).WorkingArea
+        load_window_state()
+    base_width, base_height = _BASE_SIZE
+    screen = Screen.FromControl(form)
+    area = screen.WorkingArea
     wanted = UI_SCALES.get(srv.read_prefs().get("ui_size"), 1.0)
-    scale = window_scale(wanted, width, height, area.Width, area.Height)
-    size = Size(int(width * scale), int(height * scale))
-    if size.Width != form.Width or size.Height != form.Height:
-        form.MinimumSize = Size(0, 0)
-        form.Size = size
-        form.Location = Point(area.X + (area.Width - size.Width) // 2, area.Y + (area.Height - size.Height) // 2)
-        log(f"ventana: {size.Width}x{size.Height} zoom={scale:.2f}")
-    form.webview.ZoomFactor = scale
+    mode = _WINDOW["mode"] if resize_allowed() else "preset"
+    form.MinimumSize = Size(0, 0)
+    if mode in ("max", "full"):
+        target = screen.Bounds if mode == "full" else area
+        if (form.Left, form.Top, form.Width, form.Height) != (target.X, target.Y, target.Width, target.Height):
+            form.Location = Point(target.X, target.Y)
+            form.Size = Size(target.Width, target.Height)
+    else:
+        if mode == "free":
+            width, height = min(_WINDOW["size"][0], area.Width), min(_WINDOW["size"][1], area.Height)
+        else:
+            scale = window_scale(wanted, base_width, base_height, area.Width, area.Height)
+            width, height = int(base_width * scale), int(base_height * scale)
+        if (width, height) != (form.Width, form.Height):
+            form.Size = Size(width, height)
+            form.Location = Point(area.X + (area.Width - width) // 2, area.Y + (area.Height - height) // 2)
+    zoom = window_zoom(mode, wanted, form.Width, form.Height, base_width, base_height)
+    if mode == "preset":
+        zoom = window_scale(wanted, base_width, base_height, area.Width, area.Height)
+    form.webview.ZoomFactor = zoom
 
 
 # ----------------------------------------------------------------------------- nativa (pywebview)
@@ -226,6 +305,7 @@ def run_native(port: int) -> None:
     HTCAPTION = 2
     HT = {"left": 10, "right": 11, "top": 12, "topleft": 13, "topright": 14,
           "bottom": 15, "bottomleft": 16, "bottomright": 17}
+    EDGES = tuple(HT)
     try:
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Bease.SnowEdition.1")
     except Exception:  # noqa: BLE001
@@ -257,20 +337,88 @@ def run_native(port: int) -> None:
                 runner()
             return True
 
-        # -- arrastrar / redimensionar (nativo, con Aero Snap)
+        def window_state(self):
+            return _WINDOW["mode"]
+
+        def _set_mode(self, mode: str, at_cursor=None) -> str:
+            if mode in ("max", "full") and not resize_allowed():
+                return _WINDOW["mode"]
+
+            def go(form, hwnd):
+                from System.Drawing import Point, Size
+                if mode in ("max", "full") and _WINDOW["mode"] not in ("max", "full"):
+                    _WINDOW["back"] = (_WINDOW["mode"], form.Left, form.Top, form.Width, form.Height)
+                back = _WINDOW["back"]
+                if mode == "restore":
+                    _WINDOW["mode"] = back[0] if back else ("free" if _WINDOW["size"] else "preset")
+                    if back:
+                        x, y, width, height = back[1:]
+                        if at_cursor:  # arrastrando la barra: la ventana queda bajo el raton
+                            x, y = at_cursor[0] - width // 2, at_cursor[1] - 20
+                        form.Size = Size(width, height)
+                        form.Location = Point(x, y)
+                else:
+                    _WINDOW["mode"] = mode
+                fit_to_screen(form)
+                save_window_state()
+
+            try:
+                self._invoke(go)
+            except Exception as exc:  # noqa: BLE001
+                log("cambio de ventana: " + repr(exc))
+            return _WINDOW["mode"]
+
+        # -- arrastrar / redimensionar
         def start_drag(self):
             try:
+                if _WINDOW["mode"] in ("max", "full"):
+                    point = wintypes.POINT()
+                    user32.GetCursorPos(ctypes.byref(point))
+                    self._set_mode("restore", (point.x, point.y))
+
                 def go(form, hwnd):
                     user32.ReleaseCapture()
                     user32.SendMessageW(hwnd, WM_NCLBUTTONDOWN, HTCAPTION, 0)
-                return self._invoke(go)
+                self._invoke(go)
             except Exception as exc:  # noqa: BLE001
                 log("start_drag error: " + repr(exc))
-                return False
+            return _WINDOW["mode"]
 
         def start_resize(self, edge):
-            # Ventana de tamano fijo: sin redimensionado por bordes.
-            return False
+            """Sigue al raton mientras el boton siga pulsado (la ventana no tiene marco de Windows)."""
+            if edge not in EDGES or _WINDOW["mode"] in ("max", "full") or not _BASE_SIZE or not resize_allowed():
+                return _WINDOW["mode"]
+            try:
+                button = 0x02 if user32.GetSystemMetrics(23) else 0x01  # botones intercambiados
+                start = wintypes.POINT()
+                user32.GetCursorPos(ctypes.byref(start))
+                rect: list = []
+                self._invoke(lambda form, hwnd: rect.extend((form.Left, form.Top, form.Width, form.Height)))
+                last = None
+                point = wintypes.POINT()
+                while user32.GetAsyncKeyState(button) & 0x8000 and not srv.SHUTDOWN_FLAG.is_set():
+                    user32.GetCursorPos(ctypes.byref(point))
+                    delta = (point.x - start.x, point.y - start.y)
+                    if delta != last and (last is not None or delta != (0, 0)):
+                        self._resize_to(resize_rect(edge, tuple(rect), delta[0], delta[1],
+                                                    int(_BASE_SIZE[0] * MIN_ZOOM), int(_BASE_SIZE[1] * MIN_ZOOM)))
+                        last = delta
+                    time.sleep(0.016)
+                if last is not None:
+                    save_window_state()
+            except Exception as exc:  # noqa: BLE001
+                log("start_resize error: " + repr(exc))
+            return _WINDOW["mode"]
+
+        def _resize_to(self, rect):
+            def go(form, hwnd):
+                from System.Drawing import Point, Size
+                x, y, width, height = rect
+                _WINDOW["mode"], _WINDOW["size"] = "free", [width, height]
+                form.Location = Point(x, y)
+                form.Size = Size(width, height)
+                form.webview.ZoomFactor = window_zoom("free", 1.0, width, height, *_BASE_SIZE)
+            self._invoke(go)
 
         # -- botones de ventana
         def minimize(self):
@@ -283,32 +431,15 @@ def run_native(port: int) -> None:
                 return False
 
         def toggle_maximize(self):
-            # Bease no se puede agrandar ni poner en pantalla completa: tamano fijo siempre.
-            return False
+            return self._set_mode("restore" if _WINDOW["mode"] in ("max", "full") else "max")
+
+        def toggle_fullscreen(self):
+            return self._set_mode("restore" if _WINDOW["mode"] == "full" else "full")
 
         def apply_ui_size(self):
-            """Aplica el tamano guardado en las preferencias."""
-            try:
-                win = self._window()
-                if win is None:
-                    return False
-                from System import Action
-                form = win.native
-
-                def go():
-                    try:
-                        fit_to_screen(form)
-                    except Exception as exc:  # noqa: BLE001
-                        log("tamano de interfaz: " + repr(exc))
-
-                if form.InvokeRequired:
-                    form.Invoke(Action(go))
-                else:
-                    go()
-                return True
-            except Exception as exc:  # noqa: BLE001
-                log("apply_ui_size error: " + repr(exc))
-                return False
+            """Elegir un tamano vuelve a la ventana normal con ese tamano."""
+            _WINDOW["mode"], _WINDOW["size"] = "preset", None
+            return self._set_mode("preset") == "preset"
 
         def is_maximized(self):
             try:

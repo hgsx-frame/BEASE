@@ -93,7 +93,7 @@
   ];
 
   const DEFAULT_PREFS = {
-    christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light-blue', ui_size: 'normal', font_pack: 'snow', sound_pack: 'snow', lang: 'es',
+    christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light-blue', ui_size: 'normal', ui_resize: false, font_pack: 'turbo', sound_pack: 'snow', lang: 'es',
     overlay_style: 'classic', overlay_theme: 'auto', overlay_lang: 'auto',
     overlay_scale: 100, overlay_position: 'center', overlay_logo: true, overlay_radius: 18, overlay_shadow: true,
   };
@@ -131,7 +131,7 @@
     syncWindowIcon();
   }
   const BOOT_PREFS_KEY = 'bease.bootPrefs.v1';
-  const BOOT_PREF_FIELDS = ['ui_size', 'theme', 'christmas', 'snow', 'font_pack', 'lang', 'sound_pack', 'volume'];
+  const BOOT_PREF_FIELDS = ['ui_size', 'ui_resize', 'theme', 'christmas', 'snow', 'font_pack', 'lang', 'sound_pack', 'volume'];
   function readBootPrefs() {
     try {
       const raw = localStorage.getItem(BOOT_PREFS_KEY);
@@ -160,8 +160,8 @@
     out.overlay_theme = normalizeOvTheme(src.overlay_theme);
     return out;
   }
-  const FONT_LABELS = { snow: 'Snow', modern: 'Moderna', classic: 'Clásica', mono: 'Mono' };
-  const SOUND_LABELS = { snow: 'Campanillas de invierno', crystal: 'Cristal', retro: 'Retro 8-bit' };
+  const FONT_LABELS = { turbo: 'Turbo', elegante: 'Elegante', cartel: 'Cartel', comic: 'Cómic', garabato: 'Garabato' };
+  const SOUND_LABELS = { snow: 'Nieve', crystal: 'Cristal', wood: 'Marimba', scifi: 'Nave', bubble: 'Burbujas', retro: 'Retro 8-bit' };
 
   // ------------------------------------------------------------------ estado global
   let LANG = 'es';
@@ -299,7 +299,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.4';
+      const v = (state && state.version) ? state.version : '0.4.5';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -955,9 +955,9 @@
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     syncUiSize();
-    $$('#fontPackChips [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === (prefs.font_pack || 'snow')));
+    $$('#fontPackChips [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === (prefs.font_pack || 'turbo')));
     $$('#soundPackChips [data-sound]').forEach(b => b.classList.toggle('active', b.dataset.sound === (prefs.sound_pack || 'snow')));
-    const fl = $('#fontPackLabel'); if (fl) fl.textContent = FONT_LABELS[prefs.font_pack] || 'Snow';
+    const fl = $('#fontPackLabel'); if (fl) fl.textContent = FONT_LABELS[prefs.font_pack] || 'Turbo';
     const sl = $('#soundPackLabel'); if (sl) sl.textContent = SOUND_LABELS[prefs.sound_pack] || SOUND_LABELS.snow;
     syncWizStyle();
   }
@@ -972,6 +972,10 @@
     const cur = prefs.ui_size || 'normal';
     const can = !!uiSizeApi();
     $$('.ui-size-row').forEach(row => { row.hidden = !can; });
+    const free = can && prefs.ui_resize === true;
+    document.body.classList.toggle('can-resize', free);
+    const sw = $('#wizResize'); if (sw) sw.checked = prefs.ui_resize === true;
+    const full = $('#btnWizFull'); if (full) full.hidden = !free;
     $$('[data-ui-size]').forEach(b => {
       const on = b.dataset.uiSize === cur;
       b.classList.toggle('active', on);
@@ -981,13 +985,22 @@
   }
 
   async function setUiSize(size) {
-    if ((prefs.ui_size || 'normal') === size) return;
+    if ((prefs.ui_size || 'normal') === size && windowMode === 'preset') return;
     if (!(await persistPrefs({ ui_size: size }))) return;
     const a = uiSizeApi();
-    if (a) await a.apply_ui_size();
+    if (a) { await a.apply_ui_size(); showWindowMode('preset'); }
+  }
+
+  async function setUiResize(on) {
+    if (await persistPrefs({ ui_resize: on })) {
+      const a = uiSizeApi();
+      if (a) { await a.apply_ui_size(); showWindowMode('preset'); }
+    }
+    syncUiSize();
   }
 
   function initUiSizeEvents() {
+    const sw = $('#wizResize'); if (sw) sw.addEventListener('change', () => setUiResize(sw.checked));
     $$('[data-ui-size]').forEach(b => b.addEventListener('click', () => setUiSize(b.dataset.uiSize)));
     window.addEventListener('pywebviewready', syncUiSize);
     syncUiSize();
@@ -1013,7 +1026,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.4' : 'Bease · VODKA Control 0.4.4';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.5' : 'Bease · VODKA Control 0.4.5';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -1023,7 +1036,7 @@
     }
     applyThemeLogos();
     if (activeTab === 'monitor') drawSparkline();
-    for (const f of ['snow', 'classic', 'modern', 'mono']) document.body.classList.toggle('font-' + f, (prefs.font_pack || 'snow') === f);
+    for (const f of Object.keys(FONT_LABELS)) document.body.classList.toggle('font-' + f, (FONT_LABELS[prefs.font_pack] ? prefs.font_pack : 'turbo') === f);
     if (window.SFX) {
       if (window.SFX.setPack) window.SFX.setPack(prefs.sound_pack || 'snow');
       window.SFX.setEnabled(!!prefs.sounds); window.SFX.setVolume(prefs.volume);
@@ -1181,7 +1194,7 @@
     }));
     $$('#fontPackChips [data-font]').forEach(b => b.addEventListener('click', () => {
       const f = b.dataset.font || 'snow';
-      if ((prefs.font_pack || 'snow') === f) return;
+      if ((prefs.font_pack || 'turbo') === f) return;
       prefs.font_pack = f; applyPrefs();
       sfx('tick');
       persistPrefs({ font_pack: f });
@@ -1768,21 +1781,67 @@
     } else go();
   }
 
+  // ventana: maximizar, F11 y estirar desde los bordes (solo en la ventana propia de Bease)
+  let windowMode = 'preset';
+  const isBigWindow = () => windowMode === 'max' || windowMode === 'full';
+
+  function showWindowMode(mode) {
+    if (typeof mode !== 'string') return;
+    windowMode = mode;
+    const big = isBigWindow();
+    document.body.classList.toggle('win-max', big);
+    const b = $('#winMax'); if (b) b.title = big ? 'Restaurar ventana' : 'Pantalla completa';
+    const w = $('#btnWizFull'); if (w) w.textContent = big ? 'Restaurar ventana' : 'Pantalla completa';
+  }
+
+  async function windowCall(name, arg) {
+    const a = window.pywebview && window.pywebview.api;
+    if (!a || typeof a[name] !== 'function') return;
+    try { showWindowMode(await (arg === undefined ? a[name]() : a[name](arg))); } catch (_) { /* la ventana se esta cerrando */ }
+  }
+
   function initWindowControls() {
     const drag = $('#tbDrag');
     if (drag) {
+      let lastDown = 0, lastX = 0, lastY = 0;
       drag.addEventListener('pointerdown', (ev) => {
         if (ev.button !== 0 || !document.body.classList.contains('host')) return;
         ev.preventDefault();
-        hostApi('start_drag');
+        // doble clic de verdad: rapido y sin que la ventana se haya movido entre los dos
+        const still = Math.abs(ev.screenX - lastX) + Math.abs(ev.screenY - lastY) < 6;
+        if (ev.timeStamp - lastDown < 400 && still && prefs.ui_resize === true) { lastDown = 0; windowCall('toggle_maximize'); return; }
+        lastDown = ev.timeStamp; lastX = ev.screenX; lastY = ev.screenY;
+        if (!isBigWindow()) { hostApi('start_drag'); return; }
+        const x = ev.screenX, y = ev.screenY;
+        const move = (e) => {
+          if (Math.abs(e.screenX - x) + Math.abs(e.screenY - y) < 6) return;
+          stop();
+          showWindowMode('preset');
+          windowCall('start_drag');   // devuelve el modo real (preset o estirada)
+        };
+        const stop = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', stop); };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', stop);
       });
     }
+    $$('.win-grip').forEach(g => g.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0) return;
+      ev.preventDefault();
+      windowCall('start_resize', g.dataset.edge);
+    }));
+    ['#winMax', '#btnWizFull'].forEach(sel => { const b = $(sel); if (b) b.addEventListener('click', () => windowCall('toggle_maximize')); });
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'F11' || !document.body.classList.contains('can-resize')) return;
+      ev.preventDefault();
+      windowCall('toggle_fullscreen');
+    });
     const bMin = $('#winMin'), bClose = $('#winClose');
     if (bMin) bMin.addEventListener('click', () => { hostApi('minimize'); });
     if (bClose) bClose.addEventListener('click', closeApp);
     window.addEventListener('pywebviewready', () => {
       document.body.classList.add('host');
       syncWindowIcon(true);
+      windowCall('window_state');
       setTimeout(() => { positionIndicator(); }, 80);
     });
   }
@@ -2372,7 +2431,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.4';
+    const curB = (state && state.version) || (check && check.current) || '0.4.5';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -5929,7 +5988,7 @@
     wizard.step = 0;
     wizard.first = !!first;
     wizard.theme = normalizeTheme(prefs.theme);
-    wizard.font = prefs.font_pack || 'snow';
+    wizard.font = prefs.font_pack || 'turbo';
     wizard.sound = prefs.sound_pack || 'snow';
     wizard.preset = null;
     wizard.savesTouched = false;
@@ -5993,7 +6052,7 @@
       if (step === 0) {
         const changes = {};
         if (normalizeTheme(prefs.theme) !== wizard.theme) changes.theme = wizard.theme;
-        if ((prefs.font_pack || 'snow') !== wizard.font) changes.font_pack = wizard.font;
+        if ((prefs.font_pack || 'turbo') !== wizard.font) changes.font_pack = wizard.font;
         if ((prefs.sound_pack || 'snow') !== wizard.sound) changes.sound_pack = wizard.sound;
         if (Object.keys(changes).length) {
           const ok = await persistPrefs(changes);
@@ -6184,7 +6243,7 @@
       wizard.font = b.dataset.wizFont || 'snow';
       syncWizStyle();
       const ok = await persistPrefs({ font_pack: wizard.font });
-      if (!ok) { wizard.font = prefs.font_pack || 'snow'; syncWizStyle(); }
+      if (!ok) { wizard.font = prefs.font_pack || 'turbo'; syncWizStyle(); }
     }));
     $$('#wizSoundGrid [data-wiz-sound]').forEach(b => b.addEventListener('click', async () => {
       wizard.sound = b.dataset.wizSound || 'snow';

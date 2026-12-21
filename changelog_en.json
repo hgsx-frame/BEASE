@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.4.5",
+    "date": "2026-12-21",
+    "title": "Resizable window, new fonts and new sounds",
+    "changes": [
+      "New in Style: \"Allow resizing the window\". Turn it on to stretch it from the edges or corners and to get the full-screen button next to the X.",
+      "In a large or full-screen window the interface scales up and spreads across the space. F11 also hides the taskbar.",
+      "Five new font packs (Turbo, Elegant, Poster, Comic and Scribble), previewed on the button itself.",
+      "Six clearly different sound packs: Snow, Crystal, Marimba, Spaceship, Bubbles and Retro 8-bit."
+    ]
+  },
+  {
     "version": "0.4.4",
     "date": "2026-12-21",
     "title": "Style first, interface size and settings.ini",

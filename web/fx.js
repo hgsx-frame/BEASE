@@ -7,15 +7,15 @@
     let ctx = null, master = null, wet = null;
     let enabled = true, volume = 0.7, lastHover = 0;
     const canUse = !!(window.AudioContext || window.webkitAudioContext);
-    // Paquetes de sonido: snow (campanillas de invierno), crystal (cristal
-    // brillante) y retro (chip de 8 bits). Transforman los sonidos base.
+    // Cada paquete es un instrumento distinto: cambia el timbre, el ataque, la cola y el ruido.
     const PACKS = {
-      // snow: campanillas originales, con cola larga y cálida.
-      snow: { wave: null, mul: 1, dur: 1, gain: 1, wet: 1, detune: 0 },
-      // crystal: seno puro una quinta por encima (×1.5), cristalino y con más cola.
-      crystal: { wave: 'sine', mul: 1.5, dur: 0.72, gain: 0.86, wet: 1.7, detune: 6 },
-      // retro: chip de 8 bits, una octava abajo, seco y con vibrato chip.
-      retro: { wave: 'square', mul: 0.5, dur: 0.55, gain: 0.6, wet: 0.04, detune: -14 },
+      // noise: volumen y filtro del ruido; wet: cuanta reverberacion
+      snow: { noise: 0.8, lowpass: 900, wet: 0.9 },
+      crystal: { noise: 0.25, wet: 2.2 },
+      wood: { noise: 0.35, lowpass: 2600, wet: 0.35 },
+      scifi: { noise: 0.9, wet: 1.1 },
+      bubble: { noise: 0.15, lowpass: 1800, wet: 0.5 },
+      retro: { noise: 0.25, wet: 0.04 },
     };
     let pack = 'snow';
     function mix() { return PACKS[pack] || PACKS.snow; }
@@ -60,30 +60,85 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, t0 + attack + dur);
     }
 
+    // un oscilador con su envolvente; path = [[frecuencia, segundo], ...]
+    function osc(type, path, t0, attack, dur, gain, ws, opt = {}) {
+      const o = ctx.createOscillator();
+      o.type = type;
+      o.detune.setValueAtTime(opt.detune || 0, t0);
+      o.frequency.setValueAtTime(Math.max(20, path[0][0]), t0);
+      for (let i = 1; i < path.length; i++) {
+        const [f, at] = path[i];
+        if (opt.steps) o.frequency.setValueAtTime(Math.max(20, f), t0 + at);
+        else o.frequency.exponentialRampToValueAtTime(Math.max(20, f), t0 + at);
+      }
+      const g = ctx.createGain(); env(g, t0, attack, dur, gain);
+      let head = o;
+      if (opt.filter) {
+        const flt = ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.Q.value = opt.filter[2] || 1;
+        flt.frequency.setValueAtTime(opt.filter[0], t0);
+        flt.frequency.exponentialRampToValueAtTime(opt.filter[1], t0 + attack + dur);
+        o.connect(flt); head = flt;
+      }
+      head.connect(g); g.connect(master);
+      if (wet && ws) { const w = ctx.createGain(); w.gain.value = Math.min(1, ws); g.connect(w); w.connect(wet); }
+      o.start(t0); o.stop(t0 + attack + dur + 0.1);
+    }
+
+    const VOICES = {
+      // nieve: grave, redondo y apagado, como pisar nieve
+      snow(f, f2, t0, d, g, ws) {
+        const low = f * 0.5;
+        osc('sine', [[low, 0], [(f2 || f * 0.8) * 0.5, d]], t0, 0.018, d * 1.1, g * 1.5, ws, { filter: [1100, 260] });
+        osc('triangle', [[low * 0.5, 0]], t0, 0.01, d * 0.5, g * 0.7, ws * 0.5, { filter: [600, 200] });
+      },
+      // cristal: agudo, parciales que no cuadran (vidrio) y cola muy larga
+      crystal(f, f2, t0, d, g, ws) {
+        const hi = f * 2;
+        const long = Math.min(1.8, d * 3.2);
+        osc('sine', [[hi, 0]], t0, 0.001, long, g * 0.75, ws);
+        osc('sine', [[hi * 2.76, 0]], t0, 0.001, long * 0.45, g * 0.32, ws);
+        osc('sine', [[hi * 5.4, 0]], t0, 0.001, long * 0.2, g * 0.16, ws);
+      },
+      // marimba: ataque de maza y apagado rapido
+      wood(f, f2, t0, d, g, ws) {
+        const short = Math.max(0.09, Math.min(0.32, d * 0.8));
+        osc('sine', [[f * 0.75, 0]], t0, 0.002, short, g * 1.5, ws);
+        osc('sine', [[f * 3, 0]], t0, 0.001, short * 0.22, g * 0.55, ws * 0.3);
+      },
+      // nave: dos sierras desafinadas que barren de abajo arriba
+      scifi(f, f2, t0, d, g, ws) {
+        const len = Math.max(0.08, d * 1.4);
+        const up = !f2 || f2 >= f;
+        const path = [[f * (up ? 0.35 : 1.8), 0], [f * (up ? 1.6 : 0.3), len]];
+        osc('sawtooth', path, t0, 0.008, len, g * 0.55, ws, { filter: [500, 6000, 9], detune: -18 });
+        osc('sawtooth', path, t0, 0.008, len, g * 0.55, ws, { filter: [500, 6000, 9], detune: 18 });
+      },
+      // burbujas: el tono sube de golpe
+      bubble(f, f2, t0, d, g, ws) {
+        const len = Math.max(0.06, Math.min(0.2, d * 0.7));
+        osc('sine', [[f * 0.45, 0], [f * 1.9, len]], t0, 0.006, len, g * 1.5, ws);
+      },
+      // retro: onda cuadrada saltando entre notas
+      retro(f, f2, t0, d, g, ws) {
+        const len = Math.max(0.06, d * 0.8);
+        const a = f * 0.5;
+        const path = [[a, 0], [a * 1.26, len / 3], [(f2 ? f2 * 0.5 : a * 1.5), (len * 2) / 3]];
+        osc('square', path, t0, 0.001, len, g * 0.85, ws, { steps: true });
+      },
+    };
+
     function tone(opt) {
       if (!ctx) return;
-      const { f = 440, f2 = null, type = 'sine', t = 0, dur = 0.2, gain = 0.15, attack = 0.005, wetSend = 0.35 } = opt;
-      const m = mix();
-      const fq = f * m.mul, fq2 = f2 ? f2 * m.mul : null;
-      const tp = m.wave && (type === 'sine' || type === 'triangle') ? m.wave : type;
-      const du = dur * m.dur, ga = gain * m.gain, ws = wetSend * m.wet, at = Math.min(attack, Math.max(0.002, du * 0.5));
-      const t0 = ctx.currentTime + t;
-      const osc = ctx.createOscillator();
-      osc.type = tp;
-      osc.detune.setValueAtTime(m.detune || 0, t0);
-      osc.frequency.setValueAtTime(Math.max(20, fq), t0);
-      if (fq2) osc.frequency.exponentialRampToValueAtTime(Math.max(20, fq2), t0 + at + du);
-      const g = ctx.createGain(); env(g, t0, at, du, ga);
-      osc.connect(g); g.connect(master);
-      if (wet && ws) { const w = ctx.createGain(); w.gain.value = Math.min(1, ws); g.connect(w); w.connect(wet); }
-      osc.start(t0); osc.stop(t0 + at + du + 0.1);
+      const { f = 440, f2 = null, t = 0, dur = 0.2, gain = 0.15, wetSend = 0.35 } = opt;
+      const voice = VOICES[pack] || VOICES.snow;
+      voice(f, f2, ctx.currentTime + t, dur, gain, wetSend * mix().wet);
     }
 
     function noise(opt) {
       if (!ctx) return;
       const { t = 0, dur = 0.2, gain = 0.12, type = 'bandpass', f = 1200, f2 = null, q = 1.2, attack = 0.01, wetSend = 0.25 } = opt;
       const m = mix();
-      const du = dur * m.dur, ga = gain * m.gain * (m.wave === 'square' ? 0.3 : 1), ws = wetSend * m.wet;
+      const du = dur, ga = gain * m.noise, ws = wetSend * m.wet;
       const t0 = ctx.currentTime + t;
       const n = Math.max(1, Math.floor(ctx.sampleRate * (attack + du + 0.06)));
       const buf = ctx.createBuffer(1, n, ctx.sampleRate);
@@ -91,8 +146,9 @@
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
       const src = ctx.createBufferSource(); src.buffer = buf;
       const flt = ctx.createBiquadFilter(); flt.type = type; flt.Q.value = q;
-      flt.frequency.setValueAtTime(Math.max(30, f), t0);
-      if (f2) flt.frequency.exponentialRampToValueAtTime(Math.max(30, f2), t0 + attack + du);
+      const top = (m.lowpass || 20000);
+      flt.frequency.setValueAtTime(Math.max(30, Math.min(top, f)), t0);
+      if (f2) flt.frequency.exponentialRampToValueAtTime(Math.max(30, Math.min(top, f2)), t0 + attack + du);
       const g = ctx.createGain(); env(g, t0, attack, du, ga);
       src.connect(flt); flt.connect(g); g.connect(master);
       if (wet && ws) { const w = ctx.createGain(); w.gain.value = Math.min(1, ws); g.connect(w); w.connect(wet); }
@@ -100,11 +156,7 @@
     }
 
     function bell(f, t = 0, gain = 0.16, dur = 0.55, wetSend = 0.55) {
-      const m = mix();
-      tone({ f, type: 'sine', t, dur, gain, attack: 0.004, wetSend });
-      if (m.wave === 'square') { tone({ f: f * 1.5, type: 'square', t: t + 0.02, dur: dur * 0.45, gain: gain * 0.3, attack: 0.002, wetSend: wetSend * 0.4 }); return; }
-      tone({ f: f * 2.01, type: 'sine', t, dur: dur * 0.55, gain: gain * 0.32, attack: 0.003, wetSend });
-      tone({ f: f * 3.02, type: 'triangle', t, dur: dur * 0.3, gain: gain * 0.14, attack: 0.002, wetSend });
+      tone({ f, t, dur, gain, wetSend });
     }
 
     const P = {
