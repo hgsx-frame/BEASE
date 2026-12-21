@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.4.3",
+    "date": "2026-12-21",
+    "title": "AmericasM, PS5 Pro, buscador y asistente",
+    "changes": [
+      "Inicio: contador de horas jugadas en el botón Jugar (cuenta mientras Bease está abierto).",
+      "Ajustes, mando DualSense: opción de autocentrado de la cámara del vehículo (bindings.ini).",
+      "Nueva lupa en la barra de arriba (Ctrl+K): busca cualquier ajuste o sección y te lleva directo.",
+      "El buscador guarda tus últimas búsquedas en un desplegable.",
+      "Menyoo 4.3.2 (con sus idiomas, incluido chino tradicional) en el instalador nuevo; si actualizas desde Novedades conservas la versión que ya tenías.",
+      "La estimación de rendimiento de Inicio viene plegada y se abre con una flecha.",
+      "Nuevo perfil PS5 Pro junto a Series X y Series S, con los mismos ajustes que VODKA. Bease recuerda el último perfil jugado.",
+      "El perfil elegido (Series X, Series S o PS5 Pro) se guarda al cerrar Bease.",
+      "AmericasM: nuevo multijugador en Online y Amigos; Bease lo descarga de su GitHub y aparta Menyoo mientras juegas.",
+      "Modo inglés: traducidos los textos que seguían en español.",
+      "Nuevo botón «Asistente» abajo: instalación o solución de problemas."
+    ]
+  },
+  {
     "version": "0.4.2",
     "date": "2026-12-21",
     "title": "VODKA portable",

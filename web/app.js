@@ -299,7 +299,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.2';
+      const v = (state && state.version) ? state.version : '0.4.3';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -981,7 +981,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.2' : 'Bease · VODKA Control 0.4.2';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.3' : 'Bease · VODKA Control 0.4.3';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -1623,6 +1623,29 @@
   function initTabs() {
     const tabs = $('#tabs');
     if (!tabs) return;
+    document.addEventListener('bease:tabs-resized', () => {
+      const ind = $('#tabIndicator');
+      if (!ind) return;
+      ind.style.transition = 'none';
+      positionIndicator();
+      void ind.offsetWidth;
+      ind.style.transition = '';
+    });
+    const perfCard = $('#perfCard'), perfToggle = $('#btnPerfToggle');
+    const openPerf = open => {
+      perfCard.classList.toggle('collapsed', !open);
+      perfToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    perfToggle.addEventListener('click', () => openPerf(perfCard.classList.contains('collapsed')));
+    // El buscador puede llevar a algo de dentro: se despliega antes de desplazarse.
+    document.addEventListener('bease:search-go', e => { if (perfCard.contains(e.detail)) openPerf(true); });
+    // El buscador necesita pintado lo que normalmente se carga al abrir cada pestaña.
+    document.addEventListener('bease:search-open', () => {
+      if (!rawLoaded) loadRaw();
+      if (!updatesData) loadUpdatesData();
+      if (!presetsLoaded) loadPresets();
+      loadMods(); loadLaunchers();
+    });
     tabs.addEventListener('click', (ev) => {
       const t = ev.target instanceof Element ? ev.target.closest('.tab[data-tab]') : null;
       if (t) switchTab(t.dataset.tab);
@@ -1733,8 +1756,10 @@
   }
 
   // ------------------------------------------------------------------ perfil y lanzamiento
+  const profileName = () => ({ x: 'Series X', s: 'Series S', ps5: 'PS5 Pro' })[profile];
+
   function setProfile(p, silent = false) {
-    profile = p === 's' ? 's' : 'x';
+    profile = p === 's' || p === 'ps5' ? p : 'x';
     $$('#profileSeg .seg-btn').forEach(b => {
       const on = b.dataset.profile === profile;
       b.classList.toggle('active', on);
@@ -1745,13 +1770,24 @@
     if (!silent) { /* el sonido lo pone la delegación (data-sfx=toggle) */ }
   }
 
+  // El último perfil jugado lo guarda el servidor: sin esto, abrir y darle a Jugar quitaría PS5 Pro.
+  let lastConsoleApplied = false;
   function renderLaunchState() {
     if (!state) return;
+    if (!lastConsoleApplied) {
+      lastConsoleApplied = true;
+      if (state.last_console && state.last_console !== profile) { setProfile(state.last_console, true); return; }
+    }
     const running = !!state.game_running;
     const lab = $('#launchLabel'), btn = $('#btnLaunch'), sub = $('#btnLaunch .btn-labels small');
-    const lbl = profile === 'x' ? 'Series X' : 'Series S';
+    const lbl = profileName();
     const lname = launcherName();
     if (lab) lab.textContent = launching ? 'Lanzando…' : (running ? lname + ' en ejecución' : 'Jugar · ' + lbl + (onlineActive() ? ' · Online' : ''));
+    const hrs = $('#playHours');
+    if (hrs) {
+      const mins = Math.floor(((state && state.playtime_s) || 0) / 60);
+      hrs.textContent = mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' h ' + (mins % 60) + ' m';
+    }
     if (sub) sub.textContent = launching ? 'Preparando el lanzador' : launcherLabel() + ' · clima dinámico';
     if (btn) { btn.disabled = running || launching; btn.classList.toggle('busy', launching); }
     const stop = $('#btnStop'); if (stop) stop.disabled = !running && !launching;
@@ -1847,7 +1883,7 @@
       }, 80);
       return;
     }
-    const lbl = profile === 'x' ? 'Series X' : 'Series S';
+    const lbl = profileName();
     launching = true;
     renderLaunchState();
     resetLaunchVeil(lbl);
@@ -1873,7 +1909,7 @@
           if (i === 5) { const bar = $('#launchBarFill'); if (bar) bar.style.width = '72%'; }
           if (i === 12) {
             const bar = $('#launchBarFill'); if (bar) bar.style.width = '82%';
-            const s = $('#launchSub'); if (s) s.textContent = 'Cargando el juego · Series ' + (profile === 'x' ? 'X' : 'S');
+            const s = $('#launchSub'); if (s) s.textContent = 'Cargando el juego · ' + profileName();
           }
           if (i === 22) { const bar = $('#launchBarFill'); if (bar) bar.style.width = '92%'; }
         }
@@ -1883,7 +1919,7 @@
         setTimeout(() => refreshState(false), 1500);
         return;
       }
-      setVeilStep(3, 100, launchNameUpper() + ' en marcha', 'Series ' + (profile === 'x' ? 'X' : 'S') + ' · clima dinámico · buena partida');
+      setVeilStep(3, 100, launchNameUpper() + ' en marcha', profileName() + ' · clima dinámico · buena partida');
       const card = $('#launchVeil .launch-card'); if (card) card.classList.add('success');
       sfx('launchDone');
       if (window.BeaseFX) window.BeaseFX.celebrate();
@@ -1923,10 +1959,16 @@
     const b = $('#btnLaunch'); if (b) b.addEventListener('click', launchGame);
     const s = $('#btnStop'); if (s) s.addEventListener('click', stopGame);
     const skip = $('#launchSkip'); if (skip) skip.addEventListener('click', () => setLaunchVeil(false));
-    $$('#profileSeg .seg-btn').forEach(btn => btn.addEventListener('click', () => setProfile(btn.dataset.profile)));
+    $$('#profileSeg .seg-btn').forEach(btn => btn.addEventListener('click', () => {
+      lastConsoleApplied = true;
+      setProfile(btn.dataset.profile);
+      // Se guarda al elegir (no solo al jugar): el puerto cambia en cada arranque y localStorage se pierde.
+      api('/api/console', 'POST', { console: profile });
+    }));
     let saved = 'x';
     try { saved = localStorage.getItem('bease.profile') || 'x'; } catch (_) { /* noop */ }
-    setProfile(saved === 's' ? 's' : 'x', true);
+    setProfile(saved, true);
+    lastConsoleApplied = false;
   }
 
   // ------------------------------------------------------------------ errores visuales
@@ -1989,7 +2031,30 @@
     sfx('save');
   }
 
+  function setHelperOpen(open) {
+    const m = $('#helperModal');
+    if (!m) return;
+    m.classList.toggle('show', open);
+    m.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+
+  function initHelperEvents() {
+    const on = (sel, fn) => { const el = $(sel); if (el) el.addEventListener('click', fn); };
+    on('#btnHelper', () => setHelperOpen(true));
+    on('#helperClose', () => setHelperOpen(false));
+    on('#helperSetup', () => { setHelperOpen(false); openWizard(false); });
+    on('#helperProblems', () => {
+      setHelperOpen(false);
+      switchTab('monitor');
+      setTimeout(() => $('#monSolver')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+    });
+    const m = $('#helperModal');
+    if (m) m.addEventListener('click', (ev) => { if (ev.target === m) setHelperOpen(false); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && m && m.classList.contains('show')) setHelperOpen(false); });
+  }
+
   function initVisualFixEvents() {
+    initHelperEvents();
     const open = $('#btnVisualFix'); if (open) open.addEventListener('click', () => setVisualFixOpen(true));
     const close = $('#visualFixClose'); if (close) close.addEventListener('click', () => setVisualFixOpen(false));
     const sel = $('#visualFixSelect'); if (sel) sel.addEventListener('change', renderVisualFix);
@@ -2274,7 +2339,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.2';
+    const curB = (state && state.version) || (check && check.current) || '0.4.3';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -5667,12 +5732,24 @@
       const badge = el.querySelector('[data-ds-badge]');
       if (badge) badge.textContent = on ? 'Activado' : 'Desactivado';
     });
+    $$('[data-autocenter]').forEach(b => {
+      const on = b.dataset.autocenter === (c.vehicle_auto_center || 'auto');
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     $$('[data-ds-strength]').forEach(b => {
       const on = b.dataset.dsStrength === strength;
       b.classList.toggle('active', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       b.disabled = c.ds_triggers !== true;
     });
+  }
+
+  async function saveAutoCenter(value) {
+    const r = await api('/api/bindings/autocenter', 'POST', { value });
+    if (!r || !r.ok) { toast((r && (r.message || r.error)) || 'No se pudo guardar bindings.ini.', 'bad'); sfx('error'); return; }
+    if (cfgInfo) cfgInfo.vehicle_auto_center = r.value;
+    syncDsUi(); sfx('save');
   }
 
   async function saveDs(body) {
@@ -5690,6 +5767,7 @@
   }
 
   function bindDsControls() {
+    $$('[data-autocenter]').forEach(b => b.addEventListener('click', () => saveAutoCenter(b.dataset.autocenter)));
     $$('[data-ds-key]').forEach(el => el.addEventListener(el.tagName === 'INPUT' ? 'change' : 'click', () => {
       const key = el.dataset.dsKey;
       const next = el.tagName === 'INPUT' ? el.checked : !(cfgInfo && cfgInfo[key] === true);
@@ -6183,7 +6261,7 @@
     if (busy) label = '<span class="spin" aria-hidden="true"></span> Instalando Menyoo…';
     else if (payloadMissing) label = 'Paquete de Menyoo no encontrado';
     else if (gameRunning) label = 'Cierra VODKA para instalar';
-    else label = mode === 'mods' ? (m && m.installed ? 'Reinstalar Menyoo' : 'Instalar Menyoo en mods') : 'Instalar Menyoo DX12 (4.3.1)';
+    else label = mode === 'mods' ? (m && m.installed ? 'Reinstalar Menyoo' : 'Instalar Menyoo en mods') : 'Instalar Menyoo DX12';
     const title = budgetTitle(m, busy, payloadMissing, gameRunning);
     return '<button class="btn btn-primary btn-mini" type="button" data-menyoo-install data-sfx="click" title="' + escapeHtml(title) + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
   }
@@ -6191,7 +6269,7 @@
     if (busy) return 'Instalando Menyoo DX12…';
     if (payloadMissing) return 'Paquete de Menyoo no encontrado';
     if (gameRunning) return 'Cierra VODKA para instalar Menyoo DX12';
-    return 'Instalar Menyoo DX12 ' + String((m && m.version) || '4.3.1') + ' en la carpeta mods de VODKA';
+    return 'Instalar Menyoo DX12 ' + String((m && m.version) || '4.3.2') + ' en la carpeta mods de VODKA';
   }
   function menyooStatusHtml(id, m, extraCls) {
     let msg = menyooMsg;
@@ -6218,7 +6296,7 @@
     host.classList.remove('hidden');
     const sub = m.disabled
       ? 'Está desactivado en mods. Actívalo en Mods o reinstálalo aquí.'
-      : 'Instálalo en la carpeta mods de VODKA con un clic. Bease ya incluye Menyoo DX12 4.3.1; no necesitas descargar nada.';
+      : 'Instálalo en la carpeta mods de VODKA con un clic. Bease ya incluye Menyoo DX12; no necesitas descargar nada.';
     const html = '<span class="menyoo-gate-ico" aria-hidden="true">' + MENYOO_ICON_SVG + '</span>' +
       '<div class="menyoo-gate-text"><strong>Menyoo DX12 es obligatorio para jugar online</strong><span>' + escapeHtml(sub) + '</span></div>' +
       '<div class="menyoo-gate-actions">' + menyooInstallButtonHtml(m, 'gate') + menyooStatusHtml('onlineMenyooStatus', m, 'menyoo-gate-status') + '</div>';
@@ -6232,7 +6310,7 @@
     host.classList.remove('hidden');
     const sub = m.disabled
       ? 'Está desactivado en mods. Actívalo en Mods o reinstálalo aquí.'
-      : 'Instálalo en la carpeta mods de VODKA para unirte a salas de amigos. Bease ya incluye Menyoo DX12 4.3.1; no necesitas descargar nada.';
+      : 'Instálalo en la carpeta mods de VODKA para unirte a salas de amigos. Bease ya incluye Menyoo DX12; no necesitas descargar nada.';
     const html = '<span class="menyoo-gate-ico" aria-hidden="true">' + MENYOO_ICON_SVG + '</span>' +
       '<div class="menyoo-gate-text"><strong>Menyoo DX12 es obligatorio para jugar online</strong><span>' + escapeHtml(sub) + '</span></div>' +
       '<div class="menyoo-gate-actions">' + menyooInstallButtonHtml(m, 'gate') + menyooStatusHtml('friendsMenyooStatus', m, 'menyoo-gate-status') + '</div>';
@@ -6258,7 +6336,7 @@
       sub = 'Queda un MenyooDX12.dll.disabled en mods. Reinstálalo para volver a tener Menyoo activo.';
     } else {
       stateCls = 'bad'; stateTxt = 'No instalado';
-      sub = 'Aún no está en mods. Instálalo con un clic; Bease ya incluye el paquete Menyoo DX12 4.3.1.';
+      sub = 'Aún no está en mods. Instálalo con un clic; Bease ya incluye el paquete Menyoo DX12.';
     }
     // version.txt ya trae la "v" delante y la etiqueta añade "v."
     const verFile = String(m.version_file || '').trim().replace(/^v\.?\s*/i, '');
@@ -6266,7 +6344,7 @@
     const modsDir = (modsState && modsState.dir) || m.mods_dir || (m.dll_path ? String(m.dll_path).replace(/\\[^\\]+$/, '') : '') || '—';
     const dllPath = m.dll_path || '—';
     const stuffDir = m.stuff_dir || '—';
-    const version = String(m.version || '4.3.1');
+    const version = String(m.version || '4.3.2');
     const html = '<div class="online-card-head menyoo-card-head">' +
       '<span class="menyoo-gate-ico" aria-hidden="true">' + MENYOO_ICON_SVG + '</span>' +
       '<div class="menyoo-card-main">' +
@@ -7362,10 +7440,12 @@
     renderSixmList();
   }
   function setOnlineSubMode(mode) {
-    onlineSubMode = mode === 'sixm' ? 'sixm' : 'menyoo';
+    onlineSubMode = mode === 'sixm' || mode === 'americasm' ? mode : 'menyoo';
     const isSixm = onlineSubMode === 'sixm';
+    const isAm = onlineSubMode === 'americasm';
+    $('#onlineSubAmericasm')?.classList.toggle('hidden', !isAm);
     const subMenyoo = $('#onlineSubMenyoo'), subSixm = $('#onlineSubSixm');
-    if (subMenyoo) subMenyoo.classList.toggle('hidden', isSixm);
+    if (subMenyoo) subMenyoo.classList.toggle('hidden', isSixm || isAm);
     if (subSixm) subSixm.classList.toggle('hidden', !isSixm);
     $$('.online-subtab').forEach(b => {
       const on = (b.dataset.onlineMode === onlineSubMode);
@@ -7373,8 +7453,8 @@
       b.setAttribute('aria-selected', on ? 'true' : 'false');
     });
     const relays = $('#onlineRelays'), refresh = $('#btnOnlineRefresh');
-    if (relays) relays.classList.toggle('hidden', isSixm);
-    if (refresh) refresh.classList.toggle('hidden', isSixm);
+    if (relays) relays.classList.toggle('hidden', isSixm || isAm);
+    if (refresh) refresh.classList.toggle('hidden', isSixm || isAm);
     if (isSixm) {
       loadSixm(true).then(st => {
         if (!st) return;
@@ -7764,10 +7844,19 @@
     const mode = room ? String(room.password_mode || '') : '';
     const custom = mode === 'custom';
     const tags = [];
-    if (playing) {
+    if (room) {
       tags.push('<span class="otag good">Jugando en ' + escapeHtml(roomName || 'una sala de Bease') + '</span>');
       if (custom) tags.push('<span class="otag warn">Con contraseña</span>');
       if (full) tags.push('<span class="otag bad">Lleno</span>');
+    } else if (f.status === 'story') {
+      tags.push('<span class="otag violet">Jugando la historia</span>');
+    } else if (f.status === 'online') {
+      tags.push('<span class="otag good">Jugando online</span>');
+      if (f.status_room) tags.push('<span class="otag gold">' + escapeHtml(String(f.status_room)) + '</span>');
+    } else if (f.status === 'launcher') {
+      tags.push('<span class="otag">En el launcher</span>');
+    } else if (f.status === 'offline') {
+      tags.push('<span class="otag">Desconectado</span>');
     } else {
       tags.push('<span class="otag">Sin sala activa</span>');
     }

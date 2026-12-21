@@ -7,6 +7,7 @@ compatibilidad AMD experimental y actualizaciones de Bease y VODKA.
 """
 from __future__ import annotations
 
+import bease_americasm
 import ctypes
 import datetime as _dt
 import functools
@@ -34,9 +35,24 @@ VODKA_PAYLOAD_DIR = os.path.join(APP_DIR, "vodka-incluido")
 if not os.path.isdir(VODKA_PAYLOAD_DIR):
     VODKA_PAYLOAD_DIR = os.path.join(APP_DIR, "vodka")
 MENYOO_DIR = os.path.join(APP_DIR, "menyoo")
-MENYOO_PAYLOAD = os.path.join(MENYOO_DIR, "menyoo-4.3.1-mods.zip")
 MENYOO_MANIFEST = os.path.join(MENYOO_DIR, "manifest.json")
-MENYOO_VERSION = "4.3.1"
+
+
+def _menyoo_bundle(path: str) -> tuple:
+    """Version y paquete que trae esta instalacion: actualizar Bease no cambia los binarios de Menyoo."""
+    try:
+        with open(path, "r", encoding="utf-8-sig") as fh:
+            data = json.load(fh)
+        version, payload = str(data["version"]), str(data["payload"])
+        if re.fullmatch(r"\d+(\.\d+)+", version) and re.fullmatch(r"menyoo-[\d.]+-mods\.zip", payload):
+            return version, payload
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return "4.3.2", "menyoo-4.3.2-mods.zip"
+
+
+MENYOO_VERSION, _MENYOO_ZIP = _menyoo_bundle(MENYOO_MANIFEST)
+MENYOO_PAYLOAD = os.path.join(MENYOO_DIR, _MENYOO_ZIP)
 MENYOO_DLL = "MenyooDX12.dll"
 
 # Carpeta de VODKA: variable de entorno > config guardada > rutas habituales
@@ -62,6 +78,7 @@ else:
 CONFIG_FILE = os.path.join(DATA_DIR, "config.json")
 PREFS_FILE = os.path.join(DATA_DIR, "prefs.json")
 FEEDBACK_FILE = os.path.join(DATA_DIR, "feedback.json")
+RECENT_SEARCH_FILE = os.path.join(DATA_DIR, "search_recent.json")
 DEFAULT_PREFS: dict = {
     "christmas": True, "sounds": True, "volume": 0.7, "snow": True,
     "theme": "light-blue", "font_pack": "snow", "sound_pack": "snow", "lang": "es",
@@ -818,6 +835,7 @@ def config_info() -> dict:
         "launcher": linfo,
         "launchers": {k: os.path.isfile(p) for k, p in cmd_paths().items()},
         "other_data": other_progress(),
+        "vehicle_auto_center": read_auto_center(),
         "gta_dir": gta,
         "gta_found": _looks_gta_dir(gta),
         "saves_dir": saves,
@@ -1195,6 +1213,138 @@ def game_running() -> bool:
         if f"{stem.lower()}.exe" in out:
             return True
     return False
+
+
+# ----------------------------------------------------------------------------- horas jugadas
+def _playtime_path() -> str:
+    return os.path.join(DATA_DIR, "playtime.json")
+
+
+def playtime_seconds() -> int:
+    v = _read_json(_playtime_path()).get("seconds")
+    return int(v) if isinstance(v, (int, float)) and 0 <= v < 10 ** 9 else 0
+
+
+def _game_in_session() -> bool:
+    """El juego en marcha: el nucleo (vodka.exe...) o el exe del juego, no la ventana del launcher."""
+    running = _process_names() or set()
+    cores = {f"{s.lower()}.exe" for s in _launcher_process_names() if not s.lower().endswith("-launcher")}
+    return bool(running & (cores | {GTA_EXE.lower()}))
+
+
+def add_playtime(seconds: float) -> None:
+    total = playtime_seconds() + int(round(seconds))
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        _write_bytes_atomic(_playtime_path(), json.dumps({"seconds": total}).encode("ascii"))
+    except OSError:
+        pass
+
+
+def track_playtime(every: float = 15.0) -> threading.Thread:
+    """Suma el tiempo de juego mientras Bease esta abierto."""
+    def run():
+        last = None  # instante de la ultima comprobacion con el juego abierto
+        while True:
+            try:
+                now = time.monotonic()
+                playing = _game_in_session()
+                if playing and last is not None:
+                    add_playtime(min(now - last, every * 2))  # una suspension del PC no cuenta
+                last = now if playing else None
+            except Exception:  # noqa: BLE001
+                last = None
+            time.sleep(every)
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    return thread
+
+
+# ----------------------------------------------------------------------------- bindings.ini
+AUTO_CENTER_ALIASES = {"auto": "auto", "delay": "auto", "pc": "auto",
+                       "0": "off", "off": "off", "false": "off", "no": "off", "never": "off",
+                       "1": "on", "on": "on", "true": "on", "yes": "on", "stock": "on"}
+_AUTO_CENTER_LINE = re.compile(rb"(?im)^([ \t]*VehicleAutoCenter[ \t]*=[ \t]*)([^\r\n]*)")
+
+
+def bindings_files() -> list[str]:
+    """bindings.ini que puede leer VODKA, el efectivo primero: el configurado en el launcher,
+    el de la carpeta del juego y el de la carpeta de datos."""
+    base = base_dir()
+    cfg = _read_json(os.path.join(base, "launcher-config.json"))
+    paths = cfg.get("paths") if isinstance(cfg.get("paths"), dict) else {}
+    out: list[str] = []
+    for p in (_clean_dir(os.environ.get("LARP_MNK_BINDINGS")), _clean_dir(paths.get("bindings") or cfg.get("bindings")),
+              os.path.join(gta_dir(), "bindings.ini"), os.path.join(vodka_dirs(base)[0], "bindings.ini")):
+        if p and os.path.isabs(p) and os.path.isfile(p) and not any(_same_path(p, o) for o in out):
+            out.append(p)
+    return out
+
+
+def read_auto_center() -> str:
+    for path in bindings_files()[:1]:
+        m = _AUTO_CENTER_LINE.search(_safe_read(path, 200_000) or b"")
+        if m:
+            return AUTO_CENTER_ALIASES.get(m.group(2).decode("ascii", "ignore").strip().lower(), "auto")
+    return "auto"
+
+
+def set_auto_center(value: object) -> tuple[bool, str]:
+    value = str(value or "").strip().lower()
+    if value not in ("auto", "on", "off"):
+        return False, _t("Valor no válido.", "Invalid value.")
+    files = bindings_files()
+    if not files:  # VODKA aun no lo ha creado: se parte del que trae el launcher
+        template, target = os.path.join(base_dir(), "bindings.ini"), os.path.join(gta_dir(), "bindings.ini")
+        if not os.path.isfile(template) or not os.path.isfile(os.path.join(gta_dir(), GTA_EXE)):
+            return False, _t("No hay bindings.ini todavía: abre el juego una vez.",
+                             "There is no bindings.ini yet: open the game once.")
+        try:
+            shutil.copy2(template, target)
+        except OSError as exc:
+            return False, _t(f"No se pudo crear bindings.ini: {exc}", f"Could not create bindings.ini: {exc}")
+        files = [target]
+    try:
+        with _STATE_LOCK:
+            for path in files:
+                with open(path, "rb") as fh:
+                    raw = fh.read()
+                new, n = _AUTO_CENTER_LINE.subn(lambda m: m.group(1) + value.encode("ascii"), raw)
+                if not n:
+                    eol = b"\r\n" if b"\r\n" in raw else b"\n"
+                    gap = b"" if not raw or raw.endswith(b"\n") else eol
+                    new = raw + gap + b"VehicleAutoCenter = " + value.encode("ascii") + eol
+                if new != raw:
+                    if not os.path.isfile(path + ".bak-bease"):
+                        shutil.copy2(path, path + ".bak-bease")
+                    _write_bytes_atomic(path, new)
+    except OSError as exc:
+        return False, _t(f"No se pudo guardar bindings.ini: {exc}", f"Could not save bindings.ini: {exc}")
+    return True, _t("Autocentrado de cámara guardado.", "Camera auto-center saved.")
+
+
+def read_recent_searches() -> list[dict]:
+    items = _read_json(RECENT_SEARCH_FILE).get("items")
+    return [i for i in items if isinstance(i, dict) and isinstance(i.get("tab"), str)
+            and isinstance(i.get("title"), str)][:8] if isinstance(items, list) else []
+
+
+def save_recent_search(data: dict) -> list[dict]:
+    with _STATE_LOCK:
+        items = read_recent_searches()
+        tab, title = str(data.get("tab") or "")[:40], str(data.get("title") or "")[:80]
+        if data.get("clear"):
+            items = []
+        elif tab and title:
+            items = [{"tab": tab, "title": title}] + [i for i in items if (i["tab"], i["title"]) != (tab, title)]
+            items = items[:8]
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            _write_bytes_atomic(RECENT_SEARCH_FILE, json.dumps({"items": items}, ensure_ascii=False).encode("utf-8"))
+        except OSError:
+            pass
+        return items
 
 
 def _optimize_protected() -> set[str]:
@@ -2088,6 +2238,53 @@ def _parse_launcher_args(raw: object) -> list[str]:
     return args
 
 
+# Perfil PS5 Pro de VODKA 0.8.1 (launcher/src/graphics-presets.ts, adaptado de tequila, GPL-3.0):
+# no es otra consola, es Series X más estos ajustes en settings.ini.
+PS5_PRO_DETAIL: dict[str, str] = dict(p.split("=") for p in (
+    "bvh_quality=ultra rt_directional_shadows=low rt_lod_light_shadows=on rt_dynamic_shadows=on "
+    "global_illumination_quality=high reflection_quality=high mirror_quality=high directional_shadow_quality=high "
+    "local_shadow_quality=high shadow_soft_shadows=high directional_screen_space_shadow_quality=2 "
+    "lighting_quality=high particle_quality=high subsurface_scatter_quality=high tessellation=high "
+    "texture_quality=high volumetrics_quality=medium water_quality=high async_compute_enabled=on "
+    "damage_models_enabled=on decal_quality=high decoration_resolution_shift=0 deepsurface_quality=high "
+    "fur_display_quality=high hair_gpu_memory_budget=high hair_simulation_quality=high "
+    "texture_streaming_quality=medium ped_max_texture_quality=high ped_prop_max_texture_quality=high "
+    "pom_quality=high shadow_alpha_shadow_quality=high shadow_alpha_tinted_shadows=on shadow_grass_shadows=high "
+    "shadow_long_shadows=on shadow_particle_shadows=on tree_tessellation_enabled=off "
+    "vehicle_max_texture_quality=ultra vehicle_hd_count=2 volumetrics_lighting_quality=medium "
+    "volumetrics_raymarch_resolution_unclamped=on water_lighting_quality=high water_simulation_quality=high "
+    "water_surface_wave_sim_quality=high weapon_max_texture_quality=medium map_msaa=on vrs_enabled=on "
+    "timecycle_quality=medium"
+).split())
+
+
+def ps5_pro_active(current: dict[str, str] | None = None) -> bool:
+    cur = read_settings() if current is None else current
+    return sum(cur.get(k) == v for k, v in PS5_PRO_DETAIL.items()) * 2 > len(PS5_PRO_DETAIL)
+
+
+def set_console_detail(console: str, nvidia: bool) -> tuple[bool, str]:
+    """Pone los ajustes de PS5 Pro, o los quita al volver a Series X/S si estaban puestos."""
+    current = read_settings()
+    if console == "ps5":
+        changes = dict(PS5_PRO_DETAIL, ray_reconstruction="on" if nvidia else "default",
+                       reflex="boost" if nvidia else "default")
+        if not os.path.isfile(SETTINGS):
+            try:
+                os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
+                _write_bytes_atomic(SETTINGS, b"[picture]\n\n[untested]\n")
+            except OSError as exc:
+                return False, _t(f"No se pudo crear settings.ini: {exc}", f"Could not create settings.ini: {exc}")
+    elif ps5_pro_active(current):
+        changes = {k: "default" for k in PS5_PRO_DETAIL}
+        changes["ray_reconstruction"] = "default"
+        changes["reflex"] = "on" if nvidia and current.get("upscaler", "dlss") in ("dlss", "default") else "default"
+    else:
+        return True, ""
+    ok, msg, _changed = save_settings(changes)
+    return ok, msg
+
+
 def _build_launch_env(det: dict, console: str, base: str, gta: str) -> dict:
     env = os.environ.copy()
     env.update({
@@ -2147,11 +2344,28 @@ def _build_launch_env(det: dict, console: str, base: str, gta: str) -> dict:
     return env
 
 
-def launch_game(console: object = "x", cheats: bool | None = None) -> tuple[bool, str]:
+def launch_game(console: object = "x", cheats: bool | None = None, mod: str = "") -> tuple[bool, str]:
     console = str(console if console is not None and str(console).strip() else "x").strip().lower()
-    if console not in ("x", "s"):
+    if console not in ("x", "s", "ps5"):
         return False, _t("Perfil no válido.", "Invalid profile.")
+    # El vigilante tarda unos segundos en restaurar: antes de decidir nada se devuelve lo apartado.
     if not game_running():
+        ok, msg = cheat_lock(False)
+        if not ok:
+            return False, msg
+    americasm = mod == "americasm"
+    if americasm:
+        if game_running():
+            return False, _t("Cierra el juego antes de entrar con AmericasM.",
+                             "Close the game before starting AmericasM.")
+        if not bease_americasm.installed_version(DATA_DIR):
+            return False, _t("Instala AmericasM primero.", "Install AmericasM first.")
+        summary = online_summary()
+        if summary.get("room") or summary.get("pending_join"):
+            return False, _t("Sal de la sala de Menyoo antes de jugar con AmericasM.",
+                             "Leave the Menyoo room before playing AmericasM.")
+        cheats = False
+    elif not game_running():
         if cheats is None and _online is not None:
             cheats = _online.current_cheats()  # «Jugar» con una sala abierta o pendiente
         ok, msg = menyoo_enforce(cheats is True)
@@ -2189,8 +2403,8 @@ def launch_game(console: object = "x", cheats: bool | None = None) -> tuple[bool
     if "%" in base or "%" in gta:
         return False, _t("Las rutas con '%' no son compatibles con el lanzador; usa carpetas sin '%'.",
                          "Paths containing '%' are not supported by the launcher; use folders without '%'.")
-    profile = "series-x" if console == "x" else "series-s"
-    budget = 2600 if console == "x" else 3200
+    profile = "series-s" if console == "s" else "series-x"
+    budget = 3200 if console == "s" else 2600
     exe_path = det["exe_path"]
     if det.get("mode") == "cli":
         cmd = [exe_path, "run", game_exe, "--execute", "--console", profile,
@@ -2209,11 +2423,35 @@ def launch_game(console: object = "x", cheats: bool | None = None) -> tuple[bool
         pass
     if cheats is False:
         env.pop("LARP_MODS_DIR", None)
-    ok, msg = cheat_lock(cheats is False)
+    for gate in bease_americasm.ENV_GATES:
+        env.pop(gate, None)
+    # Con AmericasM también se aparta Menyoo: dos multijugadores a la vez no están probados juntos.
+    ok, msg = cheat_lock(cheats is False, extra=[menyoo_dll_path(), *(os.path.join(mods_dir(), n) for n in bease_americasm.FILES)]
+                         if americasm else [])
     if not ok:
         return False, msg
+    if americasm:
+        try:
+            bease_americasm.place(DATA_DIR, mods_dir())
+        except OSError as exc:
+            cheat_lock(False)
+            return False, _t(f"No se pudo copiar AmericasM: {exc}", f"Could not copy AmericasM: {exc}")
+        env["AMERICASM_MP"] = "1"
+    try:
+        hw = detect_hardware()
+    except Exception:  # noqa: BLE001
+        hw = {}
+    ok, msg = set_console_detail(console, str(hw.get("gpu_vendor") or "").strip().upper() == "NVIDIA")
+    if not ok:
+        cheat_lock(False)
+        return False, msg
+    try:
+        cfg["console"] = console
+        write_config(cfg)
+    except OSError:
+        pass
     global LAUNCH_CHEATS
-    LAUNCH_CHEATS = cheats
+    LAUNCH_CHEATS = "americasm" if americasm else cheats
     try:
         subprocess.Popen(cmd, cwd=base, env=env,
                          creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
@@ -2224,8 +2462,11 @@ def launch_game(console: object = "x", cheats: bool | None = None) -> tuple[bool
         return False, _t(f"No se pudo lanzar: {exc}", f"Could not launch: {exc}")
     if cheats is not None:
         watch_session()
-    label = "Series X" if console == "x" else "Series S"
+    label = {"x": "Series X", "s": "Series S", "ps5": "PS5 Pro"}[console]
     shown = display.upper()
+    if console == "ps5" and 0 < float(hw.get("vram_gb") or 0) < 11.5:
+        return True, _t(f"Lanzando {shown} (PS5 Pro). Aviso: pide 12 GB de VRAM.",
+                        f"Launching {shown} (PS5 Pro). Warning: it needs 12 GB of VRAM.")
     return True, _t(f"Lanzando {shown} ({label})...", f"Launching {shown} ({label})...")
 
 
@@ -2838,6 +3079,8 @@ def state() -> dict:
     return {
         "ok": True,
         "game_running": running,
+        "playtime_s": playtime_seconds(),
+        "last_console": read_config().get("console") or "",
         "settings": read_settings(),
         "stream_budget": read_stream_budget(),
         "allowed": ALLOWED,
@@ -5057,12 +5300,12 @@ def _injectables() -> list[str]:
 _CHEAT_MUTEX = threading.RLock()
 
 
-def cheat_lock(locked: bool) -> tuple[bool, str]:
+def cheat_lock(locked: bool, extra: list[str] | None = None) -> tuple[bool, str]:
     with _CHEAT_MUTEX:
-        return _cheat_lock(locked)
+        return _cheat_lock(locked, extra or [])
 
 
-def _cheat_lock(locked: bool) -> tuple[bool, str]:
+def _cheat_lock(locked: bool, extra: list[str]) -> tuple[bool, str]:
     """locked=True aparta lo inyectable (renombrando); False devuelve lo apartado."""
     store = _cheat_lock_file()
     try:
@@ -5071,6 +5314,7 @@ def _cheat_lock(locked: bool) -> tuple[bool, str]:
         held = []
     try:
         if not locked:
+            bease_americasm.remove(DATA_DIR)
             left = []
             for path in held:
                 try:
@@ -5084,7 +5328,8 @@ def _cheat_lock(locked: bool) -> tuple[bool, str]:
             if held:
                 _write_cheat_lock(left)
             return True, ""
-        targets = _injectables()
+        bease_americasm.remove(DATA_DIR)  # nuestra copia anterior no es un mod del usuario
+        targets = list(dict.fromkeys(_injectables() + [p for p in extra if os.path.isfile(p)]))
         # primero se anota: si algo falla a medias, se puede devolver
         _write_cheat_lock(list(dict.fromkeys(held + targets)))
         for path in targets:
@@ -5142,6 +5387,16 @@ def watch_session(wait_start: float = 180.0, every: float = 5.0) -> threading.Th
     thread = threading.Thread(target=run, daemon=True)
     thread.start()
     return thread
+
+
+def americasm_install() -> tuple[bool, str]:
+    if game_running():
+        return False, _t("Cierra el juego antes de instalar.", "Close the game before installing.")
+    try:
+        version = bease_americasm.install(DATA_DIR)
+    except Exception as exc:  # noqa: BLE001
+        return False, _t(f"No se pudo descargar AmericasM: {exc}", f"Could not download AmericasM: {exc}")
+    return True, _t(f"AmericasM {version} instalado.", f"AmericasM {version} installed.")
 
 
 def menyoo_status() -> dict:
@@ -5377,8 +5632,8 @@ def install_menyoo() -> dict:
                                   f"Could not install Menyoo: {exc}")}
     return {
         "ok": True,
-        "message": _t("Menyoo DX12 4.3.1 instalado en mods. Cierra y vuelve a abrir VODKA para cargarlo.",
-                      "Menyoo DX12 4.3.1 installed in mods. Close and reopen VODKA to load it."),
+        "message": _t(f"Menyoo DX12 {MENYOO_VERSION} instalado en mods. Cierra y vuelve a abrir VODKA para cargarlo.",
+                      f"Menyoo DX12 {MENYOO_VERSION} installed in mods. Close and reopen VODKA to load it."),
         "dll": dll_path,
         "stuff_dir": stuff_dir,
         "files_copied": copied,
@@ -6571,7 +6826,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.2"
+    server_version = "Bease/0.4.3"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -6718,6 +6973,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/config":
                 self._json(200, {"ok": True, **config_info()})
                 return
+            if path == "/api/search/recent":
+                self._json(200, {"ok": True, "items": read_recent_searches()})
+                return
             if path == "/api/feedback":
                 self._json(200, feedback_prompt())
                 return
@@ -6737,6 +6995,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/mods":
                 self._json(200, mods_info())
+                return
+            if path == "/api/americasm":
+                self._json(200, {"version": bease_americasm.installed_version(DATA_DIR)})
                 return
             if path == "/api/launchers":
                 self._json(200, bease_launchers.catalog(sys.modules[__name__]))
@@ -6813,6 +7074,16 @@ class Handler(BaseHTTPRequestHandler):
                 cheats = bool(cheats_in) if isinstance(cheats_in, bool) else None
                 ok, msg = launch_game(data.get("console", "x"), cheats=cheats)
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "game_running": game_running()})
+            elif path == "/api/americasm":
+                action = data.get("action")
+                if action == "install":
+                    ok, msg = americasm_install()
+                elif action == "play":
+                    ok, msg = launch_game(read_config().get("console") or "x", mod="americasm")
+                else:
+                    ok, msg = False, _t("Acción no válida.", "Invalid action.")
+                self._json(200, {"ok": ok, "message": msg,
+                                 "version": bease_americasm.installed_version(DATA_DIR)})
             elif path == "/api/stop":
                 ok, msg = stop_game()
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "game_running": game_running()})
@@ -6838,6 +7109,9 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/settings/import":
                 res = import_settings_file(data.get("path"))
                 self._json(200 if res.get("ok") else 400, res)
+            elif path == "/api/bindings/autocenter":
+                ok, msg = set_auto_center(data.get("value"))
+                self._json(200 if ok else 400, {"ok": ok, "message": msg, "value": read_auto_center()})
             elif path == "/api/stream_budget":
                 ok, msg = set_stream_budget(data.get("value"))
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "stream_budget": read_stream_budget()})
@@ -6954,6 +7228,16 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/update/apply_bease":
                 res = apply_bease_update(data.get("path"))
                 self._json(200 if res.get("ok") else 400, res)
+            elif path == "/api/console":
+                console = str(data.get("console") or "")
+                if console in ("x", "s", "ps5"):
+                    with _STATE_LOCK:
+                        cfg = read_config()
+                        cfg["console"] = console
+                        write_config(cfg)
+                self._json(200, {"ok": console in ("x", "s", "ps5")})
+            elif path == "/api/search/recent":
+                self._json(200, {"ok": True, "items": save_recent_search(data)})
             elif path == "/api/feedback":
                 res = submit_feedback(data.get("vote"))
                 self._json(200 if res.get("ok") else 400, res)

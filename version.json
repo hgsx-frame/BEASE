@@ -1,9 +1,27 @@
 {
-  "version": "0.4.2",
+  "version": "0.4.3",
   "date": "2026-12-21",
-  "notes": "VODKA portable.",
+  "notes": "AmericasM, PS5 Pro, buscador y asistente.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.3",
+      "date": "2026-12-21",
+      "title": "AmericasM, PS5 Pro, buscador y asistente",
+      "changes": [
+        "Inicio: contador de horas jugadas en el botón Jugar (cuenta mientras Bease está abierto).",
+        "Ajustes, mando DualSense: opción de autocentrado de la cámara del vehículo (bindings.ini).",
+        "Nueva lupa en la barra de arriba (Ctrl+K): busca cualquier ajuste o sección y te lleva directo.",
+        "El buscador guarda tus últimas búsquedas en un desplegable.",
+        "Menyoo 4.3.2 (con sus idiomas, incluido chino tradicional) en el instalador nuevo; si actualizas desde Novedades conservas la versión que ya tenías.",
+        "La estimación de rendimiento de Inicio viene plegada y se abre con una flecha.",
+        "Nuevo perfil PS5 Pro junto a Series X y Series S, con los mismos ajustes que VODKA. Bease recuerda el último perfil jugado.",
+        "El perfil elegido (Series X, Series S o PS5 Pro) se guarda al cerrar Bease.",
+        "AmericasM: nuevo multijugador en Online y Amigos; Bease lo descarga de su GitHub y aparta Menyoo mientras juegas.",
+        "Modo inglés: traducidos los textos que seguían en español.",
+        "Nuevo botón «Asistente» abajo: instalación o solución de problemas."
+      ]
+    },
     {
       "version": "0.4.2",
       "date": "2026-12-21",
@@ -108,6 +126,24 @@
   },
   "changelog_en": [
     {
+      "version": "0.4.3",
+      "date": "2026-12-21",
+      "title": "AmericasM, PS5 Pro, search and assistant",
+      "changes": [
+        "Home: playtime counter on the Play button (counts while Bease is open).",
+        "Settings, DualSense controller: vehicle camera auto-center option (bindings.ini).",
+        "New search in the top bar (Ctrl+K): find any setting or section and jump straight to it.",
+        "The search keeps your recent searches in a dropdown.",
+        "Menyoo 4.3.2 (with its languages, including Traditional Chinese) in the new installer; updating from News keeps the version you already had.",
+        "The performance estimate on Home starts collapsed and opens with an arrow.",
+        "New PS5 Pro profile next to Series X and Series S, with the same settings as VODKA. Bease remembers the last profile played.",
+        "The selected profile (Series X, Series S or PS5 Pro) is kept after closing Bease.",
+        "AmericasM: new multiplayer in Online and Friends; Bease downloads it from its GitHub and sets Menyoo aside while you play.",
+        "English mode: translated the texts that were still in Spanish.",
+        "New \"Assistant\" button at the bottom: setup or troubleshooting."
+      ]
+    },
+    {
       "version": "0.4.2",
       "date": "2026-12-21",
       "title": "Portable VODKA",
@@ -118,6 +154,110 @@
         "The VODKA version is read from the executable.",
         "Setup wizard, step 1: you can load your settings.ini.",
         "The bundled VODKA reminder no longer shows when you use your own launcher."
+      ]
+    },
+    {
+      "version": "0.4.1",
+      "date": "2026-12-21",
+      "title": "Optimize, launchers, SixM and compatibility",
+      "changes": [
+        "Monitor > Optimize: finds open apps you don't need while playing and lets you close them one by one.",
+        "VODKA updates from the Bease repository: if a newer modified build is there, News offers it.",
+        "News and setup wizard: several launchers that work on AMD and NVIDIA, which you can switch, update or remove.",
+        "SixM built in: server directory, favourites and direct connect, with a new logo.",
+        "Mods: no size limit, grouped by pack and with one switch to disable them all.",
+        "Saves: the wizard imports ZIP files and loose files.",
+        "Settings: visual-glitch troubleshooter and an adaptive-triggers option for controllers.",
+        "Frame Warp is downloaded and installed when you turn it on.",
+        "Home: quick access to saved profiles, and the intro animation can be skipped with a click.",
+        "Interface: dropdowns that match the theme and spacing fixes.",
+        "Bease can be pinned to the taskbar.",
+        "Compatibility: VODKA installs on clean PCs, Visual C++ is included, works without WebView2 (using Edge or Chrome), fits small screens and accepts paths with special characters."
+      ]
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-19",
+      "title": "Per-room cheats, nicknames, Windows notifications and Bease-style Menyoo menu",
+      "changes": [
+        "Online > Create room: new “Enable cheats” option, off by default. Without it, Bease uses the online-only Menyoo and sets other injectable mods aside while you play in the room (restored afterwards).",
+        "Monitor > Troubleshooter: button to apply the recommended settings for each error that has an automatic fix.",
+        "Friends: long names are no longer cut off, you can nickname each friend and choose your own, synced with Menyoo.",
+        "Bease notifications in the bottom-right corner: friends added, invites and Menyoo server messages.",
+        "Menyoo menu restyled to match Bease.",
+        "Invite-based online play and Discord sign-in handled from the launcher.",
+        "DLSS 5 on RTX 40: safe setting applied on save.",
+        "Friends: Discord friends now show whether they're playing the story, in a Bease room, or just sitting in the launcher.",
+        "Bease friends: if a friend has Discord linked, their profile picture now shows in the list.",
+        "Invite to room via Discord: the button briefly disables while sending so it can't be sent twice.",
+        "Dedicated rooms: 2-minute reserved slot to reconnect without losing your spot if the connection drops.",
+        "Home: the Cheats button now matches Play's width, and the \"All good\" check has its own panel on the right.",
+        "Fixed: the Play button could overflow past the profile selector's frame on some displays.",
+        "Updating from 0.3.7: close Bease after pressing update so it gets applied."
+      ]
+    },
+    {
+      "version": "0.3.7",
+      "date": "2026-12-18",
+      "title": "VODKA included with Bease overlay, Mods, assistant, dark theme and performance",
+      "changes": [
+        "VODKA included in Bease: install it all in one go (vodka.exe rebuilt with Bease-style overlay, runtimes and Series X / Series S launchers) from the assistant or from What's New.",
+        "Bease-style VODKA overlay (option 2, embedded in vodka.exe): intro/splash when opening the F10 menu, “BEASE | Settings” window, rounded corners, pill-style selection band and slate dark theme with relief, white letters with bloom and bright gold.",
+        "New Mods tab: .asi/.dll plugins and folders from VODKA's mods folder; enable/disable, install ZIP and delete with backup. Locked while VODKA is open.",
+        "Saved games in Backups: export to ZIP, import with automatic backup of the current ones and open the folder.",
+        "First-run assistant in 5 steps: game and VODKA folders, saves, theme/fonts/sound, PC components with estimated performance and recommended profile. Can be reopened from Settings.",
+        "Slate dark theme with relief and bloom, 4 font packs (Snow, Modern, Classic, Mono) and 3 sound packs (Snow, Crystal, Retro 8-bit) in Environment and in the assistant.",
+        "Estimated performance based on your real hardware (GPU, VRAM, CPU and RAM) for Series X and Series S at 1080p, 1440p and 4K.",
+        "Recommended Series X profile (the stable one used, stream budget 2600) and Series S profile (the one used before, stream budget 3200), applicable with one click and a settings.ini backup.",
+        "Bease and VODKA updates from the same manifest: Bease downloads, applies when closed and reopens; VODKA updates while keeping mods, settings and saves.",
+        "Launchers no longer carry LARP_OVERLAY_THEME: Bease passes the overlay theme (bease or bease-dark) when launching.",
+        "“Bease · VODKA Control 0.3.7” window. Online mode is left for later."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-18",
+      "title": "Final portable edition (superseded by 0.3.7)",
+      "changes": [
+        "Portable package: includes embedded Python and everything needed; opens with a double click on any Windows 10/11 without installing anything.",
+        "Taskbar icon fixed: custom icon at all sizes (16 to 256 px) and direct application to the window.",
+        "VODKA folder detected and configurable in Settings: works even if VODKA is in another path.",
+        "Rating popup on the 4th or 5th launch: “Are you enjoying Bease?” with Yes / No and a shared anonymous counter.",
+        "Cleaner interface: removed unnecessary cards and texts; simpler What's New.",
+        "Built-in updates against the official repository and log export for support."
+      ]
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-12-18",
+      "title": "Snow Edition: the window dresses for winter",
+      "changes": [
+        "Custom title bar with native drag, minimize, maximize/restore and close; the window no longer uses the Windows frame.",
+        "Bease custom icon (white snowflake on a blue square) in the window, taskbar and tab.",
+        "Animated intro on open: spinning snowflake, BEASE letters, SNOW EDITION in animated gold and loading bar; can be skipped with one click.",
+        "Full Christmas mode: garland with bulbs and baubles, Santa hat, tree in the bar, gifts, shooting star and golden sparkles; can be disabled.",
+        "Different synthesized sounds for hover, click, tabs, switches, dropdowns, save, error, launch and stop; volume and sound test in the Environment popover.",
+        "Snow with depth, wind and golden flakes at Christmas, with an option to turn it off.",
+        "Launch animation: veil with rings, steps (prepare, start, wait for process), progress bar, confetti and success or error result.",
+        "New Free config tab with the 126 settings from VODKA's F10 menu, search, filters (All, F10 menu, Untested, Modified) and collapsible group.",
+        "Full settings.ini text editor with validation, warnings for unknown keys or odd values and automatic backup.",
+        "Custom dropdown menus with glass, 3D relief, keyboard, letter search and sound; native selects are gone.",
+        "Export logs to a ZIP in Documents\\Bease exportaciones with logs, settings.ini, launchers, preferences, version, state and system summary.",
+        "Visual settings: thicker title lettering, SNOW EDITION in animated gold, 3D buttons, tabs with sliding indicator, cards with light and gentle tilt.",
+        "Updates against the hgsx-frame/BEASE repository with a version.json manifest and download button."
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-18",
+      "title": "Bease's first snowfall",
+      "changes": [
+        "Snow-themed interface: white, gray and strong blue, 3D buttons, animated tabs and moving snowflakes.",
+        "Home: launch VODKA on Series X or Series S, stop the game and see live status (base fps, presented, VRAM and reflections).",
+        "Settings: edit settings.ini with validation and automatic backup; locked while VODKA is open.",
+        "Monitor: fps graph, VRAM vs budget, headroom, pressure level, DLSS, water reflections and errors.",
+        "Backups: history of settings.ini backups with one-click restore.",
+        "What's New: changelog and update checks against a version.json manifest in a git repo."
       ]
     }
   ]

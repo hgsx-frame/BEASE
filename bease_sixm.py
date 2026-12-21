@@ -87,6 +87,14 @@ _STATE_RE = re.compile(r"^[A-Za-z0-9_-]{16,128}$")
 _CHALLENGE_RE = re.compile(r"^[A-Za-z0-9_-]{43}$")
 
 
+def _t(es: str, en: str) -> str:
+    try:
+        import bease_server
+        return bease_server._t(es, en)
+    except Exception:  # noqa: BLE001
+        return es
+
+
 def _bease_data_dir() -> str:
     home = os.environ.get("BEASE_HOME", "")
     if home:
@@ -670,11 +678,11 @@ class _CallbackHandler(BaseHTTPRequestHandler):
         with _LOGIN_LOCK:
             session = _LOGIN
         if session is None:
-            self._page(404, "SixM", "No hay un inicio de sesión activo en Bease.")
+            self._page(404, "SixM", _t("No hay un inicio de sesión activo en Bease.", "There is no active sign-in in Bease."))
             return
         parts = urllib.parse.urlsplit(self.path)
         if parts.path != session.callback_path:
-            self._page(404, "SixM", "Página no encontrada.")
+            self._page(404, "SixM", _t("Página no encontrada.", "Page not found."))
             return
         qs = urllib.parse.parse_qs(parts.query, keep_blank_values=True)
         def first(key):
@@ -684,24 +692,24 @@ class _CallbackHandler(BaseHTTPRequestHandler):
         error = first("error")
         code = first("code")
         if not state or not hmac.compare_digest(state, session.state):
-            self._page(400, "Enlace no válido", "Este aviso no corresponde al inicio de sesión que abrió Bease.")
+            self._page(400, _t("Enlace no válido", "Invalid link"), _t("Este aviso no corresponde al inicio de sesión que abrió Bease.", "This notice does not match the sign-in Bease opened."))
             return
         if error:
             msg = "Inicio de sesión cancelado en el navegador."
             _settle_login(session, "cancelled", msg)
-            self._page(200, "Inicio cancelado", "Puedes cerrar esta pestaña y volver a Bease.")
+            self._page(200, _t("Inicio cancelado", "Sign-in cancelled"), _t("Puedes cerrar esta pestaña y volver a Bease.", "You can close this tab and go back to Bease."))
             return
         if not code or not _CODE_RE.match(code):
             _settle_login(session, "error", "El navegador devolvió un código de inicio de sesión no válido.")
-            self._page(400, "Código no válido", "Vuelve a Bease e inténtalo de nuevo.")
+            self._page(400, _t("Código no válido", "Invalid code"), _t("Vuelve a Bease e inténtalo de nuevo.", "Go back to Bease and try again."))
             return
         with _LOGIN_LOCK:
             if session.exchanging or session.settled:
-                self._page(200, "SixM", "Este inicio de sesión ya se está procesando en Bease.")
+                self._page(200, "SixM", _t("Este inicio de sesión ya se está procesando en Bease.", "Bease is already processing this sign-in."))
                 return
             session.exchanging = True
-        self._page(200, "Ya puedes volver a Bease",
-                   "SixM terminó de autorizar el inicio de sesión. Vuelve a la ventana de Bease.")
+        self._page(200, _t("Ya puedes volver a Bease", "You can go back to Bease"),
+                   _t("SixM terminó de autorizar el inicio de sesión. Vuelve a la ventana de Bease.", "SixM finished authorizing the sign-in. Go back to the Bease window."))
         threading.Thread(target=_exchange_and_finish, args=(session, code), daemon=True,
                          name="bease-sixm-token").start()
 

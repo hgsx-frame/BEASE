@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.4.2</title>
+  <title>Bease · VODKA Control 0.4.3</title>
   <link rel="icon" type="image/png" href="assets/bease.png">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -112,7 +112,7 @@
         <span class="gold-text intro-edition">SNOW EDITION</span>
         <i class="gold-line"></i>
       </div>
-      <div class="intro-sub">VODKA CONTROL · 0.4.2</div>
+      <div class="intro-sub">VODKA CONTROL · 0.4.3</div>
       <div class="intro-bar"><i></i></div>
       <div class="intro-hint">clic para entrar</div>
     </div>
@@ -165,7 +165,7 @@
             <circle cx="12" cy="3.2" r="1.7" fill="#ffd45c"/>
           </svg>
         </span>
-        <span class="tb-ver" id="tbVer">v0.4.2 · Launcher —</span>
+        <span class="tb-ver" id="tbVer">v0.4.3 · Launcher —</span>
       </div>
       <div class="tb-drag" id="tbDrag" title="Arrastra la ventana"></div>
       <div class="tb-controls no-drag">
@@ -199,7 +199,7 @@
         </div>
         <div class="brand-text">
           <h1>BEASE</h1>
-          <span>VODKA CONTROL · v0.4.2</span>
+          <span>VODKA CONTROL · v0.4.3</span>
         </div>
       </div>
 
@@ -243,6 +243,16 @@
         </button>
       </nav>
 
+      <div class="search" id="search">
+        <button class="search-btn" id="searchBtn" type="button" title="Buscar (Ctrl+K)" aria-label="Buscar" aria-expanded="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+        </button>
+        <input id="searchInput" type="text" placeholder="Buscar ajustes, mods..." autocomplete="off" spellcheck="false" tabindex="-1" aria-label="Buscar">
+        <ul class="search-list" id="searchList" role="listbox" hidden></ul>
+        <button class="search-recent" id="searchRecent" type="button" aria-haspopup="listbox" aria-expanded="false">Recientes <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg></button>
+        <ul class="search-list recent-list" id="recentList" role="listbox" hidden></ul>
+      </div>
+
       <div class="status-pill" id="statusPill" title="Estado de VODKA">
         <span class="dot"></span>
         <span id="statusText">En espera</span>
@@ -285,6 +295,10 @@
                   <strong>Series S</strong>
                   <small>lanzador clásico</small>
                 </button>
+                <button class="seg-btn" data-profile="ps5" data-sfx="toggle">
+                  <strong>PS5 Pro</strong>
+                  <small>pide 12 GB de VRAM</small>
+                </button>
               </div>
             </div>
 
@@ -296,6 +310,7 @@
                     <span id="launchLabel">Jugar · Series X</span>
                     <small>Launcher — · clima dinámico</small>
                   </span>
+                  <span class="btn-hours" title="Horas jugadas con Bease abierto"><b id="playHours">0 min</b><small>jugadas</small></span>
                   <span class="btn-spark" aria-hidden="true"></span>
                 </button>
                 <button class="btn btn-ghost btn-cheats" id="btnHomeCheats" type="button" data-sfx="toggle" aria-pressed="false" title="Activa el menú completo de Menyoo al jugar en solitario">
@@ -359,7 +374,7 @@
           </div>
         </div>
 
-        <div class="section-card glass" id="perfCard">
+        <div class="section-card glass collapsed" id="perfCard">
           <div class="card-head">
             <div>
               <span class="kicker plain" style="margin-bottom:4px">TU PC Y RENDIMIENTO ESTIMADO</span>
@@ -369,6 +384,9 @@
               <button class="btn btn-ghost btn-mini" id="btnDetectAgain" type="button" data-sfx="click">
                 <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
                 Volver a detectar
+              </button>
+              <button class="btn btn-ghost btn-mini perf-toggle" id="btnPerfToggle" type="button" data-sfx="click" aria-expanded="false" aria-controls="homePerfBody" aria-label="Mostrar u ocultar la estimación">
+                <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
               </button>
             </div>
           </div>
@@ -396,7 +414,7 @@
           <div>
             <span class="kicker plain">MENYOO ONLINE Y SIXM · SALAS Y SERVIDORES</span>
             <h2>Online</h2>
-            <p>Juega online con Menyoo 4.3.1 o entra en los servidores de SixM (el multijugador del juego). Menyoo te pide conectar Discord; SixM usa su propia cuenta y su launcher.</p>
+            <p>Juega online con Menyoo o entra en los servidores de SixM (el multijugador del juego). Menyoo te pide conectar Discord; SixM usa su propia cuenta y su launcher.</p>
           </div>
           <div class="head-actions">
             <div class="relay-chips" id="onlineRelays"></div>
@@ -410,6 +428,7 @@
         <div class="online-subtabs" role="tablist" aria-label="Tipo de online">
           <button class="online-subtab active" id="btnOnlineModeMenyoo" type="button" role="tab" aria-selected="true" data-online-mode="menyoo" data-sfx="click">Menyoo Online</button>
           <button class="online-subtab" id="btnOnlineModeSixm" type="button" role="tab" aria-selected="false" data-online-mode="sixm" data-sfx="click">SixM</button>
+          <button class="online-subtab" id="btnOnlineModeAmericasm" type="button" role="tab" aria-selected="false" data-online-mode="americasm" data-sfx="click">AmericasM</button>
         </div>
 
         <div id="onlineSubMenyoo">
@@ -526,6 +545,39 @@
         </div>
         </div>
 
+        <div id="onlineSubAmericasm" class="hidden">
+          <div class="card glass am-card">
+            <div class="am-head">
+              <div class="online-card-head">
+                <span class="sixm-mark am-mark" aria-hidden="true">AM</span>
+                <div>
+                  <strong>AmericasM · multijugador del juego</strong>
+                  <small>Otro online, con sus propios servidores. Bease lo descarga de su GitHub oficial y solo lo activa al jugar desde aquí; Menyoo se aparta mientras tanto.</small>
+                </div>
+              </div>
+              <span class="am-badge"><span class="stat-chip" id="amState">Sin instalar</span><span class="stat-chip" id="amVersion" data-no-i18n hidden></span></span>
+            </div>
+            <div class="online-card-foot">
+              <button class="btn btn-primary" id="amPlay" type="button" data-sfx="click" disabled>Jugar con AmericasM</button>
+              <button class="btn btn-ghost btn-mini" id="amInstall" type="button" data-sfx="click">Instalar AmericasM</button>
+              <span class="am-msg" id="amMessage" role="status"></span>
+            </div>
+          </div>
+          <div class="card glass am-card">
+            <div class="online-card-head">
+              <span class="online-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.5v17M3.5 12h17"/></svg></span>
+              <div>
+                <strong>Entrar en un servidor</strong>
+                <small>Escribe la dirección, copia el comando y, ya en el juego, pulsa F8 y pégalo.</small>
+              </div>
+            </div>
+            <div class="am-connect">
+              <label class="online-field"><span>Dirección del servidor</span><input id="amAddress" type="text" maxlength="128" placeholder="ip:puerto" autocomplete="off" spellcheck="false"></label>
+              <button class="btn btn-ghost btn-mini" id="amCopy" type="button" data-sfx="click">Copiar comando</button>
+            </div>
+          </div>
+        </div>
+
         <div id="onlineSubSixm" class="hidden">
           <div class="card glass sixm-status-card">
             <div class="online-card-head">
@@ -604,6 +656,7 @@
             <p>Añade amigos con su código Bease, mira quién está jugando y únete a su sala con un clic. Los amigos de Bease no dependen de Discord; Discord se usa solo para tu nombre y avatar al jugar online.</p>
           </div>
           <div class="head-actions">
+            <button class="btn btn-ghost btn-mini" id="btnFriendsAmericasm" type="button" data-sfx="click">Jugar con AmericasM</button>
             <button class="btn btn-ghost btn-mini" id="btnFriendsRefresh" type="button" data-sfx="click">
               <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
               Actualizar
@@ -841,6 +894,14 @@
           <div class="pop-row">
             <div class="pop-info"><strong>Vibración háptica</strong><span>Vibración fina del DualSense.</span></div>
             <label class="switch"><input type="checkbox" id="chkDsHaptics" data-ds-key="ds_haptics" role="switch" aria-label="Vibración háptica"><span class="slider"></span></label>
+          </div>
+          <div class="pop-row">
+            <div class="pop-info"><strong>Autocentrado de cámara</strong><span>Si la cámara del vehículo vuelve detrás de ti (bindings.ini).</span></div>
+            <div class="pop-chips" role="group" aria-label="Autocentrado de cámara">
+              <button class="chip-btn" type="button" data-autocenter="auto" data-sfx="none">Automático</button>
+              <button class="chip-btn" type="button" data-autocenter="on" data-sfx="none">Activado</button>
+              <button class="chip-btn" type="button" data-autocenter="off" data-sfx="none">Desactivado</button>
+            </div>
           </div>
         </div>
 
@@ -1148,11 +1209,12 @@
       <span class="foot-brand">BEASE</span>
       <span class="foot-gold gold-text">VODKA CONTROL</span>
       <span class="dot-sep"></span>
-      <span id="footVersion">v0.4.2</span>
+      <span id="footVersion">v0.4.3</span>
       <span class="dot-sep"></span>
       <span id="footVodka">Launcher —</span>
       <span class="dot-sep"></span>
       <span id="clock">—</span>
+      <button class="link-btn" id="btnHelper" type="button" data-sfx="click" aria-haspopup="dialog">Asistente</button>
       <button class="link-btn" id="btnVisualFix" type="button" data-sfx="click">Error visual</button>
       <a id="btnSuggestions" class="link-btn suggestions-link" href="https://discord.gg/uRyqwdjZH" target="_blank" rel="noopener noreferrer" data-sfx="click" title="Sugerencias y avisos en Discord">Sugerencias</a>
       <a id="kofiTipBtn" class="kofi-fab" href="https://ko-fi.com/S2P42COIXY" target="_blank" rel="noopener noreferrer" data-sfx="click" aria-label="Enviar propina por Ko-fi (abre ko-fi.com en el navegador)" title="Enviar propina por Ko-fi">
@@ -1504,6 +1566,23 @@
     </div>
   </div>
 
+  <div id="helperModal" class="modal" aria-hidden="true">
+    <div class="modal-card glass helper-card" role="dialog" aria-modal="true" aria-labelledby="helperTitle">
+      <h3 id="helperTitle">¿Qué asistente necesitas?</h3>
+      <button class="helper-option" id="helperSetup" type="button" data-sfx="click">
+        <strong>Asistente de instalación</strong>
+        <small>Carpetas, partidas, estilo y perfil, paso a paso.</small>
+      </button>
+      <button class="helper-option" id="helperProblems" type="button" data-sfx="click">
+        <strong>Asistente de problemas</strong>
+        <small>Abre el solucionador de problemas en Monitor.</small>
+      </button>
+      <div class="modal-actions">
+        <button class="btn btn-ghost btn-mini" id="helperClose" type="button" data-sfx="close">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="visualFixModal" class="modal" aria-hidden="true">
     <div class="modal-card glass visual-fix-card" role="dialog" aria-modal="true" aria-labelledby="visualFixTitle">
       <h3 id="visualFixTitle">Solucionar un error visual</h3>
@@ -1557,5 +1636,7 @@
   <script src="snow.js"></script>
   <script src="i18n.js"></script>
   <script src="app.js"></script>
+  <script src="search.js"></script>
+  <script src="americasm.js"></script>
 </body>
 </html>

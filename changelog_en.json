@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.4.3",
+    "date": "2026-12-21",
+    "title": "AmericasM, PS5 Pro, search and assistant",
+    "changes": [
+      "Home: playtime counter on the Play button (counts while Bease is open).",
+      "Settings, DualSense controller: vehicle camera auto-center option (bindings.ini).",
+      "New search in the top bar (Ctrl+K): find any setting or section and jump straight to it.",
+      "The search keeps your recent searches in a dropdown.",
+      "Menyoo 4.3.2 (with its languages, including Traditional Chinese) in the new installer; updating from News keeps the version you already had.",
+      "The performance estimate on Home starts collapsed and opens with an arrow.",
+      "New PS5 Pro profile next to Series X and Series S, with the same settings as VODKA. Bease remembers the last profile played.",
+      "The selected profile (Series X, Series S or PS5 Pro) is kept after closing Bease.",
+      "AmericasM: new multiplayer in Online and Friends; Bease downloads it from its GitHub and sets Menyoo aside while you play.",
+      "English mode: translated the texts that were still in Spanish.",
+      "New \"Assistant\" button at the bottom: setup or troubleshooting."
+    ]
+  },
+  {
     "version": "0.4.2",
     "date": "2026-12-21",
     "title": "Portable VODKA",

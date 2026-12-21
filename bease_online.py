@@ -31,9 +31,10 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 import bease_portmap
+import bease_presence
 import bease_toast
 
-VERSION = "0.4.2"
+VERSION = "0.4.3"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
@@ -1280,6 +1281,9 @@ def _parse_relationships(items, source):
         activities = presence.get("activities") if isinstance(presence, dict) else None
         if not isinstance(activities, list):
             activities = user.get("activities") if isinstance(user.get("activities"), list) else []
+        # Las relaciones por RPC traen una sola actividad en `activity`.
+        if not activities and isinstance(presence.get("activity"), dict):
+            activities = [presence["activity"]]
         playing = False
         kind = ""  # "room" | "solo" | "launcher"
         room_name = ""
@@ -1312,7 +1316,9 @@ def _parse_relationships(items, source):
             party_id = str(party.get("id") or "")
             size = party.get("size") if isinstance(party.get("size"), list) else []
             has_party = bool(party_id or size)
-            if has_party or jc:
+            if party_id.startswith("bease-friend-"):  # oferta de amistad, no una sala
+                kind = "launcher"
+            elif has_party or jc:
                 kind = "room"
                 room_name = details or name or display
                 try:
@@ -1418,7 +1424,7 @@ def _http_json(url, method="GET", headers=None, data=None, timeout=10.0):
 def _fetch_user_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.4.2"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.4.3"})
     if st != 200 or not isinstance(obj, dict):
         return None, err or f"http_{st}"
     uid = str(obj.get("id") or "")
@@ -1452,7 +1458,7 @@ def _refresh_oauth_token_if_needed():
     body = urllib.parse.urlencode({"client_id": cid, "grant_type": "refresh_token", "refresh_token": rt}).encode()
     st, obj, _err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.4.2"})
+        "User-Agent": "Bease/0.4.3"})
     if st == 200 and isinstance(obj, dict) and obj.get("access_token"):
         newtok = {"access_token": obj["access_token"], "refresh_token": obj.get("refresh_token") or rt,
                   "token_type": obj.get("token_type") or "Bearer",
@@ -1474,7 +1480,7 @@ def _refresh_oauth_token_if_needed():
 def _fetch_relationships_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me/relationships", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.4.2"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.4.3"})
     if st == 200 and isinstance(obj, list):
         return obj, None, False
     if st in (401, 403):
@@ -1602,7 +1608,7 @@ def _exchange_oauth_code(mgr, code):
     }).encode("utf-8")
     st, obj, err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.4.2"}, timeout=12.0)
+        "User-Agent": "Bease/0.4.3"}, timeout=12.0)
     if st != 200 or not isinstance(obj, dict) or not obj.get("access_token"):
         raise _RPCError("token_exchange_failed" + (":" + str(err)[:60] if err else ""))
     return {"access_token": str(obj["access_token"]),
@@ -2008,6 +2014,9 @@ def _game_running_cached():
 
 
 def _solo_activity():
+    if _srv().LAUNCH_CHEATS == "americasm":
+        return {"details": "AmericasM", "state": _t("Jugando online", "Playing online"),
+                "assets": {"large_image": "bease", "large_text": "Bease"}, "instance": True}
     return {
         "details": _t("The game \u2014 Historia", "The game \u2014 Story"),
         "state": _t("Jugando en solitario", "Playing solo"),
@@ -2460,7 +2469,52 @@ def _friend_view_item(it, servers):
         out["playing"] = True
         out["room"] = room
         out["can_join"] = not room["full"]
+        out["status"] = "online"
+        return out
+    seen = bease_presence.lookup(it["secret"])
+    if seen is None or seen["s"] == "offline":
+        seen = _discord_status_of(it.get("avatar_url")) or seen
+    if seen:
+        out["status"] = seen["s"]
+        out["status_room"] = seen["r"]
+        out["playing"] = seen["s"] in ("story", "online")
     return out
+
+
+def _discord_status_of(avatar_url):
+    """Si el amigo Bease también es amigo de Discord (mismo id en el avatar), usa su actividad."""
+    m = re.search(r"/avatars/([0-9]{5,25})/", str(avatar_url or ""))
+    if not m:
+        return None
+    with _LOCK:
+        f = next((f for f in (_SESSION.get("friends") or []) if f.get("id") == m.group(1)), None)
+    s = {"room": "online", "solo": "story", "launcher": "launcher"}.get((f or {}).get("kind"))
+    return {"s": s, "r": str(f.get("room_name") or "") if s == "online" else ""} if s else None
+
+
+def _sync_friend_presence():
+    if not bease_presence.url():
+        return
+    with _LOCK:
+        room, pend = _ROOM, _PENDING
+    name = ""
+    if room or pend:
+        status, name = "online", str((room or {}).get("name") or (pend or {}).get("server_name") or "")
+    else:
+        status = "story" if _game_running_cached() else "launcher"
+        if status == "story" and _srv().LAUNCH_CHEATS == "americasm":
+            status, name = "online", "AmericasM"
+
+    if not bease_presence.due(status, name):
+        return
+
+    def secrets_of_friends():
+        with _FRIENDS_LOCK:
+            return [f["secret"] for f in _friends_load()]
+
+    with _FRIENDS_LOCK:
+        secret = _friend_identity_load()["secret"]
+    bease_presence.tick(secret, status, name, secrets_of_friends)
 
 
 def _friends_view():
@@ -3591,6 +3645,7 @@ def _worker_loop():
                 _rpc_ensure()  # sin conexion no llega el "Unirse" (lleva su propio freno)
                 _process_incoming()
             _sync_presence()
+            _sync_friend_presence()
         except Exception:  # noqa: BLE001
             pass
         time.sleep(0.35)

@@ -42,7 +42,7 @@ ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.4.2"
+APP_TITLE = "Bease · VODKA Control 0.4.3"
 
 
 def theme_accent(theme) -> str:
@@ -149,7 +149,7 @@ def run_edge_fallback(port: int) -> None:
     browser = find_browser()
     if not browser:
         try:
-            ctypes.windll.user32.MessageBoxW(0, "No se encontró WebView2, Edge ni Chrome para dibujar la interfaz de Bease.", "Bease", 0x10)
+            ctypes.windll.user32.MessageBoxW(0, srv._t("No se encontró WebView2, Edge ni Chrome para dibujar la interfaz de Bease.", "WebView2, Edge or Chrome was not found to draw the Bease interface."), "Bease", 0x10)
         except Exception:  # noqa: BLE001
             pass
         return
@@ -334,13 +334,13 @@ def run_native(port: int) -> None:
                         kind = getattr(getattr(_wv, "FileDialog", None), "OPEN", 10)
                     k = str(kinds or "zip").lower()
                     if k == "ini":
-                        args = {"file_types": ("Ajustes INI (*.ini)", "Todos los archivos (*.*)")}
+                        args = {"file_types": (srv._t("Ajustes INI (*.ini)", "INI settings (*.ini)"), srv._t("Todos los archivos (*.*)", "All files (*.*)"))}
                     elif k == "archive":
-                        args = {"file_types": ("ZIP o mods (*.zip;*.asi;*.dll)", "Todos los archivos (*.*)")}
+                        args = {"file_types": (srv._t("ZIP o mods (*.zip;*.asi;*.dll)", "ZIP or mods (*.zip;*.asi;*.dll)"), srv._t("Todos los archivos (*.*)", "All files (*.*)"))}
                     elif k in ("all", "saves"):
-                        args = {"file_types": ("Todos los archivos (*.*)",)}
+                        args = {"file_types": (srv._t("Todos los archivos (*.*)", "All files (*.*)"),)}
                     else:
-                        args = {"file_types": ("Archivos ZIP (*.zip)", "Todos los archivos (*.*)")}
+                        args = {"file_types": (srv._t("Archivos ZIP (*.zip)", "ZIP files (*.zip)"), srv._t("Todos los archivos (*.*)", "All files (*.*)"))}
                 d = ""
                 try:
                     cand = srv._clean_dir(start)
@@ -455,6 +455,7 @@ def main() -> int:
     # detectar la GPU tarda ~1,5 s: se hace mientras se abre la ventana
     threading.Thread(target=srv.detect_hardware, daemon=True).start()
     srv.watch_session(wait_start=0)  # devuelve mods apartados si Bease se cerro a media partida
+    srv.track_playtime()
     try:
         import bease_toast
         bease_toast.watch(lambda: [os.path.join(d, "bease_toasts.jsonl") for d in
