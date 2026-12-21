@@ -299,11 +299,12 @@ def _clean_dir(value: object) -> str:
     return value.strip().strip('"').strip()
 
 
-LAUNCHER_KINDS = ("auto", "vodka", "tequila", "larp", "gui", "custom")
+LAUNCHER_KINDS = ("auto", "vodka", "tequila", "larp", "bogdy", "gui", "custom")
 _LAUNCHER_NAMES = {
     "vodka": "VODKA",
     "tequila": "Tequila",
     "larp": "LARP",
+    "bogdy": "VIctory Bogdy",
     "gui": "Launcher",
     "custom": "Launcher",
 }
@@ -378,6 +379,8 @@ def _pick_exe(path: str, cfg: dict | None = None) -> str:
         cand = f"{kind}.exe"
         if os.path.isfile(os.path.join(path, cand)):
             return cand
+    if kind == "bogdy" and os.path.isfile(os.path.join(path, BOGDY_LAUNCHER_EXE)):
+        return BOGDY_LAUNCHER_EXE
     if kind == "gui":
         exes = _root_exes(path)
         gui = [n for n in exes if _is_gui_candidate_name(n)]
@@ -399,6 +402,9 @@ def _pick_exe(path: str, cfg: dict | None = None) -> str:
     return _auto_pick_exe(path)
 
 
+BOGDY_LAUNCHER_EXE = "VIctory-Bogdy-Launcher.exe"
+
+
 def _launcher_kind_from_name(exe_name: str, forced_kind: str = "auto") -> str:
     low = os.path.basename(str(exe_name or "")).casefold()
     stem = os.path.splitext(low)[0]
@@ -406,6 +412,8 @@ def _launcher_kind_from_name(exe_name: str, forced_kind: str = "auto") -> str:
         kind = "vodka"
     elif low == "tequila.exe":
         kind = "tequila"
+    elif low == BOGDY_LAUNCHER_EXE.casefold():
+        kind = "bogdy"
     elif "larp" in stem and "launcher" not in stem:
         kind = "larp"
     elif _GUI_LAUNCHER_RE.match(low) or stem == "launcher" or stem.startswith("launcher-"):
@@ -421,7 +429,7 @@ def _launcher_kind_from_name(exe_name: str, forced_kind: str = "auto") -> str:
 def _launcher_mode(kind: str) -> str:
     if kind in ("vodka", "tequila", "larp"):
         return "cli"
-    if kind == "gui":
+    if kind in ("gui", "bogdy"):
         return "gui"
     return "custom"
 
@@ -640,8 +648,14 @@ def other_progress() -> str:
 
 
 def saves_dir() -> str:
-    cfg = _clean_dir(read_config().get("saves_dir"))
-    return os.path.abspath(cfg) if cfg else os.path.join(SETTINGS_DIR, "saves")
+    config = read_config()
+    cfg = _clean_dir(config.get("saves_dir"))
+    if cfg:
+        return os.path.abspath(cfg)
+    local = os.environ.get("LOCALAPPDATA")
+    if local and _launcher_details(None, config).get("kind") == "bogdy":
+        return os.path.join(local, "VIctoryBogdy", "data", "7952987A", "saves")
+    return os.path.join(SETTINGS_DIR, "saves")
 
 
 def _payload_runtimes(path: str) -> list[str]:
@@ -1148,6 +1162,8 @@ def _launcher_process_names(det: dict | None = None) -> list[str]:
     det = det if isinstance(det, dict) else _launcher_details(None, read_config())
     if not det.get("found"):
         return []
+    if det.get("kind") == "bogdy":
+        return ["victory-amd"]  # el juego es su motor; su ventana de launcher abierta no cuenta
     base = det.get("dir") or ""
     exe = det.get("exe") or ""
     stem = os.path.splitext(exe)[0]

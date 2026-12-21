@@ -61,6 +61,8 @@
     {
       title: 'Imagen y escalado', icon: 'image',
       items: [
+        { key: 'upscaler', label: 'FSR 4', hint: 'Reescalador de AMD. Usa FSR 4 si tu Radeon y su driver lo admiten; si no, FSR 3.1.', type: 'dropdown', amdOnly: true,
+          options: [{ value: 'fsr', label: 'FSR 4' }, { value: 'xess', label: 'XeSS' }, { value: 'off', label: 'Desactivado (nativo)' }] },
         { key: 'upscaler_mode', label: 'Escalado (DLSS)', hint: 'Resolución interna antes de reescalar a 1920x1080. Equilibrado = 1120x624.', type: 'dropdown' },
         { key: 'frame_generation', label: 'Generación de fotogramas', hint: 'Fotogramas intermedios (no suben los fps base, sí los presentados).', type: 'dropdown' },
         { key: 'upscaler_sharpening', label: 'Nitidez (RCAS)', hint: 'Filtro de nitidez posterior al escalado.', type: 'dropdown' },
@@ -245,6 +247,7 @@
       if (!found) name = '—';
       else if (l.kind === 'tequila') name = 'Tequila';
       else if (l.kind === 'larp') name = 'LARP';
+      else if (l.kind === 'bogdy') name = 'VIctory Bogdy';
       else if (l.kind === 'vodka') name = 'VODKA';
       else name = 'Launcher';
     }
@@ -315,7 +318,7 @@
   }
   function launcherKindForUi(info, l) {
     const raw = String((info && info.launcher_kind) || (l && l.found ? l.kind : '') || 'auto').toLowerCase();
-    if (raw === 'vodka' || raw === 'tequila') return raw;
+    if (raw === 'vodka' || raw === 'tequila' || raw === 'bogdy') return raw;
     if (!raw || raw === 'auto') return 'auto';
     return 'custom';
   }
@@ -659,6 +662,7 @@
         const row = document.createElement('div');
         row.className = 'setting-row';
         row.dataset.key = item.key;
+        if (item.amdOnly) { row.dataset.amdOnly = '1'; row.hidden = !vendorIsAmd(); }
         const info = document.createElement('div');
         info.className = 'setting-info';
         info.innerHTML = '<strong>' + escapeHtml(item.label) + '</strong><span>' + escapeHtml(item.hint) + '</span>';
@@ -666,7 +670,7 @@
         ctrl.className = 'setting-control';
 
         if (item.type === 'dropdown') {
-          const inst = createDropdown(item.key);
+          const inst = createDropdown(item.key, item.options);
           ctrl.appendChild(inst.el);
         } else if (item.type === 'toggle') {
           const sw = document.createElement('label');
@@ -2678,7 +2682,7 @@
     const options = Array.from(sel ? sel.options : []).map(o => ({ value: o.value, label: o.textContent }));
     const inst = createDropdown('launcherKind', options.length ? options : [
       { value: 'auto', label: 'Auto' }, { value: 'vodka', label: 'VODKA' },
-      { value: 'tequila', label: 'Tequila' }, { value: 'custom', label: 'Otro' },
+      { value: 'tequila', label: 'Tequila' }, { value: 'bogdy', label: 'VIctory Bogdy' }, { value: 'custom', label: 'Otro' },
     ]);
     inst.onChange = (v) => { if (sel) sel.value = v; };
     inst.setValue((sel && sel.value) || 'auto');
@@ -3788,6 +3792,7 @@
     hwLoading = false;
     if (!r || !r.ok) { hwReport = null; renderHardwareHome((r && r.error) || ''); renderWizHardware(); return null; }
     hwReport = r;
+    $$('.setting-row[data-amd-only]').forEach(row => { row.hidden = !vendorIsAmd(); });
     renderHardwareHome();
     renderWizHardware();
     return r;
@@ -5702,7 +5707,7 @@
       if (x.removable) actions += btn('remove', 'Eliminar', 'btn-ghost', false);
     }
     return '<div class="wiz-launcher"><div><strong>' + escapeHtml(x.name) + '</strong> ' + tags +
-      '<small>' + escapeHtml(t(x.note)) + ' · github.com/' + escapeHtml(x.repo) + '</small></div>' +
+      '<small>' + escapeHtml(t(x.note)) + ' · ' + escapeHtml(x.site || 'github.com/' + x.repo) + '</small></div>' +
       '<div class="wiz-launcher-actions">' + actions + '</div></div>';
   }
   async function loadLaunchers() {

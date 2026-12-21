@@ -1437,6 +1437,8 @@
   "Retro 8-bit": "Retro 8-bit",
   "Arpegios de consola antigua.": "Old-console arpeggios.",
   "Importar ZIP": "Import ZIP",
+  "Solo AMD Radeon. Abre su propio launcher, donde eliges la versión y le das a jugar.": "AMD Radeon only. Opens its own launcher, where you pick the version and press play.",
+  "Reescalador de AMD. Usa FSR 4 si tu Radeon y su driver lo admiten; si no, FSR 3.1.": "AMD upscaler. Uses FSR 4 if your Radeon and its driver support it; otherwise FSR 3.1.",
   "Conexión directa de SixM": "SixM direct connect",
   "Para servidores de comunidad: SixM no permite conexión automática desde fuera de su launcher. Pulsa «Datos» en un servidor o escribe la dirección, el puerto y la clave TLS, y pégalos en SixM → Servidores guardados → Conexión directa.": "For community servers: SixM does not allow automatic connection from outside its launcher. Press “Details” on a server or type the address, port and TLS key, then paste them into SixM → Saved Servers → Direct connect.",
   "Dirección (host)": "Address (host)",

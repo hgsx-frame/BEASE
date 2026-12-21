@@ -22,6 +22,12 @@ CATALOG = {
         "name": "Tequila", "repo": "recompdev/tequila", "asset": "tequila-win64.zip", "exe": "tequila.exe",
         "gpus": ["NVIDIA", "AMD"], "note": "NVIDIA RTX o AMD Radeon RX 6000 o superior, según su autor.",
     },
+    # GitHub retiro el repositorio (HTTP 451); el autor publica en su propio servidor Gitea.
+    "bogdy": {
+        "name": "VIctory Bogdy", "repo": "victory-bogdy/victory-bogdy", "host": "https://git.victorybogdy.com",
+        "asset": "VIctory-Bogdy-Launcher.exe", "exe": "VIctory-Bogdy-Launcher.exe", "tag_prefix": "launcher-v",
+        "gpus": ["AMD"], "note": "Solo AMD Radeon. Abre su propio launcher, donde eliges la versión y le das a jugar.",
+    },
 }
 RECOMMENDED = {"AMD": "vodka-rdna", "NVIDIA": "vodka"}
 MARKER = ".bease-launcher.json"
@@ -74,7 +80,7 @@ def _identify(path: str) -> str:
             return lid
     except (OSError, ValueError, AttributeError):
         pass
-    for lid in ("tequila", "vodka"):
+    for lid in ("tequila", "vodka", "bogdy"):
         if os.path.isfile(os.path.join(path, CATALOG[lid]["exe"])):
             return lid
     return ""
@@ -121,7 +127,9 @@ def catalog(srv) -> dict:
     current = _norm(srv.base_dir())
     for lid, c in CATALOG.items():
         dest = _folder(srv, lid)
-        items.append({"id": lid, "name": c["name"], "repo": c["repo"], "gpus": c["gpus"], "note": c["note"],
+        items.append({"id": lid, "name": c["name"], "repo": c["repo"],
+                      "site": c.get("host", "https://github.com").split("//")[1] + "/" + c["repo"],
+                      "gpus": c["gpus"], "note": c["note"],
                       "compatible": vendor not in ("AMD", "NVIDIA") or vendor in c["gpus"],
                       "recommended": RECOMMENDED.get(vendor) == lid,
                       "installed": bool(dest), "dest": dest, "active": bool(dest) and _norm(dest) == current,
@@ -148,6 +156,56 @@ def _release_asset(srv, c: dict) -> dict:
                 raise ValueError("la release no publica un SHA256; no se descarga")
             return {"url": url, "sha256": digest[7:].lower(), "tag": str(rel.get("tag_name") or "")}
     raise ValueError("la última release no trae " + c["asset"])
+
+
+def _gitea_asset(srv, c: dict) -> dict:
+    """Ultima release del launcher en el Gitea del autor, con el SHA256 que publica junto al archivo."""
+    base = "%s/%s/releases/download/" % (c["host"], c["repo"])
+    with _open("%s/api/v1/repos/%s/releases?limit=20" % (c["host"], c["repo"]), srv, 20) as resp:
+        releases = json.loads(resp.read(4_000_000).decode("utf-8", "replace"))
+    found = []
+    for rel in releases if isinstance(releases, list) else []:
+        tag = str(rel.get("tag_name") or "")
+        version = tag[len(c["tag_prefix"]):] if tag.startswith(c["tag_prefix"]) else ""
+        parts = version.split(".")
+        if rel.get("draft") or rel.get("prerelease") or not version or not all(p.isdigit() for p in parts):
+            continue
+        found.append((tuple(int(p) for p in parts), tag, rel.get("assets") or []))
+    if not found:
+        raise ValueError("no hay ninguna release del launcher")
+    _num, tag, assets = max(found, key=lambda x: x[0])
+    urls = {str(a.get("name") or ""): str(a.get("browser_download_url") or "") for a in assets}
+    url, sums = urls.get(c["asset"], ""), urls.get("SHA256.txt", "")
+    if not url.startswith(base) or not sums.startswith(base):
+        raise ValueError("la release %s no trae %s con su SHA256" % (tag, c["asset"]))
+    with _open(sums, srv, 20) as resp:
+        text = resp.read(4096).decode("utf-8", "replace")
+    for line in text.splitlines():
+        fields = line.split()
+        if len(fields) == 2 and fields[1].lstrip("*") == c["asset"] and len(fields[0]) == 64:
+            return {"url": url, "sha256": fields[0].lower(), "tag": tag[len("launcher-"):]}
+    raise ValueError("la release no publica un SHA256; no se descarga")
+
+
+def _seed_bogdy(srv) -> None:
+    """Le deja puesta la carpeta del juego para no tener que elegirla otra vez. No pisa la suya."""
+    local, gta = os.environ.get("LOCALAPPDATA"), srv.gta_dir()
+    if not local or not gta or not os.path.isfile(os.path.join(gta, "game_scarlett_master.exe")):
+        return
+    path = os.path.join(local, "VIctoryBogdy", "launcher", "config.json")
+    try:
+        data = {}
+        if os.path.isfile(path):
+            with open(path, encoding="utf-8") as fh:
+                data = json.load(fh)
+        if not isinstance(data, dict) or data.get("game_dir"):
+            return
+        data["game_dir"] = gta
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(data, fh, indent=2)
+    except (OSError, ValueError):
+        pass
 
 
 def _download(srv, asset: dict, path: str) -> None:
@@ -220,10 +278,15 @@ def install(srv, lid: object, dest: object = None) -> tuple[bool, str]:
         return False, "Ya hay una descarga en curso."
     try:
         with tempfile.TemporaryDirectory(prefix="bease-launcher-") as tmp:
-            asset = _release_asset(srv, c)
+            asset = _gitea_asset(srv, c) if c.get("host") else _release_asset(srv, c)
             zpath = os.path.join(tmp, c["asset"])
             _download(srv, asset, zpath)
-            src = _extract(zpath, os.path.join(tmp, "x"), c["exe"])
+            if c["asset"].lower().endswith(".zip"):
+                src = _extract(zpath, os.path.join(tmp, "x"), c["exe"])
+            else:  # el propio ejecutable
+                src = os.path.join(tmp, "x")
+                os.makedirs(src)
+                os.replace(zpath, os.path.join(src, c["exe"]))
             os.makedirs(dest, exist_ok=True)
             with open(os.path.join(dest, MARKER), "w", encoding="utf-8") as fh:
                 json.dump({"id": lid, "tag": asset["tag"]}, fh)
@@ -239,6 +302,8 @@ def install(srv, lid: object, dest: object = None) -> tuple[bool, str]:
                         continue
                     shutil.copy2(os.path.join(dp, fn), target)
         _remember(srv, lid, dest)
+        if lid == "bogdy":
+            _seed_bogdy(srv)
         ok, msg = _activate(srv, dest)
         if not ok:
             return False, "Se descargó, pero no se pudo seleccionar: " + str(msg)
