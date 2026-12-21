@@ -44,7 +44,7 @@ ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.4.6"
+APP_TITLE = "Bease · VODKA Control 0.4.7"
 
 
 def theme_accent(theme) -> str:
@@ -617,6 +617,7 @@ def main() -> int:
     threading.Thread(target=srv.detect_hardware, daemon=True).start()
     srv.watch_session(wait_start=0)  # devuelve mods apartados si Bease se cerro a media partida
     srv.track_playtime()
+    threading.Thread(target=srv.bease_launchers.auto_amd, args=(srv,), daemon=True).start()
     try:
         import bease_toast
         bease_toast.watch(lambda: [os.path.join(d, "bease_toasts.jsonl") for d in

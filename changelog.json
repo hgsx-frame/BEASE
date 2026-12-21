@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.4.7",
+    "date": "2026-12-21",
+    "title": "VODKA-RDNA por defecto en AMD, paleta de temas y fuentes nuevas",
+    "changes": [
+      "AMD (RDNA2 o superior): Bease instala VODKA-RDNA como launcher por defecto, una sola vez y sin cambiar el tuyo si ya habías elegido otro. Lleva tus partidas y ajustes a su carpeta sin sobrescribir nada.",
+      "VODKA-RDNA ya se instala con sus librerías (FSR, D3D12, shaders, XeSS y SDL3). Si falta alguna al pulsar Jugar, se descarga.",
+      "Ya puedes guardar ajustes antes de la primera partida: Bease crea settings.ini si no existe.",
+      "El tema se elige con una paleta grande de colores, sin texto.",
+      "Fuentes: se quedan Turbo y Elegante y llegan Moderna, Terminal y Ligera."
+    ]
+  },
+  {
     "version": "0.4.6",
     "date": "2026-12-21",
     "title": "VIctory Bogdy, FSR 4 en Ajustes e importar partidas más claro",

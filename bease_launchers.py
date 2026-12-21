@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import tempfile
 import threading
 import time
@@ -242,7 +243,110 @@ def _extract(zpath: str, stage: str, exe: str) -> str:
     raise ValueError("el ZIP no contiene " + exe)
 
 
-def install(srv, lid: object, dest: object = None) -> tuple[bool, str]:
+# VODKA-RDNA se publica sin librerias: su propio script las baja de cada fabricante y comprueba su SHA256.
+RDNA_RUNTIMES = ("Shaders", "D3D12", "FSR", "XeSS", "SDL3")
+
+
+def rdna_missing(path: str) -> list[str]:
+    shaders = os.path.join(path, "shader-replace")
+    present = {
+        "Shaders": os.path.isdir(shaders) and any(n.lower().endswith(".dxil") for n in os.listdir(shaders)),
+        "D3D12": os.path.isfile(os.path.join(path, "D3D12", "D3D12Core.dll")),
+        "FSR": os.path.isfile(os.path.join(path, "fsr", "amd_fidelityfx_loader_dx12.dll")),
+        "XeSS": os.path.isfile(os.path.join(path, "xess", "libxess.dll")),
+        "SDL3": os.path.isfile(os.path.join(path, "SDL3.dll")),
+    }
+    return [name for name in RDNA_RUNTIMES if not present[name]]
+
+
+def fetch_runtimes(path: str) -> tuple[bool, str]:
+    script = os.path.join(path, "scripts", "get-runtimes.ps1")
+    missing = rdna_missing(path)
+    if not missing:
+        return True, ""
+    if not os.path.isfile(script):
+        return False, "falta scripts\\get-runtimes.ps1"
+    quote = lambda s: "'" + s.replace("'", "''") + "'"
+    command = "$ErrorActionPreference='Stop'; & %s -Destination %s -Components %s" % (
+        quote(script), quote(path), ",".join(missing))
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", command],
+                           capture_output=True, text=True, errors="replace", timeout=900,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, str(exc)
+    still = rdna_missing(path)
+    if still:
+        lines = (r.stderr or r.stdout or "").strip().splitlines()
+        return False, "no se pudieron descargar %s. %s" % (", ".join(still), lines[0][:200] if lines else "")
+    return True, ""
+
+
+def ensure_runtimes(srv) -> tuple[bool, str]:
+    """Antes de jugar: si el launcher activo es VODKA-RDNA y le falta algo, se descarga."""
+    path = srv.base_dir()
+    if _identify(path) != "vodka-rdna" or not rdna_missing(path):
+        return True, ""
+    if not _BUSY.acquire(blocking=False):
+        return False, "VODKA-RDNA se está preparando. Espera unos minutos."
+    try:
+        ok, msg = fetch_runtimes(path)
+    finally:
+        _BUSY.release()
+    return (True, "") if ok else (False, "Faltan librerías de VODKA-RDNA: " + msg)
+
+
+def _adopt_saves(srv, sources: list[str], dest: str) -> None:
+    """Lleva partidas y settings.ini a la carpeta de datos de `dest` si alli no hay. Nunca pisa nada."""
+    dst = os.path.join(srv.vodka_dirs(dest)[0], "7952987A")
+    for data in sources:
+        src = os.path.join(data, "7952987A")
+        if _norm(src) == _norm(dst):
+            continue
+        try:
+            have = any(files for _d, _n, files in os.walk(os.path.join(dst, "saves")))
+            if not have and any(files for _d, _n, files in os.walk(os.path.join(src, "saves"))):
+                shutil.copytree(os.path.join(src, "saves"), os.path.join(dst, "saves"), dirs_exist_ok=True)
+            ini = os.path.join(src, "settings.ini")
+            if os.path.isfile(ini) and not os.path.exists(os.path.join(dst, "settings.ini")):
+                os.makedirs(dst, exist_ok=True)
+                shutil.copy2(ini, os.path.join(dst, "settings.ini"))
+        except OSError:
+            pass
+
+
+def auto_amd(srv) -> None:
+    """En AMD, VODKA-RDNA queda puesto una sola vez, si no habias elegido otro launcher."""
+    try:
+        cfg = srv.read_config()
+        if cfg.get("amd_default_done"):
+            return
+        hw = srv.detect_hardware()
+        if str(hw.get("gpu_vendor") or "").upper() != "AMD" or str(hw.get("rdna") or "") not in ("rdna2", "rdna3", "rdna4"):
+            return
+        base = srv.base_dir()
+        cfg = srv.read_config()
+        bundled = [_norm(d) for d in (srv.DEFAULT_VODKA, srv.VODKA_PAYLOAD_DIR) if d]
+        chosen = bool(cfg.get("launcher_dir")) and _norm(base) not in bundled
+        # "pending": Bease se cerro a media descarga; la carpeta recordada no es una eleccion tuya
+        had = _registry(srv).get("vodka-rdna") and not cfg.get("amd_default_pending")
+        if _identify(base) in ("tequila", "bogdy") or chosen or had:
+            ok = True  # ya elegiste: se respeta
+        else:
+            cfg["amd_default_pending"] = True
+            srv.write_config(cfg)
+            ok = install(srv, "vodka-rdna", only_from=base)[0]
+        if ok:  # sin red se reintenta en el siguiente arranque
+            cfg = srv.read_config()
+            cfg["amd_default_done"] = True
+            cfg.pop("amd_default_pending", None)
+            srv.write_config(cfg)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def install(srv, lid: object, dest: object = None, only_from: str | None = None) -> tuple[bool, str]:
+    """only_from: instalacion automatica; solo se activa si sigues en esa carpeta y sin el juego abierto."""
     c = CATALOG.get(str(lid or ""))
     if not c:
         return False, "Launcher no válido."
@@ -304,9 +408,30 @@ def install(srv, lid: object, dest: object = None) -> tuple[bool, str]:
         _remember(srv, lid, dest)
         if lid == "bogdy":
             _seed_bogdy(srv)
+        libs_ok, libs_msg = True, ""
+        if lid == "vodka-rdna":
+            libs_ok, libs_msg = fetch_runtimes(dest)
+        if only_from is not None:
+            if _norm(srv.base_dir()) != _norm(only_from):
+                return True, ""  # mientras descargaba elegiste otro
+            if srv.game_running():
+                return False, "Juego abierto: se activara en el siguiente arranque."
+        if lid == "vodka-rdna":
+            roaming = os.environ.get("APPDATA")
+            sources = [srv.vodka_dirs(srv.base_dir())[0]]
+            if roaming:  # su propio launcher guarda aqui
+                sources.append(os.path.join(roaming, "app.vglalala.vodka-rdna", "data"))
+            _adopt_saves(srv, sources, dest)
         ok, msg = _activate(srv, dest)
         if not ok:
             return False, "Se descargó, pero no se pudo seleccionar: " + str(msg)
+        if lid == "vodka-rdna":
+            srv.refresh_data_dirs()  # SETTINGS debe apuntar ya a la carpeta del launcher nuevo
+            if not os.path.isfile(srv.SETTINGS):
+                srv.save_settings({k: v for k, v in srv._AMD_RECOMMENDED.items() if srv._is_known_setting_key(k)})
+            if not libs_ok:
+                return False, "VODKA-RDNA instalado, pero %s Se reintentará al pulsar Jugar." % libs_msg
+            return True, "%s %s instalado con sus librerías. Ya puedes jugar." % (c["name"], asset["tag"])
         return True, "%s %s instalado. Abre su launcher una vez para bajar runtimes y shaders." % (c["name"], asset["tag"])
     except Exception as exc:  # noqa: BLE001
         return False, "No se pudo instalar %s: %s" % (c["name"], exc)

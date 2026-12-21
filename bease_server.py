@@ -93,7 +93,7 @@ DEFAULT_PREFS: dict = {
 }
 PREFS_THEMES = ("light-blue", "light-pink", "light-green", "dark-blue", "dark-pink", "dark-green")
 PREFS_UI_SIZES = ("small", "normal", "large")
-PREFS_FONTS = ("turbo", "elegante", "cartel", "comic", "garabato")
+PREFS_FONTS = ("turbo", "elegante", "moderna", "terminal", "ligera")
 PREFS_SOUNDS = ("snow", "crystal", "wood", "scifi", "bubble", "retro")
 PREFS_LANGS = ("es", "en")
 OVERLAY_STYLES = ("classic",)  # overlay 2 (Bease) retirado: VODKA usa siempre su overlay clasico
@@ -1609,7 +1609,12 @@ def save_settings(changes: object) -> tuple[bool, str, list[str]]:
         clean[k] = v
     with _STATE_LOCK:
         if not os.path.isfile(SETTINGS):
-            return False, _t("No se encontró settings.ini.", "settings.ini was not found."), []
+            # antes de la primera partida aun no existe; las claves que falten usan el valor del juego
+            try:
+                os.makedirs(SETTINGS_DIR, exist_ok=True)
+                open(SETTINGS, "x", encoding="utf-8").close()
+            except OSError:
+                return False, _t("No se pudo crear settings.ini.", "Could not create settings.ini."), []
         try:
             lines = _read_lines_strict(SETTINGS)
         except UnicodeDecodeError:
@@ -2397,6 +2402,9 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
         ok, msg = menyoo_enforce(cheats is True)
         if not ok:
             return False, msg
+    ok, msg = bease_launchers.ensure_runtimes(sys.modules[__name__])
+    if not ok:
+        return False, msg
     cfg = read_config()
     base = base_dir()
     det = _launcher_details(base, cfg)
@@ -6860,7 +6868,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.6"
+    server_version = "Bease/0.4.7"
 
     def log_message(self, fmt, *args):  # silencio
         return

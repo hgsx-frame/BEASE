@@ -1,9 +1,21 @@
 {
-  "version": "0.4.6",
+  "version": "0.4.7",
   "date": "2026-12-21",
-  "notes": "VIctory Bogdy, FSR 4 en Ajustes e importar partidas más claro.",
+  "notes": "VODKA-RDNA por defecto en AMD, paleta de temas y fuentes nuevas.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.7",
+      "date": "2026-12-21",
+      "title": "VODKA-RDNA por defecto en AMD, paleta de temas y fuentes nuevas",
+      "changes": [
+        "AMD (RDNA2 o superior): Bease instala VODKA-RDNA como launcher por defecto, una sola vez y sin cambiar el tuyo si ya habías elegido otro. Lleva tus partidas y ajustes a su carpeta sin sobrescribir nada.",
+        "VODKA-RDNA ya se instala con sus librerías (FSR, D3D12, shaders, XeSS y SDL3). Si falta alguna al pulsar Jugar, se descarga.",
+        "Ya puedes guardar ajustes antes de la primera partida: Bease crea settings.ini si no existe.",
+        "El tema se elige con una paleta grande de colores, sin texto.",
+        "Fuentes: se quedan Turbo y Elegante y llegan Moderna, Terminal y Ligera."
+      ]
+    },
     {
       "version": "0.4.6",
       "date": "2026-12-21",
@@ -158,6 +170,18 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.7",
+      "date": "2026-12-21",
+      "title": "VODKA-RDNA by default on AMD, theme palette and new fonts",
+      "changes": [
+        "AMD (RDNA2 or newer): Bease installs VODKA-RDNA as the default launcher, only once and without replacing yours if you had already picked another. It carries your saves and settings to its folder without overwriting anything.",
+        "VODKA-RDNA now installs with its libraries (FSR, D3D12, shaders, XeSS and SDL3). If one is missing when you press Play, it is downloaded.",
+        "You can now save settings before the first game: Bease creates settings.ini if it does not exist.",
+        "The theme is picked from a large color palette, without text.",
+        "Fonts: Turbo and Elegant stay, and Modern, Terminal and Light are new."
+      ]
+    },
     {
       "version": "0.4.6",
       "date": "2026-12-21",

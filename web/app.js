@@ -162,7 +162,7 @@
     out.overlay_theme = normalizeOvTheme(src.overlay_theme);
     return out;
   }
-  const FONT_LABELS = { turbo: 'Turbo', elegante: 'Elegante', cartel: 'Cartel', comic: 'Cómic', garabato: 'Garabato' };
+  const FONT_LABELS = { turbo: 'Turbo', elegante: 'Elegante', moderna: 'Moderna', terminal: 'Terminal', ligera: 'Ligera' };
   const SOUND_LABELS = { snow: 'Nieve', crystal: 'Cristal', wood: 'Marimba', scifi: 'Nave', bubble: 'Burbujas', retro: 'Retro 8-bit' };
 
   // ------------------------------------------------------------------ estado global
@@ -6062,7 +6062,8 @@
         const curDir = c.launcher_dir || c.vodka_dir || '';
         const changes = {};
         if (gta && gta !== c.gta_dir) changes.gta_dir = gta;
-        if (vod && vod !== curDir) changes.launcher_dir = vod;
+        // solo si lo has editado: en AMD el launcher puede cambiar solo mientras el asistente esta abierto
+        if (vod && vod !== curDir && vod !== wizard.origVodka) changes.launcher_dir = vod;
         if (Object.keys(changes).length) {
           const r = await api('/api/setup', 'POST', changes);
           if (!r || !r.ok) {

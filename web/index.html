@@ -23,7 +23,7 @@
         var p = JSON.parse(raw);
         if (!p || typeof p !== 'object') return;
         var themes = ['light-blue', 'light-pink', 'light-green', 'dark-blue', 'dark-pink', 'dark-green'];
-        var fonts = ['turbo', 'elegante', 'cartel', 'comic', 'garabato'];
+        var fonts = ['turbo', 'elegante', 'moderna', 'terminal', 'ligera'];
         if (themes.indexOf(p.theme) >= 0) {
           for (var i = 0; i < themes.length; i++) body.classList.toggle('theme-' + themes[i], themes[i] === p.theme);
         }
@@ -1258,12 +1258,12 @@
     <div class="pop-row col">
       <div class="pop-info"><strong>Tema de Bease</strong><span>6 temas: base blanca o negra con interfaz azul, rosa o verde.</span></div>
       <div class="segmented pop-seg theme-grid" id="themeSeg" role="radiogroup" aria-label="Tema">
-        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="light-blue" data-sfx="select"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#1f66ff"></i><strong>Claro · Azul</strong></button>
-        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="light-pink" data-sfx="select"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#c81e86"></i><strong>Claro · Rosa</strong></button>
-        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="light-green" data-sfx="select"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#3f7300"></i><strong>Claro · Verde</strong></button>
-        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="dark-blue" data-sfx="select"><i class="theme-sw" style="--sw-bg:#0f1115;--sw-ac:#4d8dff"></i><strong>Oscuro · Azul</strong></button>
-        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="dark-pink" data-sfx="select"><i class="theme-sw" style="--sw-bg:#0f1115;--sw-ac:#ec4fb2"></i><strong>Oscuro · Rosa</strong></button>
-        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="dark-green" data-sfx="select"><i class="theme-sw" style="--sw-bg:#0f1115;--sw-ac:#7dc41e"></i><strong>Oscuro · Verde</strong></button>
+        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="light-blue" data-sfx="select" title="Claro · Azul" aria-label="Claro · Azul"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#1f66ff"></i></button>
+        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="light-pink" data-sfx="select" title="Claro · Rosa" aria-label="Claro · Rosa"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#c81e86"></i></button>
+        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="light-green" data-sfx="select" title="Claro · Verde" aria-label="Claro · Verde"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#3f7300"></i></button>
+        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="dark-blue" data-sfx="select" title="Oscuro · Azul" aria-label="Oscuro · Azul"><i class="theme-sw" style="--sw-bg:#0f1115;--sw-ac:#4d8dff"></i></button>
+        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="dark-pink" data-sfx="select" title="Oscuro · Rosa" aria-label="Oscuro · Rosa"><i class="theme-sw" style="--sw-bg:#0f1115;--sw-ac:#ec4fb2"></i></button>
+        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="dark-green" data-sfx="select" title="Oscuro · Verde" aria-label="Oscuro · Verde"><i class="theme-sw" style="--sw-bg:#0f1115;--sw-ac:#7dc41e"></i></button>
       </div>
     </div>
     <div class="pop-row col ov-section" id="overlaySection">
@@ -1282,9 +1282,9 @@
       <div class="pop-chips" id="fontPackChips">
         <button class="chip-btn fp fp-turbo" type="button" data-font="turbo" data-sfx="select">Turbo</button>
         <button class="chip-btn fp fp-elegante" type="button" data-font="elegante" data-sfx="select">Elegante</button>
-        <button class="chip-btn fp fp-cartel" type="button" data-font="cartel" data-sfx="select">Cartel</button>
-        <button class="chip-btn fp fp-comic" type="button" data-font="comic" data-sfx="select">Cómic</button>
-        <button class="chip-btn fp fp-garabato" type="button" data-font="garabato" data-sfx="select">Garabato</button>
+        <button class="chip-btn fp fp-moderna" type="button" data-font="moderna" data-sfx="select">Moderna</button>
+        <button class="chip-btn fp fp-terminal" type="button" data-font="terminal" data-sfx="select">Terminal</button>
+        <button class="chip-btn fp fp-ligera" type="button" data-font="ligera" data-sfx="select">Ligera</button>
       </div>
     </div>
     <div class="pop-row col">
@@ -1356,29 +1356,23 @@
           <div class="wiz-field">
             <label>Tema</label>
             <div class="wiz-choice-grid theme-wiz-grid" id="wizThemeGrid" role="radiogroup" aria-label="Tema">
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="light-blue" data-sfx="select">
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="light-blue" data-sfx="select" title="Claro · Azul" aria-label="Claro · Azul">
                 <span class="swatch"><i style="background:#ffffff"></i><i style="background:#eef1f6"></i><i style="background:#1f66ff"></i></span>
-                <strong>Claro · Azul</strong><small>Blanco limpio con interfaz azul.</small>
               </button>
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="light-pink" data-sfx="select">
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="light-pink" data-sfx="select" title="Claro · Rosa" aria-label="Claro · Rosa">
                 <span class="swatch"><i style="background:#ffffff"></i><i style="background:#eef1f6"></i><i style="background:#c81e86"></i></span>
-                <strong>Claro · Rosa</strong><small>Blanco limpio con interfaz rosa.</small>
               </button>
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="light-green" data-sfx="select">
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="light-green" data-sfx="select" title="Claro · Verde" aria-label="Claro · Verde">
                 <span class="swatch"><i style="background:#ffffff"></i><i style="background:#eef1f6"></i><i style="background:#3f7300"></i></span>
-                <strong>Claro · Verde</strong><small>Blanco limpio con interfaz verde.</small>
               </button>
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="dark-blue" data-sfx="select">
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="dark-blue" data-sfx="select" title="Oscuro · Azul" aria-label="Oscuro · Azul">
                 <span class="swatch"><i style="background:#16191e"></i><i style="background:#1e2229"></i><i style="background:#4d8dff"></i></span>
-                <strong>Oscuro · Azul</strong><small>Negro profundo con interfaz azul.</small>
               </button>
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="dark-pink" data-sfx="select">
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="dark-pink" data-sfx="select" title="Oscuro · Rosa" aria-label="Oscuro · Rosa">
                 <span class="swatch"><i style="background:#16191e"></i><i style="background:#1e2229"></i><i style="background:#ec4fb2"></i></span>
-                <strong>Oscuro · Rosa</strong><small>Negro profundo con interfaz rosa.</small>
               </button>
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="dark-green" data-sfx="select">
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-theme="dark-green" data-sfx="select" title="Oscuro · Verde" aria-label="Oscuro · Verde">
                 <span class="swatch"><i style="background:#16191e"></i><i style="background:#1e2229"></i><i style="background:#7dc41e"></i></span>
-                <strong>Oscuro · Verde</strong><small>Negro profundo con interfaz verde.</small>
               </button>
             </div>
           </div>
@@ -1403,9 +1397,9 @@
             <div class="wiz-choice-grid" id="wizFontGrid" role="radiogroup" aria-label="Paquete de fuentes">
               <button class="wiz-choice fp fp-turbo" type="button" role="radio" aria-checked="false" data-wiz-font="turbo" data-sfx="select"><span class="fp-sample" aria-hidden="true">Aa 123</span><strong>Turbo</strong><small>Estrecha y de carreras (por defecto).</small></button>
               <button class="wiz-choice fp fp-elegante" type="button" role="radio" aria-checked="false" data-wiz-font="elegante" data-sfx="select"><span class="fp-sample" aria-hidden="true">Aa 123</span><strong>Elegante</strong><small>Con remates, de revista.</small></button>
-              <button class="wiz-choice fp fp-cartel" type="button" role="radio" aria-checked="false" data-wiz-font="cartel" data-sfx="select"><span class="fp-sample" aria-hidden="true">Aa 123</span><strong>Cartel</strong><small>Títulos enormes de póster.</small></button>
-              <button class="wiz-choice fp fp-comic" type="button" role="radio" aria-checked="false" data-wiz-font="comic" data-sfx="select"><span class="fp-sample" aria-hidden="true">Aa 123</span><strong>Cómic</strong><small>Redondeada y desenfadada.</small></button>
-              <button class="wiz-choice fp fp-garabato" type="button" role="radio" aria-checked="false" data-wiz-font="garabato" data-sfx="select"><span class="fp-sample" aria-hidden="true">Aa 123</span><strong>Garabato</strong><small>Títulos escritos a mano.</small></button>
+              <button class="wiz-choice fp fp-moderna" type="button" role="radio" aria-checked="false" data-wiz-font="moderna" data-sfx="select"><span class="fp-sample" aria-hidden="true">Aa 123</span><strong>Moderna</strong><small>La de Windows 11, limpia.</small></button>
+              <button class="wiz-choice fp fp-terminal" type="button" role="radio" aria-checked="false" data-wiz-font="terminal" data-sfx="select"><span class="fp-sample" aria-hidden="true">Aa 123</span><strong>Terminal</strong><small>Monoespaciada, de consola.</small></button>
+              <button class="wiz-choice fp fp-ligera" type="button" role="radio" aria-checked="false" data-wiz-font="ligera" data-sfx="select"><span class="fp-sample" aria-hidden="true">Aa 123</span><strong>Ligera</strong><small>Fina y redondeada.</small></button>
             </div>
           </div>
           <div class="wiz-field">
