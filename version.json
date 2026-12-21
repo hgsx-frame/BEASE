@@ -1,9 +1,19 @@
 {
-  "version": "0.4.5",
+  "version": "0.4.6",
   "date": "2026-12-21",
-  "notes": "Ventana ajustable, fuentes nuevas y sonidos nuevos.",
+  "notes": "VIctory Bogdy, FSR 4 en Ajustes e importar partidas más claro.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.6",
+      "date": "2026-12-21",
+      "title": "VIctory Bogdy, FSR 4 en Ajustes e importar partidas más claro",
+      "changes": [
+        "Nuevo launcher compatible: VIctory Bogdy (solo AMD Radeon). Bease lo descarga desde el servidor de su autor con comprobación SHA256, lo detecta como launcher y usa su carpeta de partidas.",
+        "Nueva opción FSR 4 en Ajustes (Imagen y escalado), visible solo con gráfica AMD: usa FSR 4 si tu Radeon y su driver lo admiten; si no, FSR 3.1.",
+        "Importar partidas: «Elegir carpeta…» abre el selector de carpeta e «Importar ZIP» abre el selector de archivo, tanto en Partidas como en el asistente."
+      ]
+    },
     {
       "version": "0.4.5",
       "date": "2026-12-21",
@@ -148,6 +158,16 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.6",
+      "date": "2026-12-21",
+      "title": "VIctory Bogdy, FSR 4 in Settings and clearer saves import",
+      "changes": [
+        "New supported launcher: VIctory Bogdy (AMD Radeon only). Bease downloads it from its author's server with SHA256 verification, detects it as a launcher and uses its saves folder.",
+        "New FSR 4 option in Settings (Image and scaling), shown only with an AMD graphics card: uses FSR 4 if your Radeon and its driver support it; otherwise FSR 3.1.",
+        "Importing saves: “Choose folder…” opens the folder picker and “Import ZIP” opens the file picker, both in Saves and in the wizard."
+      ]
+    },
     {
       "version": "0.4.5",
       "date": "2026-12-21",

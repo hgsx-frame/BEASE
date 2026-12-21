@@ -6860,7 +6860,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.5"
+    server_version = "Bease/0.4.6"
 
     def log_message(self, fmt, *args):  # silencio
         return

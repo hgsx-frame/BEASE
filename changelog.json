@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.4.6",
+    "date": "2026-12-21",
+    "title": "VIctory Bogdy, FSR 4 en Ajustes e importar partidas más claro",
+    "changes": [
+      "Nuevo launcher compatible: VIctory Bogdy (solo AMD Radeon). Bease lo descarga desde el servidor de su autor con comprobación SHA256, lo detecta como launcher y usa su carpeta de partidas.",
+      "Nueva opción FSR 4 en Ajustes (Imagen y escalado), visible solo con gráfica AMD: usa FSR 4 si tu Radeon y su driver lo admiten; si no, FSR 3.1.",
+      "Importar partidas: «Elegir carpeta…» abre el selector de carpeta e «Importar ZIP» abre el selector de archivo, tanto en Partidas como en el asistente."
+    ]
+  },
+  {
     "version": "0.4.5",
     "date": "2026-12-21",
     "title": "Ventana ajustable, fuentes nuevas y sonidos nuevos",
