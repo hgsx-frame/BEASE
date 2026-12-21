@@ -6831,23 +6831,29 @@ def apply_bease_update(zip_path: object) -> dict:
         ":wait",
         f'tasklist /FI "PID eq {pid}" 2>nul | find "{pid}" >nul',
         "if not errorlevel 1 (",
-        "  timeout /t 1 /nobreak >nul",
+        "  ping -n 2 127.0.0.1 >nul",
         "  goto wait",
         ")",
-        'robocopy "%STAGE%" "%DEST%" /E /R:2 /W:1 /XD "%STAGE%\\vodka" >nul',
+        'robocopy "%STAGE%" "%DEST%" /E /R:2 /W:1 /XD "%STAGE%\\vodka" >"%~dp0robocopy.log"',
         "if errorlevel 8 (",
         "  echo " + _t("No se pudo copiar la actualizacion. Abre Bease a mano.",
                        "Could not copy the update. Open Bease manually."),
-        "  pause",
+        "  call :reopen",
         "  exit /b 1",
         ")",
-        'start "" "%DEST%\\Abrir Bease.cmd"',
+        "call :reopen",
         "exit /b 0",
+        # sin pasar por «start archivo.cmd»: deja una consola abierta y falla con & o parentesis en la ruta
+        ":reopen",
+        'if exist "%DEST%\\python\\Bease.exe" (start "" "%DEST%\\python\\Bease.exe" "%DEST%\\Bease.py" & exit /b)',
+        'start "" /D "%DEST%" cmd /c ".\\Abrir Bease.cmd"',
+        "exit /b",
     ]
     try:
         with open(script, "w", encoding="utf-8", newline="\r\n") as fh:
             fh.write("\n".join(lines) + "\n")
-        subprocess.Popen(["cmd.exe", "/c", script], cwd=os.path.dirname(script),
+        # /s con comillas dobles: rutas con espacios, parentesis o & no rompen la linea
+        subprocess.Popen('cmd.exe /d /s /c ""%s""' % script, cwd=os.path.dirname(script),
                          creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
     except OSError as exc:
@@ -6869,7 +6875,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.8"
+    server_version = "Bease/0.4.9"
 
     def log_message(self, fmt, *args):  # silencio
         return

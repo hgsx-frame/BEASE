@@ -302,7 +302,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.8';
+      const v = (state && state.version) ? state.version : '0.4.9';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1030,7 +1030,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.8' : 'Bease · VODKA Control 0.4.8';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.9' : 'Bease · VODKA Control 0.4.9';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -1597,6 +1597,7 @@
     if (fromClick) { unlockAudio(); sfx('sparkle'); }
     setTimeout(() => { const i = $('#intro'); if (i) i.classList.add('gone'); }, 950);
     if (pendingFeedback) scheduleFeedback(1300);
+    scheduleStartupUpdate();
     // primera apertura: asistente de configuración (tras desvanecerse la intro)
     setTimeout(maybeOpenWizard, 1250);
   }
@@ -2435,7 +2436,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.8';
+    const curB = (state && state.version) || (check && check.current) || '0.4.9';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -2614,6 +2615,102 @@
         }
       },
     });
+  }
+
+  // ------------------------------------------------------------------ aviso de versión nueva al abrir
+  let startupUpdate = null;  // resultado pendiente de enseñar (la intro aún no ha terminado)
+  let startupUpdateTimer = 0;
+
+  async function checkUpdateOnStart() {
+    const r = await api('/api/update/check', 'POST', {});
+    if (!r || !r.ok) return;  // sin conexión no se molesta
+    lastCheck = r;
+    if (Array.isArray(r.changelog) && r.changelog.length) renderChangelog(r.changelog);
+    renderUpdBoxes(r);
+    renderHomeNotices();
+    if (!r.bease || !r.bease.behind || !r.bease.download_url) return;
+    startupUpdate = r;
+    if (introFinished) scheduleStartupUpdate();
+  }
+
+  function scheduleStartupUpdate() {
+    if (!startupUpdate) return;
+    clearTimeout(startupUpdateTimer);
+    // después de que el asistente de primera apertura se haya abierto, para quedar encima y con el foco
+    startupUpdateTimer = setTimeout(showStartupUpdate, 1500);
+  }
+
+  function showStartupUpdate() {
+    const r = startupUpdate, m = $('#updatePopup');
+    if (!r || !m) return;
+    startupUpdate = null;
+    const cur = r.bease.current, latest = r.bease.latest;
+    const ok = $('#updPopNow'), later = $('#updPopLater'), st = $('#updPopStatus'), list = $('#updPopList');
+    $('#updPopCur').textContent = 'v' + cur;
+    $('#updPopNew').textContent = 'v' + latest;
+    list.textContent = '';
+    (r.changelog || [])
+      .filter((e) => e && e.title && e.version && !versionAtLeast(cur, e.version) && versionAtLeast(latest, e.version))
+      .slice(0, 4)
+      .forEach((e) => { const li = document.createElement('li'); li.textContent = e.title; list.appendChild(li); });
+    let busy = false;     // instalando: ya no se puede cerrar ni cancelar
+    let loading = false;  // descargando: se puede cancelar
+    let cancelled = false;
+    let warned = false;
+    const say = (text, cls) => { st.hidden = false; st.className = 'upd-status' + (cls ? ' ' + cls : ''); st.textContent = text; };
+    const close = () => {
+      if (busy) return;
+      if (loading) cancelled = true;
+      m.classList.remove('show');
+      m.setAttribute('aria-hidden', 'true');
+      window.removeEventListener('keydown', onKey, true);
+    };
+    // mientras el aviso está abierto, el teclado no llega a lo que hay debajo
+    const onKey = (ev) => {
+      ev.stopPropagation();
+      if (ev.key === 'Escape') { ev.preventDefault(); close(); return; }
+      if (ev.key === 'Tab') { ev.preventDefault(); (document.activeElement === ok ? later : ok).focus(); }
+    };
+    ok.onclick = async () => {
+      if (busy || loading) return;
+      if (!warned && state && !state.game_running && isDirty()) {
+        warned = true;
+        say('Tienes cambios sin guardar y se perderán. Pulsa otra vez para actualizar igualmente.', 'bad');
+        return;
+      }
+      loading = true;
+      cancelled = false;
+      ok.disabled = true;
+      later.textContent = t('Cancelar');
+      say('Descargando la actualización…', '');
+      let res = await api('/api/update/download', 'POST', { target: 'bease', url: r.bease.download_url });
+      loading = false;
+      if (cancelled) return;
+      if (res && res.ok) {
+        busy = true;
+        later.disabled = true;
+        res = await api('/api/update/apply_bease', 'POST', { path: res.path });
+      }
+      if (!res || !res.ok) {
+        busy = false;
+        ok.disabled = later.disabled = false;
+        later.textContent = t('Más tarde');
+        ok.textContent = 'Reintentar';
+        say((res && res.error) || 'No se pudo actualizar.', 'bad');
+        sfx('error');
+        return;
+      }
+      say('Instalando… Bease se cierra y se vuelve a abrir solo.', 'good');
+      sfx('sparkle');
+      setTimeout(() => { api('/api/shutdown', 'POST', {}); }, 2500);
+    };
+    later.onclick = close;
+    window.addEventListener('keydown', onKey, true);
+    m.classList.add('show');
+    m.setAttribute('aria-hidden', 'false');
+    sfx('sparkle');
+    // el foco va a «Más tarde»: un Enter que iba a otra parte no debe instalar nada
+    setTimeout(() => { try { later.focus({ preventScroll: true }); } catch (_) { /* noop */ } }, 70);
   }
 
   function initUpdatesEvents() {
@@ -9024,6 +9121,7 @@
     if (prefs.christmas) buildGarland();
     runIntro();
     checkFeedback();
+    checkUpdateOnStart();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeroWidth(); syncNoticesHeight(); });
     window.addEventListener('resize', () => { syncHeroWidth(); syncNoticesHeight(); });
   }

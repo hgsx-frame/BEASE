@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.4.8</title>
+  <title>Bease · VODKA Control 0.4.9</title>
   <link rel="icon" type="image/png" href="assets/bease.png">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -112,7 +112,7 @@
         <span class="gold-text intro-edition">SNOW EDITION</span>
         <i class="gold-line"></i>
       </div>
-      <div class="intro-sub">VODKA CONTROL · 0.4.8</div>
+      <div class="intro-sub">VODKA CONTROL · 0.4.9</div>
       <div class="intro-bar"><i></i></div>
       <div class="intro-hint">clic para entrar</div>
     </div>
@@ -173,7 +173,7 @@
             <circle cx="12" cy="3.2" r="1.7" fill="#ffd45c"/>
           </svg>
         </span>
-        <span class="tb-ver" id="tbVer">v0.4.8 · Launcher —</span>
+        <span class="tb-ver" id="tbVer">v0.4.9 · Launcher —</span>
       </div>
       <div class="tb-drag" id="tbDrag" title="Arrastra la ventana"></div>
       <div class="tb-controls no-drag">
@@ -211,7 +211,7 @@
         </div>
         <div class="brand-text">
           <h1>BEASE</h1>
-          <span>VODKA CONTROL · v0.4.8</span>
+          <span>VODKA CONTROL · v0.4.9</span>
         </div>
       </div>
 
@@ -1222,7 +1222,7 @@
       <span class="foot-brand">BEASE</span>
       <span class="foot-gold gold-text">VODKA CONTROL</span>
       <span class="dot-sep"></span>
-      <span id="footVersion">v0.4.8</span>
+      <span id="footVersion">v0.4.9</span>
       <span class="dot-sep"></span>
       <span id="footVodka">Launcher —</span>
       <span class="dot-sep"></span>
@@ -1609,6 +1609,23 @@
 
   <!-- ===================== TOAST / MODAL / MENU DESPLEGABLE ===================== -->
   <div id="toast" class="toast"></div>
+
+  <div id="updatePopup" class="modal" aria-hidden="true">
+    <div class="modal-card glass" role="dialog" aria-modal="true" aria-labelledby="updPopTitle">
+      <div class="modal-ico">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg>
+      </div>
+      <h3 id="updPopTitle">Hay una versión nueva de Bease</h3>
+      <div class="upd-pop-ver"><span id="updPopCur"></span><b aria-hidden="true">→</b><strong id="updPopNew"></strong></div>
+      <ul id="updPopList" class="upd-pop-list"></ul>
+      <p>Bease se actualiza, se cierra y se vuelve a abrir solo. Tus ajustes, mods y partidas se conservan.</p>
+      <div id="updPopStatus" class="upd-status" aria-live="polite" hidden></div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost btn-mini" id="updPopLater" type="button" data-sfx="close">Más tarde</button>
+        <button class="btn btn-primary btn-mini" id="updPopNow" type="button" data-sfx="click">Actualizar ahora</button>
+      </div>
+    </div>
+  </div>
 
   <div id="modal" class="modal" aria-hidden="true">
     <div class="modal-card glass">

@@ -1437,6 +1437,14 @@
   "Solo AMD Radeon. Abre su propio launcher, donde eliges la versión y le das a jugar.": "AMD Radeon only. Opens its own launcher, where you pick the version and press play.",
   "Reescalador de AMD. Usa FSR 4 si tu Radeon y su driver lo admiten; si no, FSR 3.1.": "AMD upscaler. Uses FSR 4 if your Radeon and its driver support it; otherwise FSR 3.1.",
   "Conexión directa de SixM": "SixM direct connect",
+    "Hay una versión nueva de Bease": "A new version of Bease is available",
+    "Bease se actualiza, se cierra y se vuelve a abrir solo. Tus ajustes, mods y partidas se conservan.": "Bease updates, closes and reopens by itself. Your settings, mods and saves are kept.",
+    "Más tarde": "Later",
+    "Actualizar ahora": "Update now",
+    "Tienes cambios sin guardar y se perderán. Pulsa otra vez para actualizar igualmente.": "You have unsaved changes and they will be lost. Press again to update anyway.",
+    "Descargando la actualización…": "Downloading the update…",
+    "Instalando… Bease se cierra y se vuelve a abrir solo.": "Installing… Bease will close and reopen by itself.",
+    "No se pudo actualizar.": "The update failed.",
   "Versión de prueba, solo NVIDIA. Usa una copia de tus partidas: lo que juegues en ella no pasa a la 0.8.1.": "Test version, NVIDIA only. It uses a copy of your saves: what you play in it does not carry over to 0.8.1.",
   "La de Windows 11, limpia.": "Windows 11 font, clean.",
   "Monoespaciada, de consola.": "Monospaced, console style.",
@@ -1817,7 +1825,7 @@
     [new RegExp("^Sala de (.+)$"), "$1's room"],
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.4.8', en: 'Bease · VODKA Control 0.4.8' };
+  var TITLES = { es: 'Bease · VODKA Control 0.4.9', en: 'Bease · VODKA Control 0.4.9' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

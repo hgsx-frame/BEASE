@@ -926,6 +926,13 @@ body.ready #heroTitle .t-grad { animation: titleIn .8s cubic-bezier(.22, 1.1, .3
 .modal { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(15, 23, 42, .32); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); opacity: 0; pointer-events: none; transition: opacity .25s ease; }
 .modal.show { opacity: 1; pointer-events: auto; }
 #modal { z-index: 90; }
+/* por encima del asistente: un instalador antiguo abre el asistente y el aviso a la vez */
+#updatePopup { z-index: 110; }
+.upd-pop-ver { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 15px; color: var(--ink-2); }
+.upd-pop-ver strong { color: var(--blue); font-size: 18px; }
+.upd-pop-list { margin: 0 0 14px; padding: 0 0 0 18px; text-align: left; font-size: 13px; line-height: 1.5; color: var(--ink); }
+.upd-pop-list:empty { display: none; }
+#updPopStatus { margin: 0 0 14px; }
 .modal-card { width: min(450px, 90vw); padding: 26px 26px 22px; text-align: center; border-radius: 28px; transform: translateY(12px) scale(.96); transition: transform .32s cubic-bezier(.22, 1.25, .36, 1); }
 .modal.show .modal-card { transform: none; }
 .modal-ico { width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 18px; display: grid; place-items: center; color: #fff; background: linear-gradient(160deg, var(--blue-bright), var(--blue)); box-shadow: 0 5px 0 var(--edge-accent), 0 16px 26px -12px rgba(var(--accent-rgb), .7), inset 0 1.5px 0 rgba(255, 255, 255, .55); }
