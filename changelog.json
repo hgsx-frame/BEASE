@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.11",
+    "date": "2026-12-21",
+    "title": "Fallo conocido del online y actualizador",
+    "changes": [
+      "En Monitor, dentro del solucionador de problemas, hay un apartado de fallos conocidos: en el online con Menyoo el juego puede cerrarse al bajar los límites de peds y vehículos.",
+      "La actualización ahora espera a que Bease se cierre aunque tengas las herramientas de Git en el PATH de Windows."
+    ]
+  },
+  {
     "version": "0.4.10",
     "date": "2026-12-21",
     "title": "Estreno del aviso de actualización",

@@ -6829,9 +6829,10 @@ def apply_bease_update(zip_path: object) -> dict:
         "echo " + _t(f"Actualizando Bease a {new_version}... No cierres esta ventana.",
                      f"Updating Bease to {new_version}... Do not close this window."),
         ":wait",
-        f'tasklist /FI "PID eq {pid}" 2>nul | find "{pid}" >nul',
+        # rutas completas: con las herramientas de Git en el PATH, «find» es otro programa y no esperaba al cierre
+        f'"%SystemRoot%\\System32\\tasklist.exe" /FI "PID eq {pid}" 2>nul | "%SystemRoot%\\System32\\find.exe" "{pid}" >nul',
         "if not errorlevel 1 (",
-        "  ping -n 2 127.0.0.1 >nul",
+        "  \"%SystemRoot%\\System32\\ping.exe\" -n 2 127.0.0.1 >nul",
         "  goto wait",
         ")",
         'robocopy "%STAGE%" "%DEST%" /E /R:2 /W:1 /XD "%STAGE%\\vodka" >"%~dp0robocopy.log"',
@@ -6875,7 +6876,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.10"
+    server_version = "Bease/0.4.11"
 
     def log_message(self, fmt, *args):  # silencio
         return

@@ -1,9 +1,18 @@
 {
-  "version": "0.4.10",
+  "version": "0.4.11",
   "date": "2026-12-21",
-  "notes": "Estreno del aviso de actualización.",
+  "notes": "Fallo conocido del online y actualizador.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.11",
+      "date": "2026-12-21",
+      "title": "Fallo conocido del online y actualizador",
+      "changes": [
+        "En Monitor, dentro del solucionador de problemas, hay un apartado de fallos conocidos: en el online con Menyoo el juego puede cerrarse al bajar los límites de peds y vehículos.",
+        "La actualización ahora espera a que Bease se cierre aunque tengas las herramientas de Git en el PATH de Windows."
+      ]
+    },
     {
       "version": "0.4.10",
       "date": "2026-12-21",
@@ -198,6 +207,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.11",
+      "date": "2026-12-21",
+      "title": "Known online issue and updater",
+      "changes": [
+        "Monitor now has a known issues section in the troubleshooter: in Menyoo online the game can close when lowering the ped and vehicle limits.",
+        "Updating now waits for Bease to close even if the Git tools are on your Windows PATH."
+      ]
+    },
     {
       "version": "0.4.10",
       "date": "2026-12-21",

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.11",
+    "date": "2026-12-21",
+    "title": "Known online issue and updater",
+    "changes": [
+      "Monitor now has a known issues section in the troubleshooter: in Menyoo online the game can close when lowering the ped and vehicle limits.",
+      "Updating now waits for Bease to close even if the Git tools are on your Windows PATH."
+    ]
+  },
+  {
     "version": "0.4.10",
     "date": "2026-12-21",
     "title": "First update through the new notice",

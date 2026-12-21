@@ -1437,6 +1437,11 @@
   "Solo AMD Radeon. Abre su propio launcher, donde eliges la versión y le das a jugar.": "AMD Radeon only. Opens its own launcher, where you pick the version and press play.",
   "Reescalador de AMD. Usa FSR 4 si tu Radeon y su driver lo admiten; si no, FSR 3.1.": "AMD upscaler. Uses FSR 4 if your Radeon and its driver support it; otherwise FSR 3.1.",
   "Conexión directa de SixM": "SixM direct connect",
+    "Fallos conocidos": "Known issues",
+    "Online con Menyoo: el juego se cierra al bajar los límites de peds y vehículos": "Menyoo online: the game closes when lowering the ped and vehicle limits",
+    "Puede pasar al bajar «Synced NPCs Cap» o «Synced Vehicles Cap» con la sala abierta. El fallo parece estar en Menyoo, no en tus ajustes, y todavía no está confirmado ni corregido.": "It can happen when you lower «Synced NPCs Cap» or «Synced Vehicles Cap» with the room open. The bug seems to be in Menyoo, not in your settings, and it is not confirmed or fixed yet.",
+    "Pon los límites antes de crear la sala o de unirte, y no los toques con la sala abierta.": "Set the limits before creating or joining the room, and do not touch them while it is open.",
+    "Si aun así se cierra, prueba con 12 peds y 16 vehículos.": "If it still closes, try 12 peds and 16 vehicles.",
     "Hay una versión nueva de Bease": "A new version of Bease is available",
     "Bease se actualiza, se cierra y se vuelve a abrir solo. Tus ajustes, mods y partidas se conservan.": "Bease updates, closes and reopens by itself. Your settings, mods and saves are kept.",
     "Más tarde": "Later",
@@ -1825,7 +1830,7 @@
     [new RegExp("^Sala de (.+)$"), "$1's room"],
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.4.10', en: 'Bease · VODKA Control 0.4.10' };
+  var TITLES = { es: 'Bease · VODKA Control 0.4.11', en: 'Bease · VODKA Control 0.4.11' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';
