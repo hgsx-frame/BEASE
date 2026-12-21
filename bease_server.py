@@ -530,6 +530,97 @@ def gta_dir() -> str:
     return os.path.abspath(cfg or GTA_DEFAULT)
 
 
+def _local_larp(kind: str) -> str:
+    return os.path.join(os.environ.get("LOCALAPPDATA", os.path.expanduser("~")), "larp", kind)
+
+
+def _has_progress(data: str) -> bool:
+    """Hay ajustes o alguna partida en esa carpeta de datos."""
+    profile = os.path.join(data, "7952987A")
+    if os.path.isfile(os.path.join(profile, "settings.ini")):
+        return True
+    return any(files for _dp, _dns, files in os.walk(os.path.join(profile, "saves")))
+
+
+def vodka_dirs(base: str | None = None, use_env: bool = True) -> tuple[str, str]:
+    """(datos, cache) que usa VODKA con el launcher de `base`, en el mismo orden que VODKA:
+    variable de entorno, launcher-config.json, carpeta data/cache junto al exe (portable), LocalAppData."""
+    base = base or base_dir()
+    cfg = _read_json(os.path.join(base, "launcher-config.json"))
+    paths = cfg.get("paths") if isinstance(cfg.get("paths"), dict) else {}
+    out = []
+    # una carpeta data vacia no tapa el progreso que ya esta en LocalAppData
+    empty_beside = (not _has_progress(os.path.join(base, "data")) and _has_progress(_local_larp("data")))
+    for kind in ("data", "cache"):
+        env = _clean_dir(os.environ.get(f"LARP_{kind.upper()}_DIR")) if use_env else ""
+        set_dir = _clean_dir(paths.get(f"{kind}Dir") or cfg.get(f"{kind}Dir"))
+        beside = os.path.join(base, kind)
+        if env and os.path.isabs(env):
+            out.append(os.path.abspath(env))
+        elif set_dir and os.path.isabs(set_dir) and os.path.isdir(set_dir):
+            out.append(os.path.abspath(set_dir))
+        elif os.path.isdir(beside) and not empty_beside:
+            out.append(os.path.abspath(beside))
+        else:
+            out.append(_local_larp(kind))
+    return out[0], out[1]
+
+
+def _cmd_dir_lines(base: str) -> list[str]:
+    """Lineas del .cmd que fijan datos y cache; la carpeta portable se comprueba al ejecutarlo."""
+    lines = []
+    for kind, path in zip(("data", "cache"), vodka_dirs(base, use_env=False)):
+        var = f"LARP_{kind.upper()}_DIR"
+        beside = os.path.join(base, kind)
+        # solo se deja la comprobacion "if exist" si no cambia lo que Bease ha resuelto
+        if _same_path(path, beside) or _same_path(path, _local_larp(kind)):
+            lines.append(f'set "{var}=%LOCALAPPDATA%\\larp\\{kind}"')
+            if _same_path(path, beside) or not os.path.isdir(beside):
+                lines.append(f'if exist "%BASE%\\{kind}\\" set "{var}=%BASE%\\{kind}"')
+        else:
+            lines.append(f'set "{var}={_cmd_percent(path)}"')
+    return lines
+
+
+def _repair_cmd_dirs() -> None:
+    """Los .cmd de Bease 0.4.1 forzaban LocalAppData y dejaban fuera las partidas portables."""
+    base = base_dir()
+    data, cache = vodka_dirs(base, use_env=False)
+    if _same_path(data, _local_larp("data")) and _same_path(cache, _local_larp("cache")):
+        return
+    old = [f'set "LARP_{k.upper()}_DIR=%LOCALAPPDATA%\\larp\\{k}"'.encode("ascii") for k in ("data", "cache")]
+    for path in cmd_paths().values():
+        try:
+            with open(path, "rb") as fh:
+                raw = fh.read()
+            if b'if exist "%BASE%\\data\\"' in raw or not all(line in raw for line in old):
+                continue
+            eol = b"\r\n" if b"\r\n" in raw else b"\n"
+            encoding = "utf-8" if raw.startswith(b"@chcp 65001") else f"cp{int(ctypes.windll.kernel32.GetOEMCP())}"
+            new = eol.join(line.encode(encoding) for line in _cmd_dir_lines(base))
+            _write_bytes_atomic(path, raw.replace(old[0] + eol + old[1], new, 1))
+        except (OSError, ValueError, AttributeError):
+            continue
+
+
+def refresh_data_dirs() -> None:
+    """settings.ini, copias y partidas cuelgan de la carpeta de datos del launcher activo."""
+    global SETTINGS_DIR, SETTINGS
+    with _STATE_LOCK:  # no cambiar de carpeta a mitad de un guardado
+        SETTINGS_DIR = os.path.join(vodka_dirs()[0], "7952987A")
+        SETTINGS = os.path.join(SETTINGS_DIR, "settings.ini")
+        _repair_cmd_dirs()
+
+
+def other_progress() -> str:
+    """Otra carpeta de datos con partidas o ajustes ademas de la que se usa, o ''."""
+    used = vodka_dirs()[0]
+    for other in (_local_larp("data"), os.path.join(base_dir(), "data")):
+        if not _same_path(other, used) and _has_progress(other) and _has_progress(used):
+            return other
+    return ""
+
+
 def saves_dir() -> str:
     cfg = _clean_dir(read_config().get("saves_dir"))
     return os.path.abspath(cfg) if cfg else os.path.join(SETTINGS_DIR, "saves")
@@ -590,7 +681,30 @@ def _dir_version(path: str) -> str:
     if v:
         return v
     marker = _read_json(os.path.join(path, "version.json"))
-    return str(marker.get("version") or "").strip()
+    v = str(marker.get("version") or "").strip()
+    return v or _exe_version(os.path.join(path, "vodka-launcher.exe"))
+
+
+def _exe_version(path: str) -> str:
+    """Version del recurso PE del exe, o ''."""
+    try:
+        if not os.path.isfile(path):
+            return ""
+        api = ctypes.windll.version
+        size = api.GetFileVersionInfoSizeW(path, None)
+        if not size:
+            return ""
+        buf = ctypes.create_string_buffer(size)
+        ptr, length = ctypes.c_void_p(), ctypes.c_uint()
+        if not api.GetFileVersionInfoW(path, 0, size, buf) or not api.VerQueryValueW(
+                buf, "\\", ctypes.byref(ptr), ctypes.byref(length)) or length.value < 16:
+            return ""
+        info = ctypes.cast(ptr, ctypes.POINTER(ctypes.c_uint32 * 4)).contents
+        if info[0] != 0xFEEF04BD:
+            return ""
+        return f"{info[2] >> 16}.{info[2] & 0xFFFF}.{info[3] >> 16}"
+    except (OSError, AttributeError, ValueError):
+        return ""
 
 
 def vodka_version() -> str:
@@ -703,6 +817,7 @@ def config_info() -> dict:
         "vodka_found": bool(linfo.get("found")),
         "launcher": linfo,
         "launchers": {k: os.path.isfile(p) for k, p in cmd_paths().items()},
+        "other_data": other_progress(),
         "gta_dir": gta,
         "gta_found": _looks_gta_dir(gta),
         "saves_dir": saves,
@@ -1974,12 +2089,11 @@ def _parse_launcher_args(raw: object) -> list[str]:
 
 
 def _build_launch_env(det: dict, console: str, base: str, gta: str) -> dict:
-    local = os.environ.get("LOCALAPPDATA", "")
     env = os.environ.copy()
     env.update({
         "LARP_GAME_DIR": gta,
-        "LARP_DATA_DIR": os.path.join(local, "larp", "data"),
-        "LARP_CACHE_DIR": os.path.join(local, "larp", "cache"),
+        "LARP_DATA_DIR": vodka_dirs(base)[0],
+        "LARP_CACHE_DIR": vodka_dirs(base)[1],
         "LARP_RESOLUTION": "1920x1080",
         "LARP_FRAME_RATE": "60",
         "LARP_COMPACT_TEXTURES": "0",
@@ -3187,7 +3301,22 @@ def _migrate_sources_data() -> list[dict]:
                 if _is_reparse_or_link(p) or not os.path.isfile(p):
                     continue
                 vodka_profiles.append(_migrate_profile_entry(p, name[:-4], "vodka", meta_v))
-            vodka_profiles.sort(key=lambda e: (-(e.get("mtime") or 0), str(e.get("profile", "")).lower()))
+        seen: list[str] = [SETTINGS]
+        for root, tag in ((vodka_dirs(base)[0], ""), (os.path.join(base, "data"), " (portable)"),
+                          (_local_larp("data"), " (LocalAppData)")):
+            try:
+                names = sorted(os.listdir(root), key=str.lower)
+            except OSError:
+                continue
+            for name in names:
+                p = os.path.join(root, name, "settings.ini")
+                if _is_reparse_or_link(os.path.dirname(p)) or _is_reparse_or_link(p) or not os.path.isfile(p):
+                    continue
+                if any(_same_path(p, other) for other in seen):
+                    continue
+                seen.append(p)
+                vodka_profiles.append(_migrate_profile_entry(p, name + tag, "vodka", meta_v))
+        vodka_profiles.sort(key=lambda e: (-(e.get("mtime") or 0), str(e.get("profile", "")).lower()))
     except Exception:  # noqa: BLE001
         vodka_profiles = []
     sources.append({"id": "vodka", "label": "VODKA",
@@ -5860,8 +5989,7 @@ def _launcher_text(console: str, base: str, gta: str, exe_name: str = "vodka.exe
         "setlocal",
         f'set "BASE={b}"',
         f'set "LARP_GAME_DIR={g}"',
-        'set "LARP_DATA_DIR=%LOCALAPPDATA%\\larp\\data"',
-        'set "LARP_CACHE_DIR=%LOCALAPPDATA%\\larp\\cache"',
+        *_cmd_dir_lines(base),
         'set "LARP_DLSS_PATH=%BASE%\\dlss"',
         'set "LARP_STREAMLINE_DIR=%BASE%\\streamline"',
         'set "LARP_MFG_UNLOCKER=%BASE%\\mfg\\MFGUnlocker.dll"',
@@ -6008,6 +6136,8 @@ def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
         same = os.path.samefile(dest, payload)  # solo faltan los lanzadores
         for dp, _dns, fns in (() if same else os.walk(payload)):
             rel_dir = os.path.relpath(dp, payload)
+            if rel_dir.split(os.sep)[0].lower() in ("data", "cache"):
+                continue
             target_dir = dest if rel_dir == "." else os.path.join(dest, rel_dir)
             os.makedirs(target_dir, exist_ok=True)
             for fn in fns:
@@ -6274,7 +6404,7 @@ def apply_vodka_update(zip_path: object) -> dict:
         if prefix + "vodka.exe" not in names:
             return {"ok": False, "error": _t("Ese ZIP no contiene vodka.exe.",
                                              "That ZIP does not contain vodka.exe.")}
-        skip_roots = {"mods", "webview", "menyooStuff", "hispano-respaldo", "scripts", "shader-replace-backup"}
+        skip_roots = {"data", "cache", "mods", "webview", "menyooStuff", "hispano-respaldo", "scripts", "shader-replace-backup"}
         skip_files = {"settings.ini", "launcher-config.json", ".bease-vodka.json"}
         new_version = None
         if prefix + "version.json" in names:
@@ -6441,7 +6571,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.1"
+    server_version = "Bease/0.4.2"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -6542,6 +6672,7 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
     def do_GET(self):  # noqa: N802
+        refresh_data_dirs()
         path = urlparse(self.path).path
         try:
             if path.startswith("/api/online/"):
@@ -6657,6 +6788,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, b"error", "text/plain")
 
     def do_POST(self):  # noqa: N802
+        refresh_data_dirs()
         ok, code, error = self._csrf_ok()
         if not ok:
             self._json(code, {"ok": False, "error": error})

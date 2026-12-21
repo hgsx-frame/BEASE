@@ -1395,6 +1395,7 @@
   "NVIDIA RTX o AMD Radeon RX 6000 o superior, según su autor.": "NVIDIA RTX or AMD Radeon RX 6000 or newer, according to its author."
   };
   var RULES = [
+    [new RegExp("^También hay partidas en otra carpeta: (.+)$", ""), "There are also saves in another folder: $1"],
     [new RegExp("^1 resultado$", ""), "1 result"],
     [new RegExp("^(\\d+) resultados$", ""), "$1 results"],
     [new RegExp("^(.+) descargas$", ""), "$1 downloads"],
@@ -1544,7 +1545,7 @@
     [new RegExp("^Guardado \\((\\d+) cambio\\)\\. Backup creado; se aplica al relanzar VODKA\\.$", ""), "Saved ($1 change). Backup created; applied when VODKA is relaunched."],
     [new RegExp("^Guardado \\((\\d+) cambios\\)\\. Backup creado; se aplica al relanzar VODKA\\.$", ""), "Saved ($1 changes). Backup created; applied when VODKA is relaunched."]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.4.1', en: 'Bease · VODKA Control 0.4.1' };
+  var TITLES = { es: 'Bease · VODKA Control 0.4.2', en: 'Bease · VODKA Control 0.4.2' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

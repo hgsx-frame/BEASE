@@ -1,9 +1,22 @@
 {
-  "version": "0.4.1",
+  "version": "0.4.2",
   "date": "2026-12-21",
-  "notes": "Optimizar, lanzadores, SixM y compatibilidad.",
+  "notes": "VODKA portable.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.2",
+      "date": "2026-12-21",
+      "title": "VODKA portable",
+      "changes": [
+        "Bease detecta la VODKA portable: ve sus ajustes gráficos y partidas en la carpeta data junto a vodka.exe (o la de launcher-config.json).",
+        "Al jugar desde Bease ya no se fuerza la carpeta de %LOCALAPPDATA%, así que no se pierden partidas ni configuración. Los lanzadores .cmd antiguos se corrigen solos.",
+        "Importar configuración encuentra los settings.ini de la carpeta data.",
+        "La versión de VODKA se lee del propio ejecutable.",
+        "Asistente, paso 1: se puede cargar tu settings.ini.",
+        "El aviso de VODKA incluida sin instalar ya no aparece si usas un launcher propio."
+      ]
+    },
     {
       "version": "0.4.1",
       "date": "2026-12-21",
@@ -20,9 +33,7 @@
         "Inicio: acceso directo a los perfiles guardados y la animación de entrada se puede saltar con un clic.",
         "Interfaz: desplegables integrados en el tema y arreglos de espaciado.",
         "Se puede anclar Bease a la barra de tareas.",
-        "Compatibilidad: instalación de VODKA en PCs limpios, incluye Visual C++, funciona sin WebView2 (con Edge o Chrome), se ajusta a pantallas pequeñas y admite rutas con caracteres especiales.",
-        "Asistente, paso 1: se puede cargar tu settings.ini.",
-        "El aviso de VODKA incluida sin instalar ya no aparece si usas un launcher propio."
+        "Compatibilidad: instalación de VODKA en PCs limpios, incluye Visual C++, funciona sin WebView2 (con Edge o Chrome), se ajusta a pantallas pequeñas y admite rutas con caracteres especiales."
       ]
     },
     {
@@ -97,22 +108,14 @@
   },
   "changelog_en": [
     {
-      "version": "0.4.1",
+      "version": "0.4.2",
       "date": "2026-12-21",
-      "title": "Optimize, launchers, SixM and compatibility",
+      "title": "Portable VODKA",
       "changes": [
-        "Monitor > Optimize: finds open apps you don't need while playing and lets you close them one by one.",
-        "VODKA updates from the Bease repository: if a newer modified build is there, News offers it.",
-        "News and setup wizard: several launchers that work on AMD and NVIDIA, which you can switch, update or remove.",
-        "SixM built in: server directory, favourites and direct connect, with a new logo.",
-        "Mods: no size limit, grouped by pack and with one switch to disable them all.",
-        "Saves: the wizard imports ZIP files and loose files.",
-        "Settings: visual-glitch troubleshooter and an adaptive-triggers option for controllers.",
-        "Frame Warp is downloaded and installed when you turn it on.",
-        "Home: quick access to saved profiles, and the intro animation can be skipped with a click.",
-        "Interface: dropdowns that match the theme and spacing fixes.",
-        "Bease can be pinned to the taskbar.",
-        "Compatibility: VODKA installs on clean PCs, Visual C++ is included, works without WebView2 (using Edge or Chrome), fits small screens and accepts paths with special characters.",
+        "Bease detects portable VODKA: it reads graphics settings and saves from the data folder next to vodka.exe (or the one set in launcher-config.json).",
+        "Playing from Bease no longer forces the %LOCALAPPDATA% folder, so saves and settings are kept. Old .cmd launchers are fixed automatically.",
+        "Import configuration finds the settings.ini files in the data folder.",
+        "The VODKA version is read from the executable.",
         "Setup wizard, step 1: you can load your settings.ini.",
         "The bundled VODKA reminder no longer shows when you use your own launcher."
       ]

@@ -28,7 +28,7 @@ MARKER = ".bease-launcher.json"
 MAX_ZIP = 300 * 1024 * 1024
 MAX_UNPACKED = 900 * 1024 * 1024
 KEEP = ("launcher-config.json", "bindings.ini")
-USER_FILES = KEEP + ("mods", "menyooStuff", "scripts", "shader-replace-backup", "hispano-respaldo")
+USER_FILES = KEEP + ("mods", "menyooStuff", "scripts", "shader-replace-backup", "hispano-respaldo", "data")
 _BUSY = threading.Lock()
 
 
@@ -233,6 +233,8 @@ def install(srv, lid: object, dest: object = None) -> tuple[bool, str]:
                 os.makedirs(out, exist_ok=True)
                 for fn in fns:
                     target = os.path.join(out, fn)
+                    if rel.split(os.sep)[0].lower() == "data" and os.path.exists(target):
+                        continue
                     if rel == "." and fn.lower() in KEEP and os.path.exists(target):
                         continue
                     shutil.copy2(os.path.join(dp, fn), target)
@@ -324,7 +326,7 @@ def remove(srv, lid: object) -> tuple[bool, str]:
         return False, "No se pudo eliminar (¿está abierto su launcher?): %s" % exc
     finally:
         _BUSY.release()
-    note = (" Copia de tus mods y configuración en %s." % saved) if saved else ""
+    note = (" Copia de tus partidas, mods y configuración en %s." % saved) if saved else ""
     if active:
         for other in CATALOG:
             alt = _folder(srv, other) if other != lid else ""
