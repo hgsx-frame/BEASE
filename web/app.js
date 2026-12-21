@@ -302,7 +302,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.6';
+      const v = (state && state.version) ? state.version : '0.4.8';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1030,7 +1030,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.6' : 'Bease · VODKA Control 0.4.6';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.8' : 'Bease · VODKA Control 0.4.8';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -2435,7 +2435,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.6';
+    const curB = (state && state.version) || (check && check.current) || '0.4.8';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -2473,7 +2473,11 @@
     const vInfo = repoVodkaUpdate(check, curV) || (p && p.available
       ? { latest: pVer, current: curV, behind: !versionAtLeast(curV, pVer), local: true, repo: check && check.vodka && check.vodka.latest }
       : check && check.vodka);
-    box('vodka', curV || '—', vInfo);
+    if (vodkaStatus && vodkaStatus.foreign) {
+      const st = $('#updVodkaStatus'), btn = $('#btnUpdVodka');
+      if (st) { st.className = 'upd-status'; st.textContent = 'Ahora usas ' + vodkaStatus.foreign + '. Se actualiza desde Launchers.'; }
+      if (btn) btn.disabled = true;
+    } else box('vodka', curV || '—', vInfo);
   }
 
   async function loadUpdatesData() {
@@ -5625,6 +5629,16 @@
     if (!p.available) {
       if (st) { st.className = 'upd-status bad'; st.textContent = 'Este paquete de Bease no incluye la carpeta «vodka» con VODKA.'; }
       if (wizSum) wizSum.textContent = 'Este paquete no incluye VODKA (falta la carpeta vodka).';
+      if (btn) btn.disabled = true;
+      if (wizBtn) wizBtn.disabled = true;
+      return;
+    }
+    // con otro launcher activo (beta, RDNA, Tequila…) la 0.8.1 no se copia encima
+    const foreign = vodkaStatus.foreign || '';
+    if (foreign && !((dest && dest.value.trim()) || (wizDest && wizDest.value.trim()))) {
+      const msg = 'Ahora usas ' + foreign + '. Para volver a VODKA 0.8.1 pulsa «Usar» en Launchers.';
+      if (st) { st.className = 'upd-status'; st.textContent = msg; }
+      if (wizSum) wizSum.textContent = msg;
       if (btn) btn.disabled = true;
       if (wizBtn) wizBtn.disabled = true;
       return;

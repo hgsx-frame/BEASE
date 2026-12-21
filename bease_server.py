@@ -6375,6 +6375,7 @@ def vodka_install_status() -> dict:
         "ok": True,
         "payload": info,
         "target": base,
+        "foreign": bease_launchers.foreign_name(base),
         "installed_version": vodka_version(),
         "game_running": game_running(),
         "gta_dir": gta_dir(),
@@ -6868,7 +6869,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.7"
+    server_version = "Bease/0.4.8"
 
     def log_message(self, fmt, *args):  # silencio
         return

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.4.8",
+    "date": "2026-12-21",
+    "title": "VODKA 0.9 beta for NVIDIA",
+    "changes": [
+      "New optional launcher VODKA 0.9 (beta), NVIDIA only: download it from News and go back to 0.8.1 whenever you want with Use.",
+      "The beta uses a copy of your saves and settings: what you play in it does not carry over to 0.8.1.",
+      "It is the original 0.9 by skuza, without the Bease modifications, and it is still being tested."
+    ]
+  },
+  {
     "version": "0.4.7",
     "date": "2026-12-21",
     "title": "VODKA-RDNA by default on AMD, theme palette and new fonts",

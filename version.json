@@ -1,9 +1,19 @@
 {
-  "version": "0.4.7",
+  "version": "0.4.8",
   "date": "2026-12-21",
-  "notes": "VODKA-RDNA por defecto en AMD, paleta de temas y fuentes nuevas.",
+  "notes": "VODKA 0.9 beta para NVIDIA.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.8",
+      "date": "2026-12-21",
+      "title": "VODKA 0.9 beta para NVIDIA",
+      "changes": [
+        "Nuevo launcher opcional VODKA 0.9 (beta), solo NVIDIA: descárgalo desde Novedades y vuelve a la 0.8.1 cuando quieras pulsando «Usar».",
+        "La beta usa una copia de tus partidas y ajustes: lo que juegues en ella no pasa a la 0.8.1.",
+        "Es la 0.9 original de skuza, sin las modificaciones de Bease, y está en pruebas."
+      ]
+    },
     {
       "version": "0.4.7",
       "date": "2026-12-21",
@@ -170,6 +180,16 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.8",
+      "date": "2026-12-21",
+      "title": "VODKA 0.9 beta for NVIDIA",
+      "changes": [
+        "New optional launcher VODKA 0.9 (beta), NVIDIA only: download it from News and go back to 0.8.1 whenever you want with Use.",
+        "The beta uses a copy of your saves and settings: what you play in it does not carry over to 0.8.1.",
+        "It is the original 0.9 by skuza, without the Bease modifications, and it is still being tested."
+      ]
+    },
     {
       "version": "0.4.7",
       "date": "2026-12-21",

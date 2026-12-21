@@ -2,6 +2,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -14,6 +15,11 @@ CATALOG = {
     "vodka": {
         "name": "VODKA 0.8.1", "repo": "skuza-oss/vodka", "asset": "", "exe": "vodka.exe",
         "gpus": ["NVIDIA", "AMD"], "note": "VODKA modificado, incluido en Bease. NVIDIA RTX probado; AMD RX 6000 o superior es experimental.",
+    },
+    "vodka-beta": {
+        "name": "VODKA 0.9 (beta)", "repo": "skuza-oss/vodka", "asset": "vodka-win64.zip", "exe": "vodka.exe",
+        "channel": "v0.9.", "only": "NVIDIA", "gpus": ["NVIDIA"],
+        "note": "Versión de prueba, solo NVIDIA. Usa una copia de tus partidas: lo que juegues en ella no pasa a la 0.8.1.",
     },
     "vodka-rdna": {
         "name": "VODKA-RDNA", "repo": "VGLALALA/vodka-rdna", "asset": "vodka-rdna-win64.zip", "exe": "vodka.exe",
@@ -127,6 +133,8 @@ def catalog(srv) -> dict:
     items = []
     current = _norm(srv.base_dir())
     for lid, c in CATALOG.items():
+        if not _allowed(c, vendor):
+            continue
         dest = _folder(srv, lid)
         items.append({"id": lid, "name": c["name"], "repo": c["repo"],
                       "site": c.get("host", "https://github.com").split("//")[1] + "/" + c["repo"],
@@ -139,14 +147,23 @@ def catalog(srv) -> dict:
     return {"ok": True, "gpu_vendor": vendor, "items": items}
 
 
+def _allowed(c: dict, vendor: str) -> bool:
+    """Los launchers con "only" no se ofrecen fuera de esa marca de grafica."""
+    return not c.get("only") or vendor == c["only"]
+
+
 def _open(url: str, srv, timeout: float):
     req = urllib.request.Request(url, headers={"User-Agent": "Bease/" + srv.read_version()})
     return urllib.request.urlopen(req, timeout=timeout)
 
 
 def _release_asset(srv, c: dict) -> dict:
-    with _open("https://api.github.com/repos/%s/releases/latest" % c["repo"], srv, 20) as resp:
-        rel = json.loads(resp.read(2_000_000).decode("utf-8", "replace"))
+    channel = c.get("channel")
+    api = "https://api.github.com/repos/%s/releases%s" % (c["repo"], "?per_page=20" if channel else "/latest")
+    with _open(api, srv, 20) as resp:
+        rel = json.loads(resp.read(4_000_000).decode("utf-8", "replace"))
+    if channel:
+        rel = _newest(rel, channel)
     for a in rel.get("assets") or []:
         if a.get("name") == c["asset"]:
             url = str(a.get("browser_download_url") or "")
@@ -157,6 +174,18 @@ def _release_asset(srv, c: dict) -> dict:
                 raise ValueError("la release no publica un SHA256; no se descarga")
             return {"url": url, "sha256": digest[7:].lower(), "tag": str(rel.get("tag_name") or "")}
     raise ValueError("la última release no trae " + c["asset"])
+
+
+def _newest(releases: object, channel: str) -> dict:
+    """La version mas nueva de una rama, pre-releases incluidas; la estable gana a sus candidatas."""
+    found = []
+    for rel in releases if isinstance(releases, list) else []:
+        m = re.fullmatch(re.escape(channel) + r"(\d+)(?:-rc\.(\d+))?", str(rel.get("tag_name") or ""))
+        if m and not rel.get("draft"):
+            found.append(((int(m[1]), m[2] is None, int(m[2] or 0)), rel))
+    if not found:
+        raise ValueError("no hay ninguna release " + channel + "x")
+    return max(found, key=lambda x: x[0])[1]
 
 
 def _gitea_asset(srv, c: dict) -> dict:
@@ -243,25 +272,39 @@ def _extract(zpath: str, stage: str, exe: str) -> str:
     raise ValueError("el ZIP no contiene " + exe)
 
 
-# VODKA-RDNA se publica sin librerias: su propio script las baja de cada fabricante y comprueba su SHA256.
-RDNA_RUNTIMES = ("Shaders", "D3D12", "FSR", "XeSS", "SDL3")
+# Estos paquetes se publican sin librerias: su propio script las baja y comprueba su SHA256.
+RUNTIME_FILES = {
+    "Shaders": ("shader-replace",),
+    "D3D12": ("D3D12", "D3D12Core.dll"),
+    "DLSS": ("dlss", "nvngx_dlss.dll"),
+    "Streamline": ("streamline", "sl.interposer.dll"),
+    "MFG": ("mfg", "MFGUnlocker.dll"),
+    "FSR": ("fsr", "amd_fidelityfx_loader_dx12.dll"),
+    "XeSS": ("xess", "libxess.dll"),
+    "SDL3": ("SDL3.dll",),
+}
+RUNTIMES = {
+    "vodka-rdna": ("Shaders", "D3D12", "FSR", "XeSS", "SDL3"),
+    "vodka-beta": ("D3D12", "DLSS", "Streamline", "MFG", "FSR", "XeSS", "SDL3"),  # los shaders van en su ZIP
+}
 
 
-def rdna_missing(path: str) -> list[str]:
-    shaders = os.path.join(path, "shader-replace")
-    present = {
-        "Shaders": os.path.isdir(shaders) and any(n.lower().endswith(".dxil") for n in os.listdir(shaders)),
-        "D3D12": os.path.isfile(os.path.join(path, "D3D12", "D3D12Core.dll")),
-        "FSR": os.path.isfile(os.path.join(path, "fsr", "amd_fidelityfx_loader_dx12.dll")),
-        "XeSS": os.path.isfile(os.path.join(path, "xess", "libxess.dll")),
-        "SDL3": os.path.isfile(os.path.join(path, "SDL3.dll")),
-    }
-    return [name for name in RDNA_RUNTIMES if not present[name]]
+def runtimes_missing(path: str) -> list[str]:
+    out = []
+    for name in RUNTIMES.get(_identify(path), ()):
+        target = os.path.join(path, *RUNTIME_FILES[name])
+        if name == "Shaders":
+            ok = os.path.isdir(target) and any(n.lower().endswith(".dxil") for n in os.listdir(target))
+        else:
+            ok = os.path.isfile(target)
+        if not ok:
+            out.append(name)
+    return out
 
 
 def fetch_runtimes(path: str) -> tuple[bool, str]:
     script = os.path.join(path, "scripts", "get-runtimes.ps1")
-    missing = rdna_missing(path)
+    missing = runtimes_missing(path)
     if not missing:
         return True, ""
     if not os.path.isfile(script):
@@ -275,7 +318,7 @@ def fetch_runtimes(path: str) -> tuple[bool, str]:
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired) as exc:
         return False, str(exc)
-    still = rdna_missing(path)
+    still = runtimes_missing(path)
     if still:
         lines = (r.stderr or r.stdout or "").strip().splitlines()
         return False, "no se pudieron descargar %s. %s" % (", ".join(still), lines[0][:200] if lines else "")
@@ -283,17 +326,18 @@ def fetch_runtimes(path: str) -> tuple[bool, str]:
 
 
 def ensure_runtimes(srv) -> tuple[bool, str]:
-    """Antes de jugar: si el launcher activo es VODKA-RDNA y le falta algo, se descarga."""
+    """Antes de jugar: si al launcher activo le falta una libreria, se descarga."""
     path = srv.base_dir()
-    if _identify(path) != "vodka-rdna" or not rdna_missing(path):
+    if not runtimes_missing(path):
         return True, ""
+    name = CATALOG[_identify(path)]["name"]
     if not _BUSY.acquire(blocking=False):
-        return False, "VODKA-RDNA se está preparando. Espera unos minutos."
+        return False, "%s se está preparando. Espera unos minutos." % name
     try:
         ok, msg = fetch_runtimes(path)
     finally:
         _BUSY.release()
-    return (True, "") if ok else (False, "Faltan librerías de VODKA-RDNA: " + msg)
+    return (True, "") if ok else (False, "Faltan librerías de %s: %s" % (name, msg))
 
 
 def _adopt_saves(srv, sources: list[str], dest: str) -> None:
@@ -313,6 +357,21 @@ def _adopt_saves(srv, sources: list[str], dest: str) -> None:
                 shutil.copy2(ini, os.path.join(dst, "settings.ini"))
         except OSError:
             pass
+
+
+def _seed_beta_data(srv, dest: str) -> None:
+    """La beta usa su propia copia de partidas y ajustes (carpeta data junto a su exe): la 0.8.1 no se toca.
+    Si la copia falla, lanza la excepcion antes de instalar nada."""
+    data = os.path.join(dest, "data")
+    profile = os.path.join(data, "7952987A")
+    if srv._has_progress(data):
+        return  # ya tiene progreso de la beta: se respeta
+    src = os.path.join(srv.vodka_dirs(srv.base_dir())[0], "7952987A")
+    os.makedirs(profile, exist_ok=True)
+    if os.path.isdir(os.path.join(src, "saves")):
+        shutil.copytree(os.path.join(src, "saves"), os.path.join(profile, "saves"), dirs_exist_ok=True)
+    if os.path.isfile(os.path.join(src, "settings.ini")):
+        shutil.copy2(os.path.join(src, "settings.ini"), os.path.join(profile, "settings.ini"))
 
 
 def auto_amd(srv) -> None:
@@ -350,6 +409,8 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
     c = CATALOG.get(str(lid or ""))
     if not c:
         return False, "Launcher no válido."
+    if not _allowed(c, _vendor(srv)):
+        return False, "%s es solo para gráficas %s." % (c["name"], c["only"])
     if srv.game_running():
         return False, "Cierra VODKA antes de instalar."
     if dest is not None and not isinstance(dest, str):
@@ -392,8 +453,12 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
                 os.makedirs(src)
                 os.replace(zpath, os.path.join(src, c["exe"]))
             os.makedirs(dest, exist_ok=True)
+            if lid == "vodka-beta":
+                _seed_beta_data(srv, dest)
             with open(os.path.join(dest, MARKER), "w", encoding="utf-8") as fh:
                 json.dump({"id": lid, "tag": asset["tag"]}, fh)
+            if lid == "vodka-beta":  # el paquete de shaders debe ser exactamente el de esta version
+                shutil.rmtree(os.path.join(dest, "shader-replace"), ignore_errors=True)
             for dp, _dns, fns in os.walk(src):
                 rel = os.path.relpath(dp, src)
                 out = dest if rel == "." else os.path.join(dest, rel)
@@ -409,7 +474,7 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
         if lid == "bogdy":
             _seed_bogdy(srv)
         libs_ok, libs_msg = True, ""
-        if lid == "vodka-rdna":
+        if lid in RUNTIMES:
             libs_ok, libs_msg = fetch_runtimes(dest)
         if only_from is not None:
             if _norm(srv.base_dir()) != _norm(only_from):
@@ -432,6 +497,11 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
             if not libs_ok:
                 return False, "VODKA-RDNA instalado, pero %s Se reintentará al pulsar Jugar." % libs_msg
             return True, "%s %s instalado con sus librerías. Ya puedes jugar." % (c["name"], asset["tag"])
+        if lid == "vodka-beta":
+            if not libs_ok:
+                return False, "%s instalado, pero %s Se reintentará al pulsar Jugar." % (c["name"], libs_msg)
+            return True, ("%s %s instalado con sus librerías, con una copia de tus partidas y ajustes. "
+                          "Lo que juegues en la beta no pasa a la 0.8.1." % (c["name"], asset["tag"]))
         return True, "%s %s instalado. Abre su launcher una vez para bajar runtimes y shaders." % (c["name"], asset["tag"])
     except Exception as exc:  # noqa: BLE001
         return False, "No se pudo instalar %s: %s" % (c["name"], exc)
@@ -472,7 +542,7 @@ def _keep_current(srv) -> None:
 
 def select(srv, lid: object) -> tuple[bool, str]:
     lid = str(lid or "")
-    if lid not in CATALOG:
+    if lid not in CATALOG or not _allowed(CATALOG[lid], _vendor(srv)):
         return False, "Launcher no válido."
     if srv.game_running():
         return False, "Cierra VODKA antes de cambiar de launcher."
