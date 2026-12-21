@@ -3089,7 +3089,9 @@
     }
     const payload = vodkaStatus && vodkaStatus.payload;
     const curV = launcherVersionFromState() || '';
-    if (payload && payload.available && payload.version && !versionAtLeast(curV, payload.version)) {
+    const wl = vodkaStatus && vodkaStatus.launcher;
+    const external = !!(wl && wl.found && !wl.managed); // launcher propio: no se le insiste
+    if (!external && payload && payload.available && payload.version && !versionAtLeast(curV, payload.version)) {
       items.push({ text: 'VODKA incluida v' + payload.version + ' sin instalar.', tab: 'updates', kind: 'info' });
     }
     const mm = state && (state.menyoo || (onlineState && onlineState.menyoo));
@@ -5975,12 +5977,36 @@
     if (got && got.length) confirmImportSaves(got, $(folder ? '#btnWizSavesImportDir' : '#btnWizSavesImport'));
   }
 
+  async function loadSettingsFromWizard() {
+    const inp = $('#wizSettingsFile'), hint = $('#wizSettingsHint'), btn = $('#btnWizSettings');
+    if (!inp || !btn) return;
+    let path = inp.value.trim();
+    if (hasNativePicker()) {
+      path = await pickNative('file', path, 'ini');
+      if (!path) return;
+      inp.value = path;
+    } else if (!path) {
+      inp.focus();
+      toast('Escribe la ruta del settings.ini en el cuadro de texto.', '');
+      return;
+    }
+    btn.disabled = true;
+    const r = await api('/api/settings/import', 'POST', { path });
+    btn.disabled = false;
+    const ok = !!(r && r.ok);
+    const msg = (ok ? r.message : (r && r.error)) || 'No se pudo cargar settings.ini.';
+    if (hint) { hint.className = 'wiz-hint ' + (ok ? 'ok' : 'bad'); hint.textContent = msg; }
+    toast(msg, ok ? 'good' : 'bad');
+    if (ok) await refreshState(true);
+  }
+
   function initWizardEvents() {
     if (wizInited) return;
     wizInited = true;
     const w = $('#wizard');
     if (!w) return;
     const next = $('#wizNext'); if (next) next.addEventListener('click', wizNext);
+    const wini = $('#btnWizSettings'); if (wini) wini.addEventListener('click', loadSettingsFromWizard);
     const wimp = $('#btnWizSavesImport'); if (wimp) wimp.addEventListener('click', () => importSavesFromWizard(false));
     const wimpd = $('#btnWizSavesImportDir'); if (wimpd) wimpd.addEventListener('click', () => importSavesFromWizard(true));
     const back = $('#wizBack'); if (back) back.addEventListener('click', () => { if (wizard.step > 0) wizGoto(wizard.step - 1); });

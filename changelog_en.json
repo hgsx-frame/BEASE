@@ -15,7 +15,9 @@
       "Home: quick access to saved profiles, and the intro animation can be skipped with a click.",
       "Interface: dropdowns that match the theme and spacing fixes.",
       "Bease can be pinned to the taskbar.",
-      "Compatibility: VODKA installs on clean PCs, Visual C++ is included, works without WebView2 (using Edge or Chrome), fits small screens and accepts paths with special characters."
+      "Compatibility: VODKA installs on clean PCs, Visual C++ is included, works without WebView2 (using Edge or Chrome), fits small screens and accepts paths with special characters.",
+      "Setup wizard, step 1: you can load your settings.ini.",
+      "The bundled VODKA reminder no longer shows when you use your own launcher."
     ]
   },
   {

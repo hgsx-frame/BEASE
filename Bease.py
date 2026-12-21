@@ -333,7 +333,9 @@ def run_native(port: int) -> None:
                     if kind is None:
                         kind = getattr(getattr(_wv, "FileDialog", None), "OPEN", 10)
                     k = str(kinds or "zip").lower()
-                    if k == "archive":
+                    if k == "ini":
+                        args = {"file_types": ("Ajustes INI (*.ini)", "Todos los archivos (*.*)")}
+                    elif k == "archive":
                         args = {"file_types": ("ZIP o mods (*.zip;*.asi;*.dll)", "Todos los archivos (*.*)")}
                     elif k in ("all", "saves"):
                         args = {"file_types": ("Todos los archivos (*.*)",)}

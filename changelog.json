@@ -15,7 +15,9 @@
       "Inicio: acceso directo a los perfiles guardados y la animación de entrada se puede saltar con un clic.",
       "Interfaz: desplegables integrados en el tema y arreglos de espaciado.",
       "Se puede anclar Bease a la barra de tareas.",
-      "Compatibilidad: instalación de VODKA en PCs limpios, incluye Visual C++, funciona sin WebView2 (con Edge o Chrome), se ajusta a pantallas pequeñas y admite rutas con caracteres especiales."
+      "Compatibilidad: instalación de VODKA en PCs limpios, incluye Visual C++, funciona sin WebView2 (con Edge o Chrome), se ajusta a pantallas pequeñas y admite rutas con caracteres especiales.",
+      "Asistente, paso 1: se puede cargar tu settings.ini.",
+      "El aviso de VODKA incluida sin instalar ya no aparece si usas un launcher propio."
     ]
   },
   {

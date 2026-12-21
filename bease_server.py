@@ -664,6 +664,8 @@ def launcher_info(base: str | None = None, cfg: dict | None = None) -> dict:
         hw = {}
     return {
         "found": found,
+        "managed": bool(found and det.get("kind") == "vodka"
+                        and os.path.isfile(os.path.join(base_path, ".bease-vodka.json"))),
         "dir": base_path,
         "exe": det.get("exe", "") if found else "",
         "exe_path": det.get("exe_path", "") if found else "",
@@ -1389,7 +1391,7 @@ def read_raw_settings() -> dict:
     return {"ok": True, "text": text.replace("\r\n", "\n"), "path": SETTINGS}
 
 
-def save_raw_settings(text: object) -> dict:
+def save_raw_settings(text: object, create: bool = False) -> dict:
     if game_running():
         return {"ok": False, "error": _t("Cierra VODKA antes de editar settings.ini.",
                                          "Close VODKA before editing settings.ini.")}
@@ -1435,14 +1437,16 @@ def save_raw_settings(text: object) -> dict:
     if known == 0:
         return {"ok": False, "error": _t("No hay ninguna clave conocida de VODKA; no se guardó nada.",
                                          "There are no known VODKA keys; nothing was saved.")}
-    if not os.path.isfile(SETTINGS):
+    exists = os.path.isfile(SETTINGS)
+    if not exists and not create:
         return {"ok": False, "error": _t("No se encontró settings.ini.", "settings.ini was not found.")}
     try:
         with _STATE_LOCK:
-            with open(SETTINGS, "r", encoding="utf-8", errors="strict", newline="") as fh:
-                fh.read()
             os.makedirs(SETTINGS_DIR, exist_ok=True)
-            shutil.copy2(SETTINGS, os.path.join(SETTINGS_DIR, _backup_name()))
+            if exists:
+                with open(SETTINGS, "r", encoding="utf-8", errors="strict", newline="") as fh:
+                    fh.read()
+                shutil.copy2(SETTINGS, os.path.join(SETTINGS_DIR, _backup_name()))
             _write_lines(SETTINGS, lines)
     except UnicodeDecodeError:
         return {"ok": False, "error": _t("settings.ini no usa UTF-8 válido; no se modificó.",
@@ -1454,6 +1458,23 @@ def save_raw_settings(text: object) -> dict:
     es_msg = "settings.ini guardado con copia de seguridad" + (f" ({n} aviso{'s' if n != 1 else ''})." if n else ".")
     en_msg = "settings.ini saved with a backup" + (f" ({n} warning{'s' if n != 1 else ''})." if n else ".")
     return {"ok": True, "message": _t(es_msg, en_msg), "warnings": warnings, "text": "\n".join(lines) + "\n"}
+
+
+def import_settings_file(path: object) -> dict:
+    """Carga un settings.ini elegido por el usuario (con las mismas comprobaciones que el editor)."""
+    src = _clean_dir(path)
+    if not src or not src.lower().endswith(".ini") or not os.path.isfile(src):
+        return {"ok": False, "error": _t("Elige un archivo settings.ini.", "Choose a settings.ini file.")}
+    try:
+        if os.path.getsize(src) > 1_000_000:
+            return {"ok": False, "error": _t("El archivo es demasiado grande.", "The file is too large.")}
+        with open(src, "r", encoding="utf-8-sig", errors="strict", newline="") as fh:
+            text = fh.read()
+    except UnicodeDecodeError:
+        return {"ok": False, "error": _t("El archivo no es texto UTF-8.", "The file is not UTF-8 text.")}
+    except OSError as exc:
+        return {"ok": False, "error": _t(f"No se pudo leer el archivo: {exc}", f"Could not read the file: {exc}")}
+    return save_raw_settings(text, create=True)
 
 
 # ----------------------------------------------------------------------------- custom configs
@@ -6681,6 +6702,9 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(code, obj)
             elif path == "/api/settings/raw":
                 res = save_raw_settings(data.get("text"))
+                self._json(200 if res.get("ok") else 400, res)
+            elif path == "/api/settings/import":
+                res = import_settings_file(data.get("path"))
                 self._json(200 if res.get("ok") else 400, res)
             elif path == "/api/stream_budget":
                 ok, msg = set_stream_budget(data.get("value"))
