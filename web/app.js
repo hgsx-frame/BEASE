@@ -5543,16 +5543,6 @@
     confirmImportSaves(path, $('#btnSavesImport'), () => { inp.value = ''; });
   }
 
-  async function pickSaves() {
-    const start = String((savesState && savesState.dir) || '');
-    const api_ = window.pywebview && window.pywebview.api;
-    if (api_ && typeof api_.pick_saves === 'function') {
-      try { return (await api_.pick_saves(start)) || []; } catch (_) { return []; }
-    }
-    const one = await pickNative('file', start, 'all');
-    return one ? [one] : [];
-  }
-
   function confirmImportSaves(source, btn, done) {
     const list = [].concat(source);
     const shown = list.length > 1 ? list.length + ' archivos, empezando por ' + list[0] : list[0];
@@ -5581,9 +5571,8 @@
     const exp = $('#btnSavesExport'); if (exp) exp.addEventListener('click', exportSaves);
     const pk = $('#btnSavesPick'); if (pk) pk.addEventListener('click', async () => {
       if (!hasNativePicker()) { toast('Escribe la ruta en el cuadro de texto.', ''); return; }
-      const got = await pickSaves(), el = $('#savesImportPath');
-      if (got.length === 1 && el) el.value = got[0];
-      else if (got.length > 1) confirmImportSaves(got, $('#btnSavesImport'));
+      const got = await pickNative('file', savesState && savesState.dir, 'zip'), el = $('#savesImportPath');
+      if (got && el) el.value = got;
     });
     const pkd = $('#btnSavesPickDir'); if (pkd) pkd.addEventListener('click', () => browseFolder('#savesImportPath', savesState && savesState.dir, 'Escribe la ruta en el cuadro de texto.'));
     const imp = $('#btnSavesImport'); if (imp) imp.addEventListener('click', importSavesFromInput);
@@ -5823,7 +5812,7 @@
     }
     const ex = $('#btnWizSavesExport');
     if (ex) ex.disabled = !(s && s.exists && s.files) || !!(s && s.game_running);
-    $$('#btnWizSavesImport, #btnWizSavesImportDir').forEach(im => { im.disabled = !!(s && s.game_running); });
+    $$('#btnWizSavesImport, #btnWizSavesImportZip').forEach(im => { im.disabled = !!(s && s.game_running); });
   }
 
   function syncDsUi() {
@@ -6160,8 +6149,8 @@
     if (!hasNativePicker()) { toast('El selector de archivos solo está disponible en la app de Bease.', 'bad'); sfx('error'); return; }
     if (state && state.game_running) { toast('Cierra VODKA antes de importar partidas.', 'bad'); sfx('error'); return; }
     if (!(await applyWizSavesDir())) return;
-    const got = folder ? await pickNative('folder', savesState && savesState.dir) : await pickSaves();
-    if (got && got.length) confirmImportSaves(got, $(folder ? '#btnWizSavesImportDir' : '#btnWizSavesImport'));
+    const got = await pickNative(folder ? 'folder' : 'file', savesState && savesState.dir, 'zip');
+    if (got) confirmImportSaves(got, $(folder ? '#btnWizSavesImport' : '#btnWizSavesImportZip'));
   }
 
   async function loadSettingsFromWizard(typed) {
@@ -6205,8 +6194,8 @@
       inip.addEventListener('input', () => { delete inip.dataset.done; });
       inip.addEventListener('change', () => loadSettingsFromWizard(true));
     }
-    const wimp = $('#btnWizSavesImport'); if (wimp) wimp.addEventListener('click', () => importSavesFromWizard(false));
-    const wimpd = $('#btnWizSavesImportDir'); if (wimpd) wimpd.addEventListener('click', () => importSavesFromWizard(true));
+    const wimp = $('#btnWizSavesImport'); if (wimp) wimp.addEventListener('click', () => importSavesFromWizard(true));
+    const wimpz = $('#btnWizSavesImportZip'); if (wimpz) wimpz.addEventListener('click', () => importSavesFromWizard(false));
     const back = $('#wizBack'); if (back) back.addEventListener('click', () => { if (wizard.step > 0) wizGoto(wizard.step - 1); });
     const skip = $('#wizSkip'); if (skip) skip.addEventListener('click', () => closeWizard(false));
     const ow = $('#btnOpenWizard'); if (ow) ow.addEventListener('click', () => openWizard(false));

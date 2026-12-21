@@ -1436,6 +1436,7 @@
   "Plops que suben de tono.": "Rising plops.",
   "Retro 8-bit": "Retro 8-bit",
   "Arpegios de consola antigua.": "Old-console arpeggios.",
+  "Importar ZIP": "Import ZIP",
   "Conexión directa de SixM": "SixM direct connect",
   "Para servidores de comunidad: SixM no permite conexión automática desde fuera de su launcher. Pulsa «Datos» en un servidor o escribe la dirección, el puerto y la clave TLS, y pégalos en SixM → Servidores guardados → Conexión directa.": "For community servers: SixM does not allow automatic connection from outside its launcher. Press “Details” on a server or type the address, port and TLS key, then paste them into SixM → Saved Servers → Direct connect.",
   "Dirección (host)": "Address (host)",

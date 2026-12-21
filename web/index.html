@@ -1127,8 +1127,8 @@
           <div class="mods-toolbar" style="padding:8px 10px;margin:8px 0 0;background:transparent;border:0;box-shadow:none">
             <button class="btn btn-primary btn-mini" id="btnSavesExport" type="button" data-sfx="click">Exportar partidas (.zip)</button>
             <input id="savesImportPath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Ruta de un ZIP o carpeta de partidas para importar">
-            <button class="btn btn-ghost btn-mini" id="btnSavesPick" type="button" data-sfx="click">Elegir archivos…</button>
             <button class="btn btn-ghost btn-mini" id="btnSavesPickDir" type="button" data-sfx="click">Elegir carpeta…</button>
+            <button class="btn btn-ghost btn-mini" id="btnSavesPick" type="button" data-sfx="click">Elegir ZIP…</button>
             <button class="btn btn-ghost btn-mini" id="btnSavesImport" type="button" data-sfx="click">Importar</button>
           </div>
           <div class="saves-backups" id="savesBackups"></div>
@@ -1493,7 +1493,7 @@
             <label for="wizSavesDir">Carpeta de partidas</label>
             <div class="wiz-input-row">
               <input class="wiz-input" id="wizSavesDir" type="text" spellcheck="false" autocomplete="off" placeholder="Déjalo vacío para usar la carpeta automática de VODKA">
-              <button class="btn btn-ghost btn-mini" id="btnWizSavesImport" type="button" data-sfx="click">Importar</button>
+              <button class="btn btn-ghost btn-mini" id="btnWizSavesImport" type="button" data-sfx="click">Importar carpeta</button>
               <button class="btn btn-ghost btn-mini" id="btnWizSavesAuto" type="button" data-sfx="click">Automática</button>
             </div>
             <div class="wiz-hint" id="wizSavesHint">—</div>
@@ -1501,7 +1501,7 @@
           <div class="wiz-summary" id="wizSavesSummary"></div>
           <div class="card-actions">
             <button class="btn btn-ghost btn-mini" id="btnWizSavesOpen" type="button" data-sfx="click">Abrir carpeta</button>
-            <button class="btn btn-ghost btn-mini" id="btnWizSavesImportDir" type="button" data-sfx="click">Importar carpeta</button>
+            <button class="btn btn-ghost btn-mini" id="btnWizSavesImportZip" type="button" data-sfx="click">Importar ZIP</button>
             <button class="btn btn-primary btn-mini" id="btnWizSavesExport" type="button" data-sfx="click">Exportar partidas</button>
           </div>
           <details class="wiz-ini-help wiz-saves-help">

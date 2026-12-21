@@ -530,8 +530,6 @@ def run_native(port: int) -> None:
         def pick_file(self, start="", title="", kinds="zip"):
             return self._pick(False, start, title, kinds)
 
-        def pick_saves(self, start=""):
-            return self._pick(False, start, "", "saves", multiple=True)
 
     api = Api()
     url = f"http://127.0.0.1:{port}/?host=1"
