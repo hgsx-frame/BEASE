@@ -93,7 +93,7 @@
   ];
 
   const DEFAULT_PREFS = {
-    christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light-blue', font_pack: 'snow', sound_pack: 'snow', lang: 'es',
+    christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light-blue', ui_size: 'normal', font_pack: 'snow', sound_pack: 'snow', lang: 'es',
     overlay_style: 'classic', overlay_theme: 'auto', overlay_lang: 'auto',
     overlay_scale: 100, overlay_position: 'center', overlay_logo: true, overlay_radius: 18, overlay_shadow: true,
   };
@@ -131,7 +131,7 @@
     syncWindowIcon();
   }
   const BOOT_PREFS_KEY = 'bease.bootPrefs.v1';
-  const BOOT_PREF_FIELDS = ['theme', 'christmas', 'snow', 'font_pack', 'lang', 'sound_pack', 'volume'];
+  const BOOT_PREF_FIELDS = ['ui_size', 'theme', 'christmas', 'snow', 'font_pack', 'lang', 'sound_pack', 'volume'];
   function readBootPrefs() {
     try {
       const raw = localStorage.getItem(BOOT_PREFS_KEY);
@@ -299,7 +299,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.3';
+      const v = (state && state.version) ? state.version : '0.4.4';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -954,11 +954,43 @@
       b.classList.toggle('active', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    syncUiSize();
     $$('#fontPackChips [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === (prefs.font_pack || 'snow')));
     $$('#soundPackChips [data-sound]').forEach(b => b.classList.toggle('active', b.dataset.sound === (prefs.sound_pack || 'snow')));
     const fl = $('#fontPackLabel'); if (fl) fl.textContent = FONT_LABELS[prefs.font_pack] || 'Snow';
     const sl = $('#soundPackLabel'); if (sl) sl.textContent = SOUND_LABELS[prefs.sound_pack] || SOUND_LABELS.snow;
     syncWizStyle();
+  }
+
+  // el tamano solo se puede cambiar en la ventana propia de Bease (no en el respaldo de Edge/Chrome)
+  function uiSizeApi() {
+    const a = window.pywebview && window.pywebview.api;
+    return a && typeof a.apply_ui_size === 'function' ? a : null;
+  }
+
+  function syncUiSize() {
+    const cur = prefs.ui_size || 'normal';
+    const can = !!uiSizeApi();
+    $$('.ui-size-row').forEach(row => { row.hidden = !can; });
+    $$('[data-ui-size]').forEach(b => {
+      const on = b.dataset.uiSize === cur;
+      b.classList.toggle('active', on);
+      b.classList.toggle('selected', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
+  async function setUiSize(size) {
+    if ((prefs.ui_size || 'normal') === size) return;
+    if (!(await persistPrefs({ ui_size: size }))) return;
+    const a = uiSizeApi();
+    if (a) await a.apply_ui_size();
+  }
+
+  function initUiSizeEvents() {
+    $$('[data-ui-size]').forEach(b => b.addEventListener('click', () => setUiSize(b.dataset.uiSize)));
+    window.addEventListener('pywebviewready', syncUiSize);
+    syncUiSize();
   }
 
   function syncLangSelectors() {
@@ -981,7 +1013,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.3' : 'Bease · VODKA Control 0.4.3';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.4' : 'Bease · VODKA Control 0.4.4';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -2055,6 +2087,7 @@
 
   function initVisualFixEvents() {
     initHelperEvents();
+    initUiSizeEvents();
     const open = $('#btnVisualFix'); if (open) open.addEventListener('click', () => setVisualFixOpen(true));
     const close = $('#visualFixClose'); if (close) close.addEventListener('click', () => setVisualFixOpen(false));
     const sel = $('#visualFixSelect'); if (sel) sel.addEventListener('change', renderVisualFix);
@@ -2339,7 +2372,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.3';
+    const curB = (state && state.version) || (check && check.current) || '0.4.4';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -5698,7 +5731,19 @@
         ? 'Detectada: ' + ldir + ' (' + launcherLabelFrom(l) + ')'
         : 'No se ve ningún launcher (vodka.exe, tequila.exe…) en esa carpeta. Puedes instalarlo desde abajo o indicar otra carpeta.';
     }
+    renderWizSettings();
     renderWizSaves();
+  }
+
+  function renderWizSettings() {
+    const c = cfgInfo || {};
+    const hint = $('#wizSettingsHint'), where = $('#wizSettingsPath');
+    if (where) where.textContent = c.settings_path || '—';
+    if (!hint || typeof c.settings_exists !== 'boolean') return;
+    hint.className = 'wiz-hint ' + (c.settings_exists ? 'ok' : 'warn');
+    hint.textContent = c.settings_exists
+      ? 'Ya tienes un settings.ini. Si cargas otro, se guarda antes una copia del actual.'
+      : 'No se ha encontrado ningún settings.ini. Carga el tuyo aquí o sigue: Bease creará uno con el perfil que elijas.';
   }
 
   function renderWizSaves() {
@@ -5712,6 +5757,7 @@
       hint.textContent = (s && s.exists) ? (s.files || 0) + ' archivos en ' + dir : 'Se usará ' + dir + ' (se crea al guardar o importar partidas).';
     }
     if (inp) inp.placeholder = 'Automática: ' + dir;
+    const where = $('#wizSavesPath'); if (where) where.textContent = dir;
     if (sum) {
       const add = (label, val) => '<div class="sum"><span>' + escapeHtml(label) + '</span><strong>' + escapeHtml(val) + '</strong></div>';
       sum.innerHTML = s ? add('Archivos', String(s.files || 0)) + add('Tamaño', fmtSize(s.size || 0)) + add('Última partida', s.newest || '—') + add('Copias guardadas', String((s.backups || []).length)) : '';
@@ -5933,7 +5979,7 @@
     const cnt = $('#wizCount'); if (cnt) cnt.textContent = 'Paso ' + (wizard.step + 1) + ' de ' + total;
     const back = $('#wizBack'); if (back) back.disabled = wizard.step === 0;
     const next = $('#wizNext'); if (next) { next.disabled = false; next.textContent = wizard.step === total - 1 ? 'Terminar y guardar' : 'Siguiente'; }
-    if (wizard.step === 1) loadSaves();
+    if (wizard.step === 2) loadSaves();
     if (wizard.step === 3) { if (!hwReport) loadHardware(false); else renderWizHardware(); }
     if (wizard.step === 4) { if (!presetsLoaded) loadPresets().then(renderWizPresets); else renderWizPresets(); renderWizSummary(); }
     const pane = $('#wizard .wiz-pane.active'); if (pane) pane.scrollTop = 0;
@@ -5945,6 +5991,18 @@
     if (nextBtn) nextBtn.disabled = true;
     try {
       if (step === 0) {
+        const changes = {};
+        if (normalizeTheme(prefs.theme) !== wizard.theme) changes.theme = wizard.theme;
+        if ((prefs.font_pack || 'snow') !== wizard.font) changes.font_pack = wizard.font;
+        if ((prefs.sound_pack || 'snow') !== wizard.sound) changes.sound_pack = wizard.sound;
+        if (Object.keys(changes).length) {
+          const ok = await persistPrefs(changes);
+          if (!ok) return;
+        }
+        wizGoto(1);
+        return;
+      }
+      if (step === 1) {
         const gta = ($('#wizGtaDir') && $('#wizGtaDir').value.trim()) || '';
         const vod = ($('#wizVodkaDir') && $('#wizVodkaDir').value.trim()) || '';
         const c = cfgInfo || {};
@@ -5963,23 +6021,12 @@
           cfgInfo = r; applyConfigInfo(r); fillWizardFromCfg();
           await refreshState(true);
         }
-        wizGoto(1);
-        return;
-      }
-      if (step === 1) {
-        if (!(await applyWizSavesDir())) return;
+        if (cfgInfo && cfgInfo.settings_exists === false) toast('No hay settings.ini: se creará con el perfil que elijas.', '');
         wizGoto(2);
         return;
       }
       if (step === 2) {
-        const changes = {};
-        if (normalizeTheme(prefs.theme) !== wizard.theme) changes.theme = wizard.theme;
-        if ((prefs.font_pack || 'snow') !== wizard.font) changes.font_pack = wizard.font;
-        if ((prefs.sound_pack || 'snow') !== wizard.sound) changes.sound_pack = wizard.sound;
-        if (Object.keys(changes).length) {
-          const ok = await persistPrefs(changes);
-          if (!ok) return;
-        }
+        if (!(await applyWizSavesDir())) return;
         wizGoto(3);
         if (!hwReport) await loadHardware(false); else renderWizHardware();
         return;
@@ -6058,11 +6105,13 @@
     if (got && got.length) confirmImportSaves(got, $(folder ? '#btnWizSavesImportDir' : '#btnWizSavesImport'));
   }
 
-  async function loadSettingsFromWizard() {
+  async function loadSettingsFromWizard(typed) {
     const inp = $('#wizSettingsFile'), hint = $('#wizSettingsHint'), btn = $('#btnWizSettings');
-    if (!inp || !btn) return;
+    if (!inp || !btn || btn.disabled) return;
     let path = inp.value.trim();
-    if (hasNativePicker()) {
+    if (typed && !path) { renderWizSettings(); return; }
+    if (typed && path === inp.dataset.done) return;
+    if (!typed && hasNativePicker()) {
       path = await pickNative('file', path, 'ini');
       if (!path) return;
       inp.value = path;
@@ -6072,13 +6121,14 @@
       return;
     }
     btn.disabled = true;
+    inp.dataset.done = path;
     const r = await api('/api/settings/import', 'POST', { path });
     btn.disabled = false;
     const ok = !!(r && r.ok);
     const msg = (ok ? r.message : (r && r.error)) || 'No se pudo cargar settings.ini.';
     if (hint) { hint.className = 'wiz-hint ' + (ok ? 'ok' : 'bad'); hint.textContent = msg; }
     toast(msg, ok ? 'good' : 'bad');
-    if (ok) await refreshState(true);
+    if (ok) { if (cfgInfo) cfgInfo.settings_exists = true; await refreshState(true); }
   }
 
   function initWizardEvents() {
@@ -6087,7 +6137,15 @@
     const w = $('#wizard');
     if (!w) return;
     const next = $('#wizNext'); if (next) next.addEventListener('click', wizNext);
-    const wini = $('#btnWizSettings'); if (wini) wini.addEventListener('click', loadSettingsFromWizard);
+    const wini = $('#btnWizSettings'); if (wini) {
+      // sin esto, el primer clic tras escribir lo pierde el 'change' del campo, que desactiva el boton
+      wini.addEventListener('mousedown', e => e.preventDefault());
+      wini.addEventListener('click', () => loadSettingsFromWizard(false));
+    }
+    const inip = $('#wizSettingsFile'); if (inip) {
+      inip.addEventListener('input', () => { delete inip.dataset.done; });
+      inip.addEventListener('change', () => loadSettingsFromWizard(true));
+    }
     const wimp = $('#btnWizSavesImport'); if (wimp) wimp.addEventListener('click', () => importSavesFromWizard(false));
     const wimpd = $('#btnWizSavesImportDir'); if (wimpd) wimpd.addEventListener('click', () => importSavesFromWizard(true));
     const back = $('#wizBack'); if (back) back.addEventListener('click', () => { if (wizard.step > 0) wizGoto(wizard.step - 1); });

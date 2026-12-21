@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.4.4",
+    "date": "2026-12-21",
+    "title": "Estilo primero, tamaño de la interfaz y settings.ini",
+    "changes": [
+      "El asistente empieza por el estilo (idioma, tema, fuentes y sonido), para quitar el fondo blanco desde el primer momento.",
+      "Tamaño de la interfaz: pequeña, normal o grande, en el asistente y en Ambiente.",
+      "El asistente avisa al momento si no encuentra tu settings.ini o si el archivo que eliges no existe, y explica dónde buscarlo.",
+      "El paso de partidas explica qué carpeta cargar (la de números 0009… o «saves») y dónde encontrarla.",
+      "Terminar el asistente ya no falla si todavía no tienes settings.ini: se crea con el perfil que elijas."
+    ]
+  },
+  {
     "version": "0.4.3",
     "date": "2026-12-21",
     "title": "AmericasM, PS5 Pro, buscador y asistente",

@@ -1387,10 +1387,31 @@
   "Asistente": "Assistant",
   "¿Qué asistente necesitas?": "Which assistant do you need?",
   "Asistente de instalación": "Setup assistant",
-  "Carpetas, partidas, estilo y perfil, paso a paso.": "Folders, saves, style and profile, step by step.",
+  "Estilo, carpetas, partidas y perfil, paso a paso.": "Style, folders, saves and profile, step by step.",
   "Asistente de problemas": "Troubleshooting assistant",
   "Abre el solucionador de problemas en Monitor.": "Opens the troubleshooter in Monitor.",
   "Instalar Menyoo DX12 4.3.1 en la carpeta mods de VODKA": "Install Menyoo DX12 4.3.1 into VODKA's mods folder",
+  "Tamaño de la interfaz": "Interface size",
+  "Pequeña": "Small",
+  "Grande": "Large",
+  "Ya tienes un settings.ini. Si cargas otro, se guarda antes una copia del actual.": "You already have a settings.ini. If you load another one, a copy of the current one is saved first.",
+  "No se ha encontrado ningún settings.ini. Carga el tuyo aquí o sigue: Bease creará uno con el perfil que elijas.": "No settings.ini was found. Load yours here or carry on: Bease will create one with the profile you pick.",
+  "No hay settings.ini: se creará con el perfil que elijas.": "There is no settings.ini: it will be created with the profile you pick.",
+  "¿Dónde encuentro mi settings.ini?": "Where do I find my settings.ini?",
+  "Launcher portable: carpeta": "Portable launcher: folder",
+  ", junto a": ", next to",
+  "Instalación normal:": "Regular install:",
+  "(pégalo en la barra del Explorador).": "(paste it into the Explorer address bar).",
+  "Las copias de seguridad": "The backups",
+  "están en la misma carpeta.": "are in the same folder.",
+  "Ruta que usa este PC:": "Path used on this PC:",
+  "¿Dónde están mis partidas y qué tengo que cargar?": "Where are my saves and what do I load?",
+  "Carga la carpeta de números que empieza por": "Load the numbered folder that starts with",
+  "(por ejemplo": "(for example",
+  ") o la carpeta": ") or the folder",
+  "que la contiene. Sirven las dos, y también un ZIP con ellas dentro.": "that contains it. Both work, and so does a ZIP with them inside.",
+  "Launcher portable:": "Portable launcher:",
+  "El campo «Carpeta de partidas» es dónde se guardan: déjalo vacío salvo que quieras cambiar de sitio. Para traer las tuyas usa «Importar carpeta».": "The \"Saves folder\" field is where they are stored: leave it empty unless you want to move them. To bring yours in, use \"Import folder\".",
   "Conexión directa de SixM": "SixM direct connect",
   "Para servidores de comunidad: SixM no permite conexión automática desde fuera de su launcher. Pulsa «Datos» en un servidor o escribe la dirección, el puerto y la clave TLS, y pégalos en SixM → Servidores guardados → Conexión directa.": "For community servers: SixM does not allow automatic connection from outside its launcher. Press “Details” on a server or type the address, port and TLS key, then paste them into SixM → Saved Servers → Direct connect.",
   "Dirección (host)": "Address (host)",
@@ -1767,7 +1788,7 @@
     [new RegExp("^Sala de (.+)$"), "$1's room"],
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.4.3', en: 'Bease · VODKA Control 0.4.3' };
+  var TITLES = { es: 'Bease · VODKA Control 0.4.4', en: 'Bease · VODKA Control 0.4.4' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

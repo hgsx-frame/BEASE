@@ -1,9 +1,21 @@
 {
-  "version": "0.4.3",
+  "version": "0.4.4",
   "date": "2026-12-21",
-  "notes": "AmericasM, PS5 Pro, buscador y asistente.",
+  "notes": "Estilo primero, tamaño de la interfaz y settings.ini.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.4",
+      "date": "2026-12-21",
+      "title": "Estilo primero, tamaño de la interfaz y settings.ini",
+      "changes": [
+        "El asistente empieza por el estilo (idioma, tema, fuentes y sonido), para quitar el fondo blanco desde el primer momento.",
+        "Tamaño de la interfaz: pequeña, normal o grande, en el asistente y en Ambiente.",
+        "El asistente avisa al momento si no encuentra tu settings.ini o si el archivo que eliges no existe, y explica dónde buscarlo.",
+        "El paso de partidas explica qué carpeta cargar (la de números 0009… o «saves») y dónde encontrarla.",
+        "Terminar el asistente ya no falla si todavía no tienes settings.ini: se crea con el perfil que elijas."
+      ]
+    },
     {
       "version": "0.4.3",
       "date": "2026-12-21",
@@ -125,6 +137,18 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.4",
+      "date": "2026-12-21",
+      "title": "Style first, interface size and settings.ini",
+      "changes": [
+        "The setup wizard now starts with the style step (language, theme, fonts and sound), so you can drop the white background right away.",
+        "Interface size: small, normal or large, in the wizard and in Ambience.",
+        "The wizard tells you right away if it cannot find your settings.ini or the chosen file does not exist, and explains where to look.",
+        "The saves step explains which folder to load (the 0009… numbered one or saves) and where to find it.",
+        "Finishing the wizard no longer fails if you do not have a settings.ini yet: it is created with the profile you pick."
+      ]
+    },
     {
       "version": "0.4.3",
       "date": "2026-12-21",

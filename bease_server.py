@@ -81,7 +81,7 @@ FEEDBACK_FILE = os.path.join(DATA_DIR, "feedback.json")
 RECENT_SEARCH_FILE = os.path.join(DATA_DIR, "search_recent.json")
 DEFAULT_PREFS: dict = {
     "christmas": True, "sounds": True, "volume": 0.7, "snow": True,
-    "theme": "light-blue", "font_pack": "snow", "sound_pack": "snow", "lang": "es",
+    "theme": "light-blue", "ui_size": "normal", "font_pack": "snow", "sound_pack": "snow", "lang": "es",
     "overlay_style": "classic",
     "overlay_theme": "auto",
     "overlay_lang": "auto",
@@ -92,6 +92,7 @@ DEFAULT_PREFS: dict = {
     "overlay_shadow": True,
 }
 PREFS_THEMES = ("light-blue", "light-pink", "light-green", "dark-blue", "dark-pink", "dark-green")
+PREFS_UI_SIZES = ("small", "normal", "large")
 PREFS_FONTS = ("snow", "classic", "modern", "mono")
 PREFS_SOUNDS = ("snow", "crystal", "retro")
 PREFS_LANGS = ("es", "en")
@@ -840,6 +841,8 @@ def config_info() -> dict:
         "gta_found": _looks_gta_dir(gta),
         "saves_dir": saves,
         "saves_exists": os.path.isdir(saves),
+        "settings_path": SETTINGS,
+        "settings_exists": os.path.isfile(SETTINGS),
         "setup_done": bool(cfg.get("setup_done")),
         "pack_ultimate": packs["pack_ultimate"],
         "pack_vice": packs["pack_vice"],
@@ -1427,6 +1430,8 @@ def read_prefs() -> dict:
             prefs[key] = round(max(0.0, min(1.0, num)), 2)
         elif key == "theme" and isinstance(val, str):
             prefs[key] = _canon_theme(val)
+        elif key == "ui_size" and val in PREFS_UI_SIZES:
+            prefs[key] = val
         elif key == "font_pack" and val in PREFS_FONTS:
             prefs[key] = val
         elif key == "sound_pack" and val in PREFS_SOUNDS:
@@ -1473,6 +1478,9 @@ def save_prefs(changes: object) -> tuple[bool, object]:
             elif key == "theme":
                 if val not in PREFS_THEMES:
                     return False, _t("Tema no válido.", "Invalid theme.")
+            elif key == "ui_size":
+                if val not in PREFS_UI_SIZES:
+                    return False, _t("Tamaño no válido.", "Invalid size.")
             elif key == "font_pack":
                 if val not in PREFS_FONTS:
                     return False, _t("Paquete de fuentes no válido.", "Invalid font pack.")
@@ -1728,7 +1736,9 @@ def save_raw_settings(text: object, create: bool = False) -> dict:
 def import_settings_file(path: object) -> dict:
     """Carga un settings.ini elegido por el usuario (con las mismas comprobaciones que el editor)."""
     src = _clean_dir(path)
-    if not src or not src.lower().endswith(".ini") or not os.path.isfile(src):
+    if src and not os.path.isfile(src):
+        return {"ok": False, "error": _t(f"No se encontró el archivo: {src}", f"File not found: {src}")}
+    if not src or not src.lower().endswith(".ini"):
         return {"ok": False, "error": _t("Elige un archivo settings.ini.", "Choose a settings.ini file.")}
     try:
         if os.path.getsize(src) > 1_000_000:
@@ -4812,6 +4822,14 @@ def _apply_preset_ex(pid: object) -> tuple[bool, str, dict]:
     if low_vram:
         settings["upscaler_mode"] = "performance"
         settings["neural_rendering_scale"] = "25%"
+    if not game_running() and not os.path.isfile(SETTINGS):
+        try:
+            with _STATE_LOCK:
+                os.makedirs(SETTINGS_DIR, exist_ok=True)
+                _write_bytes_atomic(SETTINGS, b"[picture]\n\n[untested]\n")
+        except OSError as exc:
+            return False, _t(f"No se pudo guardar settings.ini: {exc}",
+                             f"Could not save settings.ini: {exc}"), {"adapted_for_amd": adapted}
     ok, msg, changed = save_settings(settings)
     if not ok:
         return False, msg, {"adapted_for_amd": adapted}
@@ -6826,7 +6844,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.3"
+    server_version = "Bease/0.4.4"
 
     def log_message(self, fmt, *args):  # silencio
         return

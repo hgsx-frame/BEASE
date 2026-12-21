@@ -42,7 +42,7 @@ ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.4.3"
+APP_TITLE = "Bease · VODKA Control 0.4.4"
 
 
 def theme_accent(theme) -> str:
@@ -186,27 +186,35 @@ def run_edge_fallback(port: int) -> None:
         pass
 
 
-def fit_scale(width: int, height: int, area_width: int, area_height: int) -> float:
-    """Cuanto hay que reducir la ventana para que quepa (1.0 = ya cabe)."""
+UI_SCALES = {"small": 0.85, "normal": 1.0, "large": 1.15}
+_BASE_SIZE: list = []  # tamano de la ventana al abrirse, antes de escalar
+
+
+def window_scale(wanted: float, width: int, height: int, area_width: int, area_height: int) -> float:
+    """Escala pedida, recortada a lo que cabe en el area de trabajo."""
     if width <= 0 or height <= 0:
         return 1.0
-    return min(1.0, area_width / width, area_height / height)
+    return min(wanted, area_width / width, area_height / height)
 
 
 def fit_to_screen(form) -> None:
+    """Ventana y zoom cambian a la vez, asi que la interfaz se ve identica a cualquier tamano."""
     from System.Drawing import Point, Size
     from System.Windows.Forms import Screen
 
+    if not _BASE_SIZE:
+        _BASE_SIZE.extend((form.Width, form.Height))
+    width, height = _BASE_SIZE
     area = Screen.FromControl(form).WorkingArea
-    scale = fit_scale(form.Width, form.Height, area.Width, area.Height)
-    if scale >= 1.0:
-        return
-    size = Size(int(form.Width * scale), int(form.Height * scale))
-    form.MinimumSize = Size(0, 0)
-    form.Size = size
-    form.Location = Point(area.X + (area.Width - size.Width) // 2, area.Y + (area.Height - size.Height) // 2)
+    wanted = UI_SCALES.get(srv.read_prefs().get("ui_size"), 1.0)
+    scale = window_scale(wanted, width, height, area.Width, area.Height)
+    size = Size(int(width * scale), int(height * scale))
+    if size.Width != form.Width or size.Height != form.Height:
+        form.MinimumSize = Size(0, 0)
+        form.Size = size
+        form.Location = Point(area.X + (area.Width - size.Width) // 2, area.Y + (area.Height - size.Height) // 2)
+        log(f"ventana: {size.Width}x{size.Height} zoom={scale:.2f}")
     form.webview.ZoomFactor = scale
-    log(f"ventana ajustada a la pantalla: {size.Width}x{size.Height} zoom={scale:.2f}")
 
 
 # ----------------------------------------------------------------------------- nativa (pywebview)
@@ -277,6 +285,30 @@ def run_native(port: int) -> None:
         def toggle_maximize(self):
             # Bease no se puede agrandar ni poner en pantalla completa: tamano fijo siempre.
             return False
+
+        def apply_ui_size(self):
+            """Aplica el tamano guardado en las preferencias."""
+            try:
+                win = self._window()
+                if win is None:
+                    return False
+                from System import Action
+                form = win.native
+
+                def go():
+                    try:
+                        fit_to_screen(form)
+                    except Exception as exc:  # noqa: BLE001
+                        log("tamano de interfaz: " + repr(exc))
+
+                if form.InvokeRequired:
+                    form.Invoke(Action(go))
+                else:
+                    go()
+                return True
+            except Exception as exc:  # noqa: BLE001
+                log("apply_ui_size error: " + repr(exc))
+                return False
 
         def is_maximized(self):
             try:

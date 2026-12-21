@@ -2657,3 +2657,13 @@ html.no-motion .opt-row::after { display: none; }
   0%, 100% { box-shadow: 0 0 4px rgba(255, 176, 32, .55), 0 0 0 0 rgba(255, 176, 32, .45); }
   50% { box-shadow: 0 0 16px 3px rgba(255, 176, 32, .95), 0 0 0 4px rgba(255, 176, 32, .15); }
 }
+
+.ui-size-row[hidden] { display: none !important; }
+.wiz-field.ui-size-row .wiz-choice-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 640px; }
+
+.wiz-hint.warn { color: #b45309; font-weight: 700; }
+:is(body.theme-dark-blue, body.theme-dark-pink, body.theme-dark-green) .wiz-hint.warn { color: #fbbf24; }
+.wiz-ini-help { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.wiz-ini-help summary { cursor: pointer; font-weight: 700; }
+.wiz-ini-help ul { margin: 6px 0; padding-left: 18px; }
+.wiz-ini-help code { overflow-wrap: anywhere; user-select: text; }
