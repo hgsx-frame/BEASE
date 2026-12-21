@@ -89,9 +89,9 @@
     }
   ],
   "vodka": {
-    "version": "0.7.7",
-    "notes": "VODKA 0.7.7 con overlay Bease recompilado (tema claro/oscuro, intro, menú BEASE | Settings).",
-    "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v0.3.7/VODKA-0.7.7-overlay-Bease.zip"
+    "version": "0.8.1",
+    "notes": "VODKA 0.8.1 modificado.",
+    "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
     {
