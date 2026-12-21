@@ -1,4 +1,4 @@
-"""Webs de mods integradas en Bease (ViceMods, PortWatch).
+"""Webs de mods integradas en Bease (ViceMods, Catalogo 2, PortWatch).
 
 Modulo independiente del servidor: expone ``dispatch(method, path, query, data)``
 y hace import perezoso de ``bease_server`` para evitar ciclos. Solo stdlib.
@@ -34,7 +34,6 @@ except Exception:  # noqa: BLE001
 # --------------------------------------------------------------------------- constantes
 
 MAX_CATALOG_BYTES = 6 * 1024 * 1024
-MAX_DOWNLOAD_BYTES = 512 * 1024 * 1024
 MAX_UNCOMPRESSED_BYTES = 2 * 1024 * 1024 * 1024
 MAX_REDIRECTS = 5
 CATALOG_TIMEOUT = 8
@@ -430,7 +429,7 @@ def _fetch_json(url: str, max_bytes: int = MAX_CATALOG_BYTES, timeout: int = CAT
         raise _err("bad_upstream", _t("La web de origen devolvio datos no validos.", "The source site returned invalid data."), 502)
 
 
-def _download_to(url: str, dest: str, max_bytes: int = MAX_DOWNLOAD_BYTES,
+def _download_to(url: str, dest: str,
                  timeout: int = DOWNLOAD_TIMEOUT, expected_sha: str = "") -> tuple[str, int, str]:
     """Descarga streaming a ``dest`` validando allowlist y tamano. Devuelve sha, size, url final."""
     current = str(url)
@@ -485,21 +484,12 @@ def _download_to(url: str, dest: str, max_bytes: int = MAX_DOWNLOAD_BYTES,
                     continue
                 if status >= 400:
                     raise _http_error(resp, logical_host)  # type: ignore[arg-type]
-                length = resp.headers.get("Content-Length")
-                if length:
-                    try:
-                        if int(length) > max_bytes:
-                            raise _err("too_big", _t("El archivo supera el limite de 512 MiB.", "The file exceeds the 512 MiB limit."), 413)
-                    except ValueError:
-                        pass
                 with open(part, "wb") as fh:
                     while True:
                         chunk = resp.read(64 * 1024)
                         if not chunk:
                             break
                         total += len(chunk)
-                        if total > max_bytes:
-                            raise _err("too_big", _t("El archivo supera el limite de 512 MiB.", "The file exceeds the 512 MiB limit."), 413)
                         h.update(chunk)
                         fh.write(chunk)
                 break
@@ -1175,6 +1165,84 @@ def _vice_catalog(query: dict[str, Any]) -> tuple[dict[str, Any], bool]:
     return data, False
 
 
+# --------------------------------------------------------------------------- Catalogo 2
+
+def _c2_sort(sort: str) -> str:
+    return {
+        "relevance": "best", "popular": "best", "downloads": "downloads",
+        "newest": "new", "updated": "updated", "likes": "best", "rating": "best",
+    }.get(sort, "new")
+
+
+def _c2_catalog_url(page: int, cat: str, sort: str, q: str) -> str:
+    params = {"page": str(page), "sort": _c2_sort(sort)}
+    if q:
+        params["q"] = q
+    if cat:
+        params["cat"] = cat
+    return SOURCES["catalog2"]["base"] + "/en/mods?" + urllib.parse.urlencode(params)
+
+
+def _parse_c2_catalog(text: str, base: str, source: str = "catalog2") -> list[dict[str, Any]]:
+    tree = _tree(text)
+    out: list[dict[str, Any]] = []
+    for card in _find_all(tree, tag="a", cls="card"):
+        href = _absolute(base, card.attrs.get("href") or "")
+        p = urllib.parse.urlsplit(href)
+        parts = [x for x in p.path.split("/") if x]
+        if len(parts) < 3 or parts[0] != "en" or parts[1] != "mods":
+            continue
+        slug = card.attrs.get("data-mod") or parts[2]
+        if not _ID_RE.fullmatch(slug or ""):
+            continue
+        name = _text(_first(card, tag="h3")) or slug
+        summary = _text(_first(card, tag="p", cls="card-sum")) or _text(_first(card, tag="p"))
+        ctext = _text(card)
+        author = ""
+        m = re.search(r"\bby\s+([A-Za-z0-9_. -]{2,60})", ctext, re.I)
+        if m:
+            author = m.group(1).strip()
+        category = ""
+        for cid, _label in SOURCES[source]["categories"]:
+            if re.search(r"\b" + re.escape(cid) + r"\b", ctext, re.I):
+                category = cid
+                break
+        if not category and "18+" in ctext:
+            category = "adult"
+        version = _version_from_text(ctext)
+        downloads = _parse_count(ctext, ("downloads", "descargas"))
+        likes = _parse_count(ctext, ("stars", "likes", "gusta"))
+        works = True if "vodka" in ctext.casefold() else None
+        out.append(_item(source, slug, name, summary, author, category, version,
+                         downloads, likes, works, href))
+    return out
+
+
+def _c2_catalog(query: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    source, q, cat, sort, page, verified, safe, rated, vodka = _validate_catalog_params(query)
+    key = f"catalog2|{q.casefold()}|{cat}|{sort}|{page}"
+    cached = _cache_get("catalogs", key)
+    if _fresh(cached, CATALOG_TTL_MS):
+        return dict(cached["data"]), False
+    per = SOURCES[source]["per_page"]
+    try:
+        res = _fetch_text(_c2_catalog_url(page, cat, sort, q))
+        items = _parse_c2_catalog(res["text"], SOURCES[source]["base"])
+        if sort != "rating":
+            items = _sort_items(items, sort, q)
+        total = _parse_total(res["text"], per)
+        more = bool(items) and len(items) >= per and page < 50
+        data = _catalog_response(source, items[:per], page, total, more)
+    except ModWebError:
+        if cached:
+            data = dict(cached["data"])
+            data.update({"stale": True, "offline": True, "message": _t("Sin conexion: mostrando catalogo guardado.", "Offline: showing saved catalog.")})
+            return data, True
+        raise
+    _cache_put("catalogs", key, {"data": data})
+    return data, False
+
+
 # --------------------------------------------------------------------------- PortWatch
 
 def _portwatch_url() -> str:
@@ -1670,6 +1738,148 @@ def _vice_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, 
     return data, internals, False
 
 
+def _parse_c2_detail(text: str, base: str, slug: str) -> dict[str, Any]:
+    tree = _tree(text)
+    facts = _facts_map(tree)
+    page_url = base + "/en/mods/" + urllib.parse.quote(slug)
+    name = _text(_first(tree, tag="h1")) or _text(_first(tree, tag="title")) or slug
+    description_node = (_first(tree, cls="mod-description") or _first(tree, cls="mp-desc")
+                        or _first(tree, tag="article") or _first(tree, tag="main"))
+    description = _raw_text(description_node) if description_node is not None else _raw_text(tree)
+    summary = _text(_first(tree, cls="mp-sum")) or _trunc(description, 300)
+    spec = _first(tree, cls="mp-spec")
+    ver_dd = facts.get("version") or facts.get("versi\u00f3n")
+    if ver_dd is not None:
+        version = _normalize_version(_text(ver_dd))
+    elif spec is not None:
+        version = _normalize_version(_text(spec))
+    else:
+        version = ""
+    author = _text(_first(tree, cls="author"))
+    if not author:
+        dd = facts.get("author") or facts.get("autor")
+        if dd is not None:
+            a = _first(dd, tag="a")
+            author = _text(a) if a is not None else _text(dd)
+            author = re.sub(r"\s+on\s+.*$", "", author, flags=re.I).strip()
+    category = ""
+    raw_cat = _text(_first(tree, cls="cat"))
+    if raw_cat:
+        category = _category_id("catalog2", raw_cat)
+    if not category:
+        for a in _find_all(tree, tag="a"):
+            href = _absolute(base, a.attrs.get("href") or "")
+            try:
+                qs = urllib.parse.parse_qs(urllib.parse.urlsplit(href).query)
+            except ValueError:
+                continue
+            vals = qs.get("cat") or []
+            if vals and vals[0]:
+                category = _category_id("catalog2", vals[0])
+                if category:
+                    break
+    if not category:
+        page_text = _text(tree)
+        for cid, _label in SOURCES["catalog2"]["categories"]:
+            if re.search(r"\b" + re.escape(cid) + r"\b", page_text, re.I):
+                category = cid
+                break
+    works_vodka = True if "vodka" in _text(tree).casefold() else None
+    repo_url = ""
+    for a in _find_all(tree, tag="a"):
+        href = _absolute(base, a.attrs.get("href") or "")
+        if _parse_github_url(href) is not None:
+            repo_url = href
+            break
+    entries: list[dict[str, str]] = []
+    seen_hrefs: set[str] = set()
+    for a in _find_all(tree, tag="a"):
+        href = _absolute(base, a.attrs.get("href") or "")
+        if href in seen_hrefs:
+            continue
+        p = urllib.parse.urlsplit(href)
+        if "/source" not in p.path:
+            continue
+        qs = urllib.parse.parse_qs(p.query)
+        f = (qs.get("f") or [""])[0]
+        if not f.isdigit():
+            continue
+        seen_hrefs.add(href)
+        entries.append({
+            "href": href,
+            "name": _text(_first(a, cls="mp-file-n")),
+            "fmt": _text(_first(a, cls="mp-file-h")),
+            "size_text": _text(_first(a, cls="mp-file-s")),
+        })
+    return {
+        "name": name, "description": description, "author": author, "category": category,
+        "version": version, "licence": "", "works_vodka": works_vodka,
+        "works": ["vodka"] if works_vodka else [], "page_url": page_url,
+        "repo_url": repo_url, "entries": entries, "summary": summary,
+    }
+
+
+def _resolve_c2_entry(entry: dict[str, str], slug: str, version: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
+    href = entry["href"]
+    try:
+        res = fetch(href, follow=False)
+    except ModWebError:
+        opt, internal = _external_option(href, _t("No se pudo resolver el enlace de descarga.", "Could not resolve the download link."))
+        return [opt], [internal], ""
+    status = int(res.get("status") or 0)
+    if 300 <= status < 400:
+        loc = (res.get("headers") or {}).get("Location") or (res.get("headers") or {}).get("location") or ""
+        if not loc:
+            opt, internal = _external_option(href, _t("La descarga no tiene destino.", "The download has no destination."))
+            return [opt], [internal], ""
+        label = entry.get("name") or ""
+        return _classify_url("catalog2", slug, version, urllib.parse.urljoin(href, loc),
+                             label, label)
+    # 200: intentar enlaces .zip de la pagina
+    text = (res.get("body") or b"").decode("utf-8", "replace")
+    tree = _tree(text)
+    for a in _find_all(tree, tag="a"):
+        u = _absolute(href, a.attrs.get("href") or "")
+        if u.lower().endswith(".zip"):
+            return _classify_url("catalog2", slug, version, u, entry.get("name") or "")
+    opt, internal = _external_option(href, _t("Enlace externo: se abre en el navegador.", "External link: opens in the browser."))
+    return [opt], [internal], ""
+
+
+def _c2_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]], bool]:
+    source = _validate_source(_q1(query, "source"))
+    mod_id = _validate_id(_q1(query, "id"))
+    key = f"catalog2|{mod_id}"
+    cached = _cache_get("details", key)
+    if _fresh(cached, DETAIL_TTL_MS):
+        return dict(cached["data"]), list(cached.get("internal") or []), False
+    try:
+        res = _fetch_text(SOURCES[source]["base"] + "/en/mods/" + urllib.parse.quote(mod_id))
+        parsed = _parse_c2_detail(res["text"], SOURCES[source]["base"], mod_id)
+    except ModWebError:
+        if cached:
+            data = dict(cached["data"])
+            data.update({"stale": True, "offline": True, "message": _t("Sin conexion: mostrando ficha guardada.", "Offline: showing saved details.")})
+            return data, list(cached.get("internal") or []), True
+        raise
+    files: list[dict[str, Any]] = []
+    internals: list[dict[str, Any]] = []
+    for entry in parsed["entries"][:10]:
+        f, i, _rate = _resolve_c2_entry(entry, mod_id, parsed["version"])
+        files.extend(f)
+        internals.extend(i)
+    files, internals = _dedupe_files(files, internals)
+    data = _detail_response(source, mod_id, parsed["name"], parsed["summary"], parsed["description"],
+                            parsed["author"], parsed["version"], parsed["category"], parsed["licence"],
+                            parsed["works"], parsed["works_vodka"], parsed["page_url"],
+                            parsed["repo_url"], files, parsed["page_url"],
+                            **_trust_fields(source))
+    for internal in internals:
+        _cache_put_file(internal["file_id"], internal)
+    _cache_put("details", key, {"data": data, "internal": internals})
+    return data, internals, False
+
+
 def _portwatch_files(mod: dict[str, Any], mod_id: str, version: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]], str]:
     rel = _portwatch_latest_release(mod)
     if rel:
@@ -1914,9 +2124,53 @@ def _load_viper(sort: str) -> list[dict[str, Any]]:
     return _parse_viper_catalog(_fetch_text(base + "/mods")["text"], base)
 
 
+# --------------------------------------------------------------------------- Catalogo 3
+
+_GDB_CATS = {"c-performance": "performance", "c-gameplay": "gameplay", "c-trainer": "trainers",
+             "c-loader": "loaders", "c-graphics": "graphics"}
+
+
+def _parse_gdb_catalog(text: str, base: str) -> list[dict[str, Any]]:
+    source = "catalog3"
+    out: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for card in _find_all(_tree(text), tag="article", cls="mod-card"):
+        mod_id = card.attrs.get("data-mod") or ""
+        if mod_id in seen or not _ID_RE.fullmatch(mod_id):
+            continue
+        seen.add(mod_id)
+        cat = ""
+        icon = _first(card, cls="mod-ic")
+        if icon is not None:
+            cat = next((_GDB_CATS[c] for c in _classes(icon) if c in _GDB_CATS), "")
+        repo = ""
+        for a in _find_all(card, tag="a"):
+            href = a.attrs.get("href") or ""
+            if href.startswith("https://github.com/"):
+                repo = href
+                break
+        name = _text(_first(card, tag="h3")) or mod_id
+        rel = re.search(r"Latest:.*?\bv(\d+(?:\.\d+)+)", _text(_first(card, cls="mod-rel")))
+        author = repo.split("/")[3] if repo else ""
+        works = True if "vodka" in _text(card).casefold() else None
+        item = _item(source, mod_id, name,
+                     _text(_first(card, cls="mod-desc")) or _text(_first(card, cls="mod-outcome")),
+                     author, cat, "v" + rel.group(1) if rel else "", None, None, works,
+                     f"{base}/mods#{mod_id}", badges=["open_source"] if repo else [])
+        item["_cats"] = [cat] if cat else []
+        item["_repo"] = repo
+        out.append(item)
+    return out
+
+
+def _load_gdb(sort: str) -> list[dict[str, Any]]:
+    base = SOURCES["catalog3"]["base"]
+    return _parse_gdb_catalog(_fetch_text(base + "/mods")["text"], base)
+
+
 # --------------------------------------------------------------------------- catalogo local comun
 
-_LOCAL_LOADERS = {"vicemods6": _load_vm6, "vipermods": _load_viper}
+_LOCAL_LOADERS = {"vicemods6": _load_vm6, "vipermods": _load_viper, "catalog3": _load_gdb}
 
 
 def _local_items(source: str, sort: str) -> tuple[list[dict[str, Any]], bool]:
@@ -2001,39 +2255,49 @@ def _local_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str,
         internals: list[dict[str, Any]] = []
         licence, repo_url, description, gh_error, page_name = "", "", "", "", ""
         version = str(item.get("version") or "") if item else ""
-        page_url, text = _local_page(source, mod_id)
-        tree = _tree(text)
-        meta: dict[str, Any] = {}
-        for obj in _ld_objects(text):
-            if obj.get("@type") in ("CreativeWork", "SoftwareApplication") and obj.get("name"):
-                meta = obj
-                break
-        page_name = str(meta.get("name") or "")
-        description = str(meta.get("description") or "")
-        for head in _find_all(tree, tag="h2"):
-            title = _text(head).casefold()
-            if (title == "description" or title.startswith("about ")) and head.parent is not None:
-                node = head.parent
-                while node.parent is not None and len(_text(node)) <= len(title) + 40:
-                    node = node.parent
-                body = _raw_text(node).strip()
-                if body.casefold().startswith(title):
-                    body = body[len(title):].lstrip()
-                if len(body) > len(description):
-                    description = body
-                break
-        version = str(meta.get("version") or meta.get("softwareVersion") or version)
-        licence = str(meta.get("license") or "")
-        for a in _find_all(tree, tag="a"):
-            href = a.attrs.get("href") or ""
-            gh = _parse_github_url(href)
-            if gh and not href.rstrip("/").endswith(("/viper", "/viper-mod-manager/releases")):
-                repo_url = href
-                break
-        opt, internal = _external_option(page_url, _t(
-            "Esta web instala desde su propia aplicacion: se abre en el navegador.",
-            "This site installs through its own app: opens in the browser."))
-        files, internals = [opt], [internal]
+        if source == "catalog3":
+            if item is None:
+                raise _err("not_found", _t("Ese mod ya no esta en la lista.", "That mod is no longer listed."), 404)
+            page_url, repo_url = item["page_url"], item.get("_repo") or ""
+            description = item.get("summary") or ""
+            if repo_url:
+                files, internals, gh_error = _classify_url(source, mod_id, version, repo_url)
+                if gh_error and cached:
+                    raise _err("offline", gh_error, 502)
+        else:
+            page_url, text = _local_page(source, mod_id)
+            tree = _tree(text)
+            meta: dict[str, Any] = {}
+            for obj in _ld_objects(text):
+                if obj.get("@type") in ("CreativeWork", "SoftwareApplication") and obj.get("name"):
+                    meta = obj
+                    break
+            page_name = str(meta.get("name") or "")
+            description = str(meta.get("description") or "")
+            for head in _find_all(tree, tag="h2"):
+                title = _text(head).casefold()
+                if (title == "description" or title.startswith("about ")) and head.parent is not None:
+                    node = head.parent
+                    while node.parent is not None and len(_text(node)) <= len(title) + 40:
+                        node = node.parent
+                    body = _raw_text(node).strip()
+                    if body.casefold().startswith(title):
+                        body = body[len(title):].lstrip()
+                    if len(body) > len(description):
+                        description = body
+                    break
+            version = str(meta.get("version") or meta.get("softwareVersion") or version)
+            licence = str(meta.get("license") or "")
+            for a in _find_all(tree, tag="a"):
+                href = a.attrs.get("href") or ""
+                gh = _parse_github_url(href)
+                if gh and not href.rstrip("/").endswith(("/viper", "/viper-mod-manager/releases")):
+                    repo_url = href
+                    break
+            opt, internal = _external_option(page_url, _t(
+                "Esta web instala desde su propia aplicacion: se abre en el navegador.",
+                "This site installs through its own app: opens in the browser."))
+            files, internals = [opt], [internal]
     except ModWebError:
         if cached:
             data = dict(cached["data"])
@@ -2061,6 +2325,8 @@ def _get_detail(query: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, A
     _validate_id(_q1(query, "id"))
     if source == "vicemods":
         return _vice_detail(query)
+    if source == "catalog2":
+        return _c2_detail(query)
     if source == "portwatch":
         return _portwatch_detail(query)
     return _local_detail(query)
@@ -2109,7 +2375,7 @@ def get_catalog(query: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         missing = _t("Esta web no muestra valoraciones en su catalogo.", "This site shows no ratings in its catalog.")
     if missing:
         return 200, _catalog_response(source, [], page, 0, False, message=missing)
-    data, _stale = _vice_catalog(query)
+    data, _stale = (_vice_catalog if source == "vicemods" else _c2_catalog)(query)
     data = dict(data)
     trust = _trust_fields(source)
     data["items"] = [dict(it, **trust) for it in data.get("items", [])]

@@ -31,6 +31,7 @@ WEBVIEW2_ARGS = (
 )
 os.environ.setdefault("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", WEBVIEW2_ARGS)
 
+import bease_taskbar
 import bease_server as srv  # noqa: E402
 
 ICON_FILE = os.path.join(HERE, "assets", "bease.ico")
@@ -41,7 +42,7 @@ ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.4.0"
+APP_TITLE = "Bease · VODKA Control 0.4.1"
 
 
 def theme_accent(theme) -> str:
@@ -185,6 +186,29 @@ def run_edge_fallback(port: int) -> None:
         pass
 
 
+def fit_scale(width: int, height: int, area_width: int, area_height: int) -> float:
+    """Cuanto hay que reducir la ventana para que quepa (1.0 = ya cabe)."""
+    if width <= 0 or height <= 0:
+        return 1.0
+    return min(1.0, area_width / width, area_height / height)
+
+
+def fit_to_screen(form) -> None:
+    from System.Drawing import Point, Size
+    from System.Windows.Forms import Screen
+
+    area = Screen.FromControl(form).WorkingArea
+    scale = fit_scale(form.Width, form.Height, area.Width, area.Height)
+    if scale >= 1.0:
+        return
+    size = Size(int(form.Width * scale), int(form.Height * scale))
+    form.MinimumSize = Size(0, 0)
+    form.Size = size
+    form.Location = Point(area.X + (area.Width - size.Width) // 2, area.Y + (area.Height - size.Height) // 2)
+    form.webview.ZoomFactor = scale
+    log(f"ventana ajustada a la pantalla: {size.Width}x{size.Height} zoom={scale:.2f}")
+
+
 # ----------------------------------------------------------------------------- nativa (pywebview)
 def run_native(port: int) -> None:
     import webview
@@ -237,19 +261,8 @@ def run_native(port: int) -> None:
                 return False
 
         def start_resize(self, edge):
-            code = HT.get(str(edge or "").lower())
-            if not code:
-                return False
-            try:
-                def go(form, hwnd):
-                    if user32.IsZoomed(hwnd):
-                        return
-                    user32.ReleaseCapture()
-                    user32.SendMessageW(hwnd, WM_NCLBUTTONDOWN, code, 0)
-                return self._invoke(go)
-            except Exception as exc:  # noqa: BLE001
-                log("start_resize error: " + repr(exc))
-                return False
+            # Ventana de tamano fijo: sin redimensionado por bordes.
+            return False
 
         # -- botones de ventana
         def minimize(self):
@@ -262,19 +275,8 @@ def run_native(port: int) -> None:
                 return False
 
         def toggle_maximize(self):
-            win = self._window()
-            if win is None:
-                return False
-            try:
-                hwnd = int(win.native.Handle.ToInt32())
-                if user32.IsZoomed(hwnd):
-                    win.restore()
-                    return False
-                win.maximize()
-                return True
-            except Exception as exc:  # noqa: BLE001
-                log("toggle_maximize error: " + repr(exc))
-                return False
+            # Bease no se puede agrandar ni poner en pantalla completa: tamano fijo siempre.
+            return False
 
         def is_maximized(self):
             try:
@@ -315,7 +317,7 @@ def run_native(port: int) -> None:
             return bool(state["ok"])
 
         # -- diálogos nativos de archivo/carpeta (con vuelta a la entrada de texto si fallan)
-        def _pick(self, folder: bool, start="", title="", kinds: str = "zip"):
+        def _pick(self, folder: bool, start="", title="", kinds: str = "zip", multiple: bool = False):
             try:
                 import webview as _wv
                 win = self._window()
@@ -333,7 +335,7 @@ def run_native(port: int) -> None:
                     k = str(kinds or "zip").lower()
                     if k == "archive":
                         args = {"file_types": ("ZIP o mods (*.zip;*.asi;*.dll)", "Todos los archivos (*.*)")}
-                    elif k == "all":
+                    elif k in ("all", "saves"):
                         args = {"file_types": ("Todos los archivos (*.*)",)}
                     else:
                         args = {"file_types": ("Archivos ZIP (*.zip)", "Todos los archivos (*.*)")}
@@ -346,9 +348,11 @@ def run_native(port: int) -> None:
                         d = os.path.dirname(cand)
                 except Exception:  # noqa: BLE001
                     d = ""
-                res = win.create_file_dialog(kind, directory=d, allow_multiple=False, **args)
+                res = win.create_file_dialog(kind, directory=d, allow_multiple=multiple, **args)
                 if not res:
                     return None
+                if multiple:
+                    return [str(r) for r in res] if isinstance(res, (list, tuple)) else [str(res)]
                 first = res[0] if isinstance(res, (list, tuple)) else res
                 return str(first) if first else None
             except Exception as exc:  # noqa: BLE001
@@ -361,12 +365,15 @@ def run_native(port: int) -> None:
         def pick_file(self, start="", title="", kinds="zip"):
             return self._pick(False, start, title, kinds)
 
+        def pick_saves(self, start=""):
+            return self._pick(False, start, "", "saves", multiple=True)
+
     api = Api()
     url = f"http://127.0.0.1:{port}/?host=1"
     win = webview.create_window(
         APP_TITLE, url, js_api=api, frameless=True, easy_drag=False,
-        width=1270, height=850, min_size=(1020, 690), background_color="#eaf2ff",
-        resizable=True, shadow=True, text_select=True, zoomable=False,
+        width=1270, height=850, background_color="#eaf2ff",
+        resizable=False, shadow=True, text_select=True, zoomable=False,
     )
     srv.WINDOW = win
 
@@ -384,6 +391,14 @@ def run_native(port: int) -> None:
                 except Exception:  # noqa: BLE001
                     pass
                 apply_window_icon(form, int(form.Handle.ToInt32()), accent)
+                try:
+                    fit_to_screen(form)
+                except Exception as exc:  # noqa: BLE001
+                    log("ajuste a pantalla: " + repr(exc))
+                try:
+                    bease_taskbar.apply(int(form.Handle.ToInt32()), os.path.abspath(__file__), icon_path_for(accent))
+                except Exception as exc:  # noqa: BLE001
+                    log("anclado a la barra de tareas: " + repr(exc))
 
             if form.InvokeRequired:
                 form.Invoke(Action(go))
@@ -435,12 +450,14 @@ def main() -> int:
     srv.HTTPD = httpd
     port = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
+    # detectar la GPU tarda ~1,5 s: se hace mientras se abre la ventana
+    threading.Thread(target=srv.detect_hardware, daemon=True).start()
     srv.watch_session(wait_start=0)  # devuelve mods apartados si Bease se cerro a media partida
     try:
         import bease_toast
         bease_toast.watch(lambda: [os.path.join(d, "bease_toasts.jsonl") for d in
                                    (srv.menyoo_stuff_dir(),
-                                    os.path.join(srv.game_dir(), "menyooStuff"))])
+                                    os.path.join(srv.gta_dir(), "menyooStuff"))])
     except Exception as exc:  # noqa: BLE001
         print("toast:", exc)
     log(f"Bease v{srv.read_version()} arrancando en http://127.0.0.1:{port}")
@@ -453,6 +470,9 @@ def main() -> int:
     try:
         if native:
             try:
+                from webview.platforms import winforms
+                if winforms.renderer != "edgechromium":
+                    raise RuntimeError("falta WebView2 Runtime")
                 run_native(port)
             except Exception:  # noqa: BLE001
                 log("ERROR en ventana nativa:\n" + traceback.format_exc())

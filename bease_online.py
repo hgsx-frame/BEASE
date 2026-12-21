@@ -33,7 +33,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import bease_portmap
 import bease_toast
 
-VERSION = "0.4.0"
+VERSION = "0.4.1"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
@@ -79,7 +79,7 @@ HOST_INSTRUCTIONS = {
         "Dentro del juego pulsa F7 para abrir Menyoo.",
         "Entra en Online -> Host Session y crea la sala.",
         "Copia el codigo de sala de 6 caracteres que te muestre el juego.",
-        "Pegalo en Bease (Online -> Registrar codigo de sala) y vuelve a pulsar Jugar.",
+        "Pegalo en Bease (Online -> Registrar codigo de sala) y copia la invitacion.",
     ],
     "register_endpoint": "/api/online/room/register",
 }
@@ -92,7 +92,7 @@ HOST_INSTRUCTIONS_EN = {
         "In game, press F7 to open Menyoo.",
         "Go to Online -> Host Session and create the room.",
         "Copy the 6-character room code shown by the game.",
-        "Paste it in Bease (Online -> Register room code) and press Play again.",
+        "Paste it in Bease (Online -> Register room code) and copy the invite.",
     ],
     "register_endpoint": "/api/online/room/register",
 }
@@ -1325,10 +1325,10 @@ def _parse_relationships(items, source):
                     max_players = 8
                 join_code = jc
                 room_code = party_id or jc
-            elif details.strip() == "Bease":
-                kind = "launcher"
-            else:
+            elif details.lower().startswith(("el juego", "the game", "gta")):
                 kind = "solo"
+            else:
+                kind = "launcher"
             playing = kind in ("room", "solo")
             if status == "offline" and kind != "launcher":
                 status = "online"
@@ -1418,7 +1418,7 @@ def _http_json(url, method="GET", headers=None, data=None, timeout=10.0):
 def _fetch_user_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.4.0"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.4.1"})
     if st != 200 or not isinstance(obj, dict):
         return None, err or f"http_{st}"
     uid = str(obj.get("id") or "")
@@ -1452,7 +1452,7 @@ def _refresh_oauth_token_if_needed():
     body = urllib.parse.urlencode({"client_id": cid, "grant_type": "refresh_token", "refresh_token": rt}).encode()
     st, obj, _err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.4.0"})
+        "User-Agent": "Bease/0.4.1"})
     if st == 200 and isinstance(obj, dict) and obj.get("access_token"):
         newtok = {"access_token": obj["access_token"], "refresh_token": obj.get("refresh_token") or rt,
                   "token_type": obj.get("token_type") or "Bearer",
@@ -1474,7 +1474,7 @@ def _refresh_oauth_token_if_needed():
 def _fetch_relationships_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me/relationships", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.4.0"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.4.1"})
     if st == 200 and isinstance(obj, list):
         return obj, None, False
     if st in (401, 403):
@@ -1602,7 +1602,7 @@ def _exchange_oauth_code(mgr, code):
     }).encode("utf-8")
     st, obj, err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.4.0"}, timeout=12.0)
+        "User-Agent": "Bease/0.4.1"}, timeout=12.0)
     if st != 200 or not isinstance(obj, dict) or not obj.get("access_token"):
         raise _RPCError("token_exchange_failed" + (":" + str(err)[:60] if err else ""))
     return {"access_token": str(obj["access_token"]),
@@ -1962,7 +1962,7 @@ def _build_activity(room_id, name, public, players, max_players, invite_code):
         es_state = f"Sala privada \u00b7 {pl}/{maxp} jugadores"
         en_state = f"Private room \u00b7 {pl}/{maxp} player{'s' if maxp != 1 else ''}"
     act = {
-        "details": _truncate_utf8("En partida \u2014 " + str(name or "Online"), 128),
+        "details": _truncate_utf8("The game \u2014 " + str(name or "Online"), 128),
         "state": _truncate_utf8(_t(es_state, en_state), 128),
         "assets": {"large_image": "bease", "large_text": "Bease"},
         "party": {"id": str(room_id or "bease"), "size": [pl, maxp]},
@@ -1996,6 +1996,35 @@ def _activity_secret(invite_code):
     return "", group
 
 
+def _game_running_cached():
+    now = time.time()
+    if now - _GAME_RUNNING_CACHE[0] > GAME_RUNNING_CACHE_SECS:
+        try:
+            _GAME_RUNNING_CACHE[1] = bool(_srv().game_running())
+        except Exception:  # noqa: BLE001
+            _GAME_RUNNING_CACHE[1] = False
+        _GAME_RUNNING_CACHE[0] = now
+    return _GAME_RUNNING_CACHE[1]
+
+
+def _solo_activity():
+    return {
+        "details": _t("The game \u2014 Historia", "The game \u2014 Story"),
+        "state": _t("Jugando en solitario", "Playing solo"),
+        "assets": {"large_image": "bease", "large_text": "Bease"},
+        "instance": True,
+    }
+
+
+def _launcher_activity():
+    return {
+        "details": "Bease",
+        "state": _t("En el launcher", "In the launcher"),
+        "assets": {"large_image": "bease", "large_text": "Bease"},
+        "instance": True,
+    }
+
+
 def _friend_offer_activity():
     ident = _friend_identity_load()
     name = _friend_display_name()
@@ -2010,35 +2039,6 @@ def _friend_offer_activity():
         "party": {"id": "bease-friend-" + ident["pub"], "size": [1, 16]},
         "instance": True,
         "secrets": {"join": card},
-    }
-
-
-def _game_running_cached():
-    now = time.time()
-    if now - _GAME_RUNNING_CACHE[0] > GAME_RUNNING_CACHE_SECS:
-        try:
-            _GAME_RUNNING_CACHE[1] = bool(_srv().game_running())
-        except Exception:  # noqa: BLE001
-            _GAME_RUNNING_CACHE[1] = False
-        _GAME_RUNNING_CACHE[0] = now
-    return _GAME_RUNNING_CACHE[1]
-
-
-def _solo_activity():
-    return {
-        "details": _t("En partida \u2014 Historia", "In a match \u2014 Story"),
-        "state": _t("Jugando en solitario", "Playing solo"),
-        "assets": {"large_image": "bease", "large_text": "Bease"},
-        "instance": True,
-    }
-
-
-def _launcher_activity():
-    return {
-        "details": "Bease",
-        "state": _t("En el launcher", "In the launcher"),
-        "assets": {"large_image": "bease", "large_text": "Bease"},
-        "instance": True,
     }
 
 
@@ -2675,7 +2675,7 @@ def _auto_join_path():
     fn = getattr(srv, "menyoo_stuff_dir", None)
     if fn is not None:
         return os.path.join(fn(), "auto_join.json")
-    return os.path.join(srv.game_dir(), "menyooStuff", "auto_join.json")
+    return os.path.join(srv.gta_dir(), "menyooStuff", "auto_join.json")
 
 
 def _write_auto_join(payload):
@@ -2729,20 +2729,20 @@ def _public_auto_join(payload):
     return {k: v for k, v in payload.items() if k not in ("password", "player_uid")}
 
 
-def _validate_game():
+def _validate_gta():
     srv = _srv()
     try:
-        game = srv.game_dir()
+        gta = srv.gta_dir()
     except Exception as exc:  # noqa: BLE001
-        return None, _t(f"No se pudo resolver la carpeta del juego: {exc}",
-                        f"Could not resolve the game folder: {exc}")
-    if not os.path.isdir(game):
-        return None, _t(f"La carpeta del juego no existe: {game}",
-                        f"The game folder does not exist: {game}")
-    if not os.path.isfile(os.path.join(game, srv.GAME_EXE)):
-        return None, _t(f"No se encontro {srv.GAME_EXE} en {game}.",
-                        f"Could not find {srv.GAME_EXE} in {game}.")
-    return game, None
+        return None, _t(f"No se pudo resolver la carpeta de GTA: {exc}",
+                        f"Could not resolve the GTA folder: {exc}")
+    if not os.path.isdir(gta):
+        return None, _t(f"La carpeta de GTA no existe: {gta}",
+                        f"The GTA folder does not exist: {gta}")
+    if not os.path.isfile(os.path.join(gta, srv.GTA_EXE)):
+        return None, _t(f"No se encontro {srv.GTA_EXE} en {gta}.",
+                        f"Could not find {srv.GTA_EXE} in {gta}.")
+    return gta, None
 
 
 def current_cheats():
@@ -2774,7 +2774,7 @@ def _start_autojoin(payload, public_target, meta):
     """Escribe auto_join.json atomico, lanza el juego si hace falta y guarda pending_join."""
     global _PENDING, _LAST_ERROR
     srv = _srv()
-    _game, gerr = _validate_game()
+    _gta, gerr = _validate_gta()
     if gerr:
         with _LOCK:
             _LAST_ERROR = gerr
@@ -2840,7 +2840,7 @@ def _start_autojoin(payload, public_target, meta):
         _LAST_ERROR = None
     _PRESENCE_DIRTY.set()
     name = pending["server_name"]
-    message = (_t(f"El juego ya estaba abierto; uniendo a {name}...",
+    message = (_t(f"The game ya estaba abierto; uniendo a {name}...",
                   f"The game was already open; joining {name}...") if already
                else _t(f"Abriendo el juego y uniendo a {name}...",
                        f"Opening the game and joining {name}..."))
@@ -3152,7 +3152,13 @@ def _room_reach(firewall, mapped, pub_ip, port):
     elif mapped["upnp"] in ("unavailable", "refused"):
         notes.append(_t(f"El router no dejo abrir el puerto solo: activa UPnP en el router o abre el puerto UDP {port}.",
                         f"The router did not let Bease open the port: enable UPnP on the router or forward UDP port {port}."))
-    return {"firewall": firewall, "upnp": mapped["upnp"], "warning": " ".join(notes)}
+    relay_hint = mapped["upnp"] in ("unavailable", "refused") or _is_lan_ip(pub_ip) or (
+        mapped["upnp"] == "ok" and bease_portmap.behind_cgnat(mapped["external_ip"], pub_ip))
+    if relay_hint:
+        notes.append(_t("Sin abrir puertos: en Online tienes como crear la sala por relay desde el juego.",
+                        "Without opening ports: see Online for how to host through a relay from the game."))
+    return {"firewall": firewall, "upnp": mapped["upnp"], "warning": " ".join(notes),
+            "relay_hint": bool(relay_hint)}
 
 
 def _room_create(data):
@@ -3253,7 +3259,7 @@ def _room_create(data):
         'resources_dir = "resources"',
         "autosave_secs = 30",
         "heartbeat_secs = 12",
-        "peer_timeout_secs = 45",
+        f"peer_timeout_secs = {ROOM_PEER_TIMEOUT_SECS}",
         "",
     ]
     toml_path = os.path.join(runtime, "server.toml")
@@ -3378,6 +3384,14 @@ def _room_register(data):
         return 400, {"ok": False, "error": "invalid_code",
                      "message": _t("Codigo de sala no valido (6 caracteres A-Z/2-9 sin 0,1,I,O).",
                                    "Invalid room code (6 characters A-Z/2-9 without 0,1,I,O).")}
+    try:
+        running = bool(_srv().game_running())
+    except Exception:  # noqa: BLE001
+        running = False
+    if not running:  # la sesion vive en el juego: sin juego, el codigo ya no sirve
+        return 409, {"ok": False, "error": "game_not_running",
+                     "message": _t("Abre el juego, crea la sala y registra el codigo mientras sigue abierto.",
+                                   "Open the game, host the room and register the code while it is still open.")}
     pw_raw = data.get("password")
     pw = _truncate_utf8("".join(ch for ch in pw_raw if ch.isprintable()).strip(), 24) if isinstance(pw_raw, str) else ""
     public = bool(data.get("public", False))
@@ -3393,27 +3407,18 @@ def _room_register(data):
     room_obj = {"id": room_id, "name": name, "code": code, "invite_code": code, "players": 1,
                 "max_players": max_players, "public": public, "address": "", "is_host": True,
                 "created_at": now, "pid": None}
-    internal = {"mode": "registered", "password": pw, "pid": None}
+    internal = {"mode": "registered", "password": pw, "pid": None, "seen_running": True}
     with _LOCK:
         _ROOM = room_obj
         _ROOM_INTERNAL = internal
-    payload = _build_auto_join("room_code", name, "", code, pw, "")
-    public_target = {"kind": "room", "id": room_id, "name": name, "mode": "room_code",
-                     "address": "", "room_code": code, "relay_addr": "", "public": public,
-                     "players": 1, "max_players": max_players, "invite_code": code}
-    meta = {"server_name": name, "public": public, "players": 1, "max_players": max_players,
-            "invite_code": code, "id": room_id, "hosted": True}
-    code_http, resp = _start_autojoin(payload, public_target, meta)
-    if code_http != 200:
-        with _LOCK:
-            _ROOM = None
-            _ROOM_INTERNAL = None
-            _PENDING = None
-        return code_http, resp
+    # La sesion la hospeda el propio juego (relay de Menyoo): Bease solo guarda el codigo
+    # para invitar. No escribe auto_join ni lanza nada.
+    with _LOCK:
+        _PENDING = None
     _PRESENCE_DIRTY.set()
-    return 200, {"ok": True, "room": _room_public(), "auto_join": resp["auto_join"],
-                 "launching": resp["launching"], "already_running": resp["already_running"],
-                 "message": resp.get("message", "")}
+    return 200, {"ok": True, "room": _room_public(),
+                 "message": _t("Codigo registrado. Ya puedes copiar la invitacion.",
+                               "Code registered. You can now copy the invite.")}
 
 
 def _room_leave(data):
@@ -3484,10 +3489,11 @@ def _cleanup_state():
         if inc is not None and now - float(inc.get("received_at") or now) > _INCOMING_TTL:
             _INCOMING = None
         pending = _PENDING
+        room_internal = _ROOM_INTERNAL
         need_check = now - _LAST_GAME_CHECK >= 1.2
         if need_check:
             _LAST_GAME_CHECK = now
-    if not pending:
+    if not pending and not room_internal:
         return
     running = None
     if need_check:
@@ -3498,24 +3504,41 @@ def _cleanup_state():
         with _LOCK:
             _LAST_GAME_RUNNING = running
             _LAST_GAME_RUNNING_AT = now
-    clear = False
-    if now > float(pending.get("expires_at") or 0):
-        clear = True
-    elif running is not None:
-        if pending.get("already_running") or pending.get("seen_running"):
-            if not running:
-                clear = True
-        else:
-            if running:
-                with _LOCK:
-                    pending["seen_running"] = True
-            elif now - float(pending.get("started_at") or now) > 35.0:
-                clear = True
-    if clear:
-        with _LOCK:
-            if _PENDING is pending:
-                _PENDING = None
-        _PRESENCE_DIRTY.set()
+    if pending:
+        clear = False
+        if now > float(pending.get("expires_at") or 0):
+            clear = True
+        elif running is not None:
+            if pending.get("already_running") or pending.get("seen_running"):
+                if not running:
+                    clear = True
+            else:
+                if running:
+                    with _LOCK:
+                        pending["seen_running"] = True
+                elif now - float(pending.get("started_at") or now) > 35.0:
+                    clear = True
+        if clear:
+            with _LOCK:
+                if _PENDING is pending:
+                    _PENDING = None
+            _PRESENCE_DIRTY.set()
+    # Sala que alojas: si saliste del juego (cerraste VODKA o saliste desde Menyoo sin volver
+    # a Bease), se nota y se cierra el servidor dedicado en vez de dejarlo huerfano.
+    if room_internal and running is not None:
+        if running:
+            with _LOCK:
+                if _ROOM_INTERNAL is room_internal:
+                    room_internal["seen_running"] = True
+        elif room_internal.get("seen_running"):
+            _stop_room_server()
+            _PRESENCE_DIRTY.set()
+            try:
+                bease_toast.show(_t("Saliste de tu sala", "You left your room"),
+                                  _t("Se cerró porque saliste del juego.", "It closed because you left the game."),
+                                  "info")
+            except Exception:  # noqa: BLE001
+                pass
 
 
 def _state_dict():

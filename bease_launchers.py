@@ -1,0 +1,357 @@
+"""Descarga launchers alternativos desde sus releases oficiales de GitHub, verificando el SHA256 publicado."""
+import hashlib
+import json
+import os
+import shutil
+import tempfile
+import threading
+import time
+import urllib.request
+import zipfile
+
+CATALOG = {
+    "vodka": {
+        "name": "VODKA 0.8.1", "repo": "skuza-oss/vodka", "asset": "", "exe": "vodka.exe",
+        "gpus": ["NVIDIA", "AMD"], "note": "VODKA modificado, incluido en Bease. NVIDIA RTX probado; AMD RX 6000 o superior es experimental.",
+    },
+    "vodka-rdna": {
+        "name": "VODKA-RDNA", "repo": "VGLALALA/vodka-rdna", "asset": "vodka-rdna-win64.zip", "exe": "vodka.exe",
+        "gpus": ["AMD"], "note": "Fork de VODKA para AMD Radeon. Temprano: su autor solo lo ha probado en una RX 7900 XTX.",
+    },
+    "tequila": {
+        "name": "Tequila", "repo": "recompdev/tequila", "asset": "tequila-win64.zip", "exe": "tequila.exe",
+        "gpus": ["NVIDIA", "AMD"], "note": "NVIDIA RTX o AMD Radeon RX 6000 o superior, según su autor.",
+    },
+}
+RECOMMENDED = {"AMD": "vodka-rdna", "NVIDIA": "vodka"}
+MARKER = ".bease-launcher.json"
+MAX_ZIP = 300 * 1024 * 1024
+MAX_UNPACKED = 900 * 1024 * 1024
+KEEP = ("launcher-config.json", "bindings.ini")
+USER_FILES = KEEP + ("mods", "menyooStuff", "scripts", "shader-replace-backup", "hispano-respaldo")
+_BUSY = threading.Lock()
+
+
+def _vendor(srv) -> str:
+    try:
+        return str(srv.detect_hardware().get("gpu_vendor") or "").strip().upper()
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def default_dest(srv, lid: str) -> str:
+    return os.path.join(srv.DATA_DIR, "launchers", lid)
+
+
+def _norm(path: str) -> str:
+    return os.path.normcase(os.path.abspath(path)) if path else ""
+
+
+def _registry(srv) -> dict:
+    """Carpeta usada por cada launcher, para poder volver a ella."""
+    try:
+        with open(os.path.join(srv.DATA_DIR, "launchers.json"), encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _remember(srv, lid: str, path: str) -> None:
+    data = _registry(srv)
+    data[lid] = path
+    os.makedirs(srv.DATA_DIR, exist_ok=True)
+    with open(os.path.join(srv.DATA_DIR, "launchers.json"), "w", encoding="utf-8") as fh:
+        json.dump(data, fh)
+
+
+def _identify(path: str) -> str:
+    """Qué launcher del catálogo hay en una carpeta ('' si ninguno)."""
+    try:
+        with open(os.path.join(path, MARKER), encoding="utf-8") as fh:
+            lid = str(json.load(fh).get("id") or "")
+        if lid in CATALOG:
+            return lid
+    except (OSError, ValueError, AttributeError):
+        pass
+    for lid in ("tequila", "vodka"):
+        if os.path.isfile(os.path.join(path, CATALOG[lid]["exe"])):
+            return lid
+    return ""
+
+
+def _updatable(path: str, lid: str) -> bool:
+    """Solo se escribe encima de lo que instaló Bease."""
+    return _same_launcher(path, lid) or (lid == "vodka" and os.path.isfile(os.path.join(path, ".bease-vodka.json"))
+                                         and _identify(path) == "vodka")
+
+
+def foreign_name(path: str) -> str:
+    """Nombre del launcher de una carpeta donde NO se debe copiar el VODKA incluido, o ''."""
+    lid = _identify(path)
+    return CATALOG[lid]["name"] if lid not in ("", "vodka") else ""
+
+
+def _in_use(path: str) -> bool:
+    """Un .exe en ejecución no se puede abrir para escritura."""
+    for dp, _dns, fns in os.walk(path):
+        for fn in fns:
+            if fn.lower().endswith(".exe"):
+                try:
+                    with open(os.path.join(dp, fn), "r+b"):
+                        pass
+                except PermissionError:
+                    return True
+                except OSError:
+                    pass
+    return False
+
+
+def _folder(srv, lid: str) -> str:
+    """Carpeta donde está instalado ese launcher, o ''."""
+    for path in (srv.base_dir(), _registry(srv).get(lid), default_dest(srv, lid)):
+        if path and os.path.isfile(os.path.join(path, CATALOG[lid]["exe"])) and _identify(path) == lid:
+            return os.path.abspath(path)
+    return ""
+
+
+def catalog(srv) -> dict:
+    vendor = _vendor(srv)
+    items = []
+    current = _norm(srv.base_dir())
+    for lid, c in CATALOG.items():
+        dest = _folder(srv, lid)
+        items.append({"id": lid, "name": c["name"], "repo": c["repo"], "gpus": c["gpus"], "note": c["note"],
+                      "compatible": vendor not in ("AMD", "NVIDIA") or vendor in c["gpus"],
+                      "recommended": RECOMMENDED.get(vendor) == lid,
+                      "installed": bool(dest), "dest": dest, "active": bool(dest) and _norm(dest) == current,
+                      "removable": bool(dest) and _same_launcher(dest, lid),
+                      "updatable": bool(dest) and _updatable(dest, lid)})
+    return {"ok": True, "gpu_vendor": vendor, "items": items}
+
+
+def _open(url: str, srv, timeout: float):
+    req = urllib.request.Request(url, headers={"User-Agent": "Bease/" + srv.read_version()})
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
+def _release_asset(srv, c: dict) -> dict:
+    with _open("https://api.github.com/repos/%s/releases/latest" % c["repo"], srv, 20) as resp:
+        rel = json.loads(resp.read(2_000_000).decode("utf-8", "replace"))
+    for a in rel.get("assets") or []:
+        if a.get("name") == c["asset"]:
+            url = str(a.get("browser_download_url") or "")
+            digest = str(a.get("digest") or "")
+            if not url.startswith("https://github.com/%s/releases/download/" % c["repo"]):
+                raise ValueError("URL de descarga inesperada")
+            if not digest.startswith("sha256:") or len(digest) != 71:
+                raise ValueError("la release no publica un SHA256; no se descarga")
+            return {"url": url, "sha256": digest[7:].lower(), "tag": str(rel.get("tag_name") or "")}
+    raise ValueError("la última release no trae " + c["asset"])
+
+
+def _download(srv, asset: dict, path: str) -> None:
+    h = hashlib.sha256()
+    total = 0
+    with _open(asset["url"], srv, 60) as resp, open(path, "wb") as fh:
+        while True:
+            chunk = resp.read(1 << 16)
+            if not chunk:
+                break
+            total += len(chunk)
+            if total > MAX_ZIP:
+                raise ValueError("archivo demasiado grande")
+            h.update(chunk)
+            fh.write(chunk)
+    if h.hexdigest() != asset["sha256"]:
+        raise ValueError("el SHA256 no coincide; no se instaló")
+
+
+def _extract(zpath: str, stage: str, exe: str) -> str:
+    """Extrae sin salirse de stage y devuelve la carpeta que contiene el ejecutable."""
+    root = os.path.realpath(stage)
+    with zipfile.ZipFile(zpath) as z:
+        if sum(i.file_size for i in z.infolist()) > MAX_UNPACKED:
+            raise ValueError("el ZIP es demasiado grande")
+        for info in z.infolist():
+            target = os.path.realpath(os.path.join(root, info.filename))
+            if target != root and not target.startswith(root + os.sep):
+                raise ValueError("el ZIP contiene rutas no permitidas")
+        z.extractall(root)
+    for cand in [root] + [os.path.join(root, d) for d in sorted(os.listdir(root))]:
+        if os.path.isfile(os.path.join(cand, exe)):
+            return cand
+    raise ValueError("el ZIP no contiene " + exe)
+
+
+def install(srv, lid: object, dest: object = None) -> tuple[bool, str]:
+    c = CATALOG.get(str(lid or ""))
+    if not c:
+        return False, "Launcher no válido."
+    if srv.game_running():
+        return False, "Cierra VODKA antes de instalar."
+    if dest is not None and not isinstance(dest, str):
+        return False, "Destino no válido."
+    lid = str(lid)
+    _keep_current(srv)
+    # sin destino: se actualiza donde Bease lo instaló; una carpeta tuya nunca se pisa
+    cur = _folder(srv, lid)
+    dest = os.path.abspath((dest or "").strip().strip('"') or (cur if cur and _updatable(cur, lid) else default_dest(srv, lid)))
+    # propia = la crea Bease ahora (no existe o está vacía) o ya lleva su marca
+    own = not os.path.isdir(dest) or not os.listdir(dest) or _same_launcher(dest, lid)
+    if not own and not _updatable(dest, lid):
+        return False, "La carpeta de destino no la instaló Bease. No se toca."
+    if os.path.isdir(dest) and _in_use(dest):
+        return False, "Cierra antes ese launcher."
+    if lid == "vodka":
+        if own:  # antes de copiar: una instalación a medias debe poder reintentarse o borrarse
+            os.makedirs(dest, exist_ok=True)
+            with open(os.path.join(dest, MARKER), "w", encoding="utf-8") as fh:
+                json.dump({"id": lid, "tag": "v0.8.1"}, fh)
+        ok, msg, _st = srv.install_vodka(dest)
+        if ok:
+            _remember(srv, lid, dest)
+        return ok, msg
+    err = srv._check_launcher_paths(dest, srv.gta_dir())
+    if err:
+        return False, err
+    _keep_game_dir(srv)
+    if not _BUSY.acquire(blocking=False):
+        return False, "Ya hay una descarga en curso."
+    try:
+        with tempfile.TemporaryDirectory(prefix="bease-launcher-") as tmp:
+            asset = _release_asset(srv, c)
+            zpath = os.path.join(tmp, c["asset"])
+            _download(srv, asset, zpath)
+            src = _extract(zpath, os.path.join(tmp, "x"), c["exe"])
+            os.makedirs(dest, exist_ok=True)
+            with open(os.path.join(dest, MARKER), "w", encoding="utf-8") as fh:
+                json.dump({"id": lid, "tag": asset["tag"]}, fh)
+            for dp, _dns, fns in os.walk(src):
+                rel = os.path.relpath(dp, src)
+                out = dest if rel == "." else os.path.join(dest, rel)
+                os.makedirs(out, exist_ok=True)
+                for fn in fns:
+                    target = os.path.join(out, fn)
+                    if rel == "." and fn.lower() in KEEP and os.path.exists(target):
+                        continue
+                    shutil.copy2(os.path.join(dp, fn), target)
+        _remember(srv, lid, dest)
+        ok, msg = _activate(srv, dest)
+        if not ok:
+            return False, "Se descargó, pero no se pudo seleccionar: " + str(msg)
+        return True, "%s %s instalado. Abre su launcher una vez para bajar runtimes y shaders." % (c["name"], asset["tag"])
+    except Exception as exc:  # noqa: BLE001
+        return False, "No se pudo instalar %s: %s" % (c["name"], exc)
+    finally:
+        _BUSY.release()
+
+
+def _activate(srv, path: str) -> tuple[bool, str]:
+    if _norm(srv.base_dir()) == _norm(path):
+        return True, ""  # ya activo: no se toca su configuración
+    saved = (_registry(srv).get("cfg") or {}).get(_identify(path)) or {}
+    ok, msg, _info = srv.set_paths({"launcher_dir": path, "launcher_kind": saved.get("launcher_kind") or "auto",
+                                    "launcher_exe": saved.get("launcher_exe") or "",
+                                    "launcher_args": saved.get("launcher_args") or ""})
+    if ok and _norm(srv.base_dir()) != _norm(path):
+        return False, "La variable BEASE_VODKA_DIR o BEASE_LAUNCHER_DIR fija otra carpeta."
+    return ok, msg
+
+
+def _keep_game_dir(srv) -> None:
+    """La ruta del juego puede venir de los .cmd de la carpeta actual: se guarda antes de cambiar."""
+    gta = srv.gta_dir()
+    if gta and not srv.read_config().get("gta_dir") and os.path.isfile(os.path.join(gta, "game_scarlett_master.exe")):
+        srv.set_paths({"gta_dir": gta})
+
+
+def _keep_current(srv) -> None:
+    """Recuerda la carpeta actual antes de cambiar a otra."""
+    cur = srv.base_dir()
+    lid = _identify(cur)
+    if lid:
+        _remember(srv, lid, os.path.abspath(cur))
+        cfg = srv.read_config()
+        per = dict(_registry(srv).get("cfg") or {})
+        per[lid] = {k: cfg.get(k) or "" for k in ("launcher_kind", "launcher_exe", "launcher_args")}
+        _remember(srv, "cfg", per)
+
+
+def select(srv, lid: object) -> tuple[bool, str]:
+    lid = str(lid or "")
+    if lid not in CATALOG:
+        return False, "Launcher no válido."
+    if srv.game_running():
+        return False, "Cierra VODKA antes de cambiar de launcher."
+    path = _folder(srv, lid)
+    if not path:
+        return False, "Ese launcher no está instalado."
+    _keep_current(srv)
+    _keep_game_dir(srv)
+    ok, msg = _activate(srv, path)
+    return (True, "Ahora usas %s." % CATALOG[lid]["name"]) if ok else (False, msg)
+
+
+def remove(srv, lid: object) -> tuple[bool, str]:
+    """Borra solo carpetas que Bease instaló (con su marca); nunca una carpeta tuya."""
+    lid = str(lid or "")
+    if lid not in CATALOG:
+        return False, "Launcher no válido."
+    if srv.game_running():
+        return False, "Cierra VODKA antes de eliminar."
+    path = _folder(srv, lid)
+    if not path or not _same_launcher(path, lid):
+        return False, "Bease no instaló ese launcher; bórralo tú si quieres."
+    active = _norm(path) == _norm(srv.base_dir())
+    if os.path.islink(path) or _norm(os.path.dirname(path)) == _norm(path):
+        return False, "Carpeta no válida."
+    gta = srv.gta_dir()
+    if gta and (_norm(gta) + os.sep).startswith(_norm(path) + os.sep):
+        return False, "La carpeta del juego está dentro; no se borra."
+    if not _BUSY.acquire(blocking=False):
+        return False, "Hay una descarga en curso."
+    try:
+        if _in_use(path):
+            return False, "Cierra antes ese launcher."
+        _keep_game_dir(srv)
+        saved = _backup_user_files(srv, path, lid)
+        # renombrar primero: si algo está abierto falla sin dejar la carpeta a medias
+        doomed = path + ".borrando-" + os.urandom(3).hex()
+        os.rename(path, doomed)
+        shutil.rmtree(doomed, ignore_errors=True)
+    except OSError as exc:
+        return False, "No se pudo eliminar (¿está abierto su launcher?): %s" % exc
+    finally:
+        _BUSY.release()
+    note = (" Copia de tus mods y configuración en %s." % saved) if saved else ""
+    if active:
+        for other in CATALOG:
+            alt = _folder(srv, other) if other != lid else ""
+            if alt and _norm(alt) != _norm(path):
+                _activate(srv, alt)
+                return True, "%s eliminado. Ahora usas %s.%s" % (CATALOG[lid]["name"], CATALOG[other]["name"], note)
+    return True, "%s eliminado.%s" % (CATALOG[lid]["name"], note)
+
+
+def _backup_user_files(srv, path: str, lid: str) -> str:
+    names = [n for n in USER_FILES if os.path.exists(os.path.join(path, n))]
+    if not names:
+        return ""
+    out = os.path.join(srv.DATA_DIR, "launcher-backups", "%s-%s-%s" % (lid, time.strftime("%Y%m%d-%H%M%S"), os.urandom(2).hex()))
+    os.makedirs(out)
+    for n in names:
+        src = os.path.join(path, n)
+        if os.path.isdir(src):
+            shutil.copytree(src, os.path.join(out, n))
+        else:
+            shutil.copy2(src, os.path.join(out, n))
+    return out
+
+
+def _same_launcher(dest: str, lid: str) -> bool:
+    try:
+        with open(os.path.join(dest, MARKER), encoding="utf-8") as fh:
+            return json.load(fh).get("id") == lid
+    except (OSError, ValueError, AttributeError):
+        return False

@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.4.1",
+    "date": "2026-12-21",
+    "title": "Optimizar, lanzadores, SixM y compatibilidad",
+    "changes": [
+      "Monitor > Optimizar: detecta apps abiertas que no hacen falta para jugar y permite cerrarlas una a una.",
+      "VODKA se actualiza desde el repositorio de Bease: si allí hay una versión modificada más nueva, se ofrece en Novedades.",
+      "Novedades y asistente: varios lanzadores compatibles con AMD y NVIDIA, que se pueden cambiar, actualizar o eliminar.",
+      "SixM integrado: directorio de servidores, favoritos y conexión directa, con logo nuevo.",
+      "Mods: sin límite de tamaño, agrupados por paquete y con un interruptor para desactivarlos todos.",
+      "Partidas: el asistente importa ZIP y también archivos sueltos.",
+      "Ajustes: solucionador de errores visuales y opción de gatillos adaptativos para el mando.",
+      "Frame Warp se descarga e instala al activarlo.",
+      "Inicio: acceso directo a los perfiles guardados y la animación de entrada se puede saltar con un clic.",
+      "Interfaz: desplegables integrados en el tema y arreglos de espaciado.",
+      "Se puede anclar Bease a la barra de tareas.",
+      "Compatibilidad: instalación de VODKA en PCs limpios, incluye Visual C++, funciona sin WebView2 (con Edge o Chrome), se ajusta a pantallas pequeñas y admite rutas con caracteres especiales."
+    ]
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-19",
     "title": "Cheats por sala, apodos, avisos de Windows y menú Menyoo estilo Bease",

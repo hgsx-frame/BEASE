@@ -1,5 +1,24 @@
 [
   {
+    "version": "0.4.1",
+    "date": "2026-12-21",
+    "title": "Optimize, launchers, SixM and compatibility",
+    "changes": [
+      "Monitor > Optimize: finds open apps you don't need while playing and lets you close them one by one.",
+      "VODKA updates from the Bease repository: if a newer modified build is there, News offers it.",
+      "News and setup wizard: several launchers that work on AMD and NVIDIA, which you can switch, update or remove.",
+      "SixM built in: server directory, favourites and direct connect, with a new logo.",
+      "Mods: no size limit, grouped by pack and with one switch to disable them all.",
+      "Saves: the wizard imports ZIP files and loose files.",
+      "Settings: visual-glitch troubleshooter and an adaptive-triggers option for controllers.",
+      "Frame Warp is downloaded and installed when you turn it on.",
+      "Home: quick access to saved profiles, and the intro animation can be skipped with a click.",
+      "Interface: dropdowns that match the theme and spacing fixes.",
+      "Bease can be pinned to the taskbar.",
+      "Compatibility: VODKA installs on clean PCs, Visual C++ is included, works without WebView2 (using Edge or Chrome), fits small screens and accepts paths with special characters."
+    ]
+  },
+  {
     "version": "0.4.0",
     "date": "2026-12-19",
     "title": "Per-room cheats, nicknames, Windows notifications and Bease-style Menyoo menu",

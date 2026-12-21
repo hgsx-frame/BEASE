@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.4.0</title>
+  <title>Bease · VODKA Control 0.4.1</title>
   <link rel="icon" type="image/png" href="assets/bease.png">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -112,7 +112,7 @@
         <span class="gold-text intro-edition">SNOW EDITION</span>
         <i class="gold-line"></i>
       </div>
-      <div class="intro-sub">VODKA CONTROL · 0.4.0</div>
+      <div class="intro-sub">VODKA CONTROL · 0.4.1</div>
       <div class="intro-bar"><i></i></div>
       <div class="intro-hint">clic para entrar</div>
     </div>
@@ -165,7 +165,7 @@
             <circle cx="12" cy="3.2" r="1.7" fill="#ffd45c"/>
           </svg>
         </span>
-        <span class="tb-ver" id="tbVer">v0.4.0 · Launcher —</span>
+        <span class="tb-ver" id="tbVer">v0.4.1 · Launcher —</span>
       </div>
       <div class="tb-drag" id="tbDrag" title="Arrastra la ventana"></div>
       <div class="tb-controls no-drag">
@@ -178,9 +178,6 @@
         <span class="tb-sep"></span>
         <button class="tb-btn win" id="winMin" type="button" title="Minimizar" data-sfx="winclick">
           <svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
-        </button>
-        <button class="tb-btn win" id="winMax" type="button" title="Maximizar" data-sfx="winclick">
-          <svg viewBox="0 0 24 24" id="winMaxIcon"><rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/></svg>
         </button>
         <button class="tb-btn win close" id="winClose" type="button" title="Cerrar" data-sfx="winclick">
           <svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17"/></svg>
@@ -202,7 +199,7 @@
         </div>
         <div class="brand-text">
           <h1>BEASE</h1>
-          <span>VODKA CONTROL · v0.4.0</span>
+          <span>VODKA CONTROL · v0.4.1</span>
         </div>
       </div>
 
@@ -348,11 +345,15 @@
               </div>
               <div class="stat-card span-2 soft tilt">
                 <div class="stat-row">
-                  <span class="stat-label">Reflejos de agua</span>
-                  <span class="stat-chip" id="homeWaterChip">—</span>
+                  <span class="stat-label">Amigos jugando ahora</span>
+                  <span class="stat-chip" id="homeFriendsChip">—</span>
                 </div>
-                <div class="stat-value small" id="homeWater">—</div>
-                <span class="stat-foot" id="homeDlss">DLSS — · GI —</span>
+                <div class="stat-value small" id="homeFriends">—</div>
+                <span class="stat-foot" id="homeFriendsFoot">Añade amigos en la pestaña Amigos</span>
+              </div>
+              <div class="stat-card span-2 soft">
+                <div class="stat-row"><label class="stat-label" for="homeProfileSelect">Perfiles guardados</label></div>
+                <select class="mods-input" id="homeProfileSelect" style="width:100%;flex:none;margin-top:8px" disabled><option value="">No hay perfiles guardados</option></select>
               </div>
             </div>
           </div>
@@ -393,9 +394,9 @@
       <section class="panel" id="panel-online">
         <div class="panel-head">
           <div>
-            <span class="kicker plain">MENYOO ONLINE · SALAS Y SERVIDORES</span>
+            <span class="kicker plain">MENYOO ONLINE Y SIXM · SALAS Y SERVIDORES</span>
             <h2>Online</h2>
-            <p>Juega online con Menyoo 4.3.1: crea una sala privada, únete con un código de invitación o entra en un servidor de la lista pública. Para jugar online Bease te pedirá conectar tu cuenta de Discord (solo nombre y foto de perfil).</p>
+            <p>Juega online con Menyoo 4.3.1 o entra en los servidores de SixM (el multijugador del juego). Menyoo te pide conectar Discord; SixM usa su propia cuenta y su launcher.</p>
           </div>
           <div class="head-actions">
             <div class="relay-chips" id="onlineRelays"></div>
@@ -406,6 +407,12 @@
           </div>
         </div>
 
+        <div class="online-subtabs" role="tablist" aria-label="Tipo de online">
+          <button class="online-subtab active" id="btnOnlineModeMenyoo" type="button" role="tab" aria-selected="true" data-online-mode="menyoo" data-sfx="click">Menyoo Online</button>
+          <button class="online-subtab" id="btnOnlineModeSixm" type="button" role="tab" aria-selected="false" data-online-mode="sixm" data-sfx="click">SixM</button>
+        </div>
+
+        <div id="onlineSubMenyoo">
         <div class="banner locked hidden online-gate menyoo-gate" id="onlineMenyooGate"></div>
 
         <div class="banner locked hidden online-gate" id="onlineGate">
@@ -478,6 +485,26 @@
           </div>
         </div>
 
+        <details class="raw-card glass online-relay" id="relayHost">
+          <summary>
+            <span class="raw-ico"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01M2 9a15 15 0 0 1 20 0"/></svg></span>
+            <span class="raw-summary-text"><strong>¿Sin UPnP o con CGNAT?</strong><small>Crea la sala desde el juego (por relay)</small></span>
+            <span class="raw-chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+          </summary>
+          <div class="online-relay-body">
+          <ol>
+            <li>Si tienes una sala abierta desde Bease, pulsa «Salir de la sala» y, en el juego, Online → Leave Session.</li>
+            <li>En el juego pulsa F7 y entra en Online → Host Session, con la región en Auto.</li>
+            <li>Copia el código de 6 caracteres, pégalo aquí y pulsa «Registrar código».</li>
+          </ol>
+          <div class="online-card-foot">
+            <input id="relayCode" type="text" maxlength="12" spellcheck="false" autocomplete="off" placeholder="K7M-9P2" aria-label="Código de sala">
+            <button class="btn btn-primary btn-mini" id="btnRegisterCode" type="button" data-sfx="click">Registrar código</button>
+            <span class="online-status" id="relayStatus"></span>
+          </div>
+          </div>
+        </details>
+
         <div class="card glass online-room hidden" id="onlineRoomCard"></div>
 
         <div class="card glass online-servers">
@@ -496,6 +523,75 @@
           </div>
           <div class="online-status hidden" id="onlineServersError"></div>
           <div class="online-list online-servers-list" id="onlineServersList"><div class="online-empty">Cargando servidores…</div></div>
+        </div>
+        </div>
+
+        <div id="onlineSubSixm" class="hidden">
+          <div class="card glass sixm-status-card">
+            <div class="online-card-head">
+              <span class="sixm-mark" aria-hidden="true">VI</span>
+              <div>
+                <strong>SixM · multijugador del juego</strong>
+                <small>Directorio oficial de SixM (servidor oficial y servidores de comunidad), favoritos y conexión directa desde Bease con tu cuenta de SixM. Bease pide la entrada al servicio de SixM y arranca el juego con tu instalación preparada, sin abrir el launcher de SixM. El inicio de sesión se hace en tu navegador; Bease nunca ve tu contraseña.</small>
+              </div>
+            </div>
+            <div class="sixm-badges" id="sixmInstallBadges"></div>
+            <div class="sixm-install-note hidden" id="sixmInstallNote"></div>
+            <div class="online-status hidden" id="sixmStatus"></div>
+          </div>
+
+          <div class="card glass sixm-join hidden" id="sixmJoinCard"></div>
+
+          <div class="sixm-grid">
+            <div class="card glass sixm-account" id="sixmAccountCard"><div class="online-empty">Cargando cuenta de SixM…</div></div>
+            <div class="card glass sixm-last" id="sixmLastCard"></div>
+          </div>
+
+          <div class="card glass online-servers sixm-servers">
+            <div class="card-head">
+              <div>
+                <span class="kicker plain" style="margin-bottom:4px">DIRECTORIO PÚBLICO DE SIXM</span>
+                <strong class="online-h">Servidores SixM</strong>
+                <div class="online-sub" id="sixmServersMeta">—</div>
+              </div>
+              <div class="head-actions sixm-head-actions">
+                <div class="online-search">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.2"/><path d="m15.8 15.8 4.2 4.2"/></svg>
+                  <input id="sixmServerSearch" type="search" placeholder="Buscar servidor, región, idioma o etiqueta…" spellcheck="false" autocomplete="off">
+                </div>
+                <button class="btn btn-ghost btn-mini" id="btnSixmRefresh" type="button" data-sfx="click">Actualizar</button>
+              </div>
+            </div>
+            <div class="sixm-filters">
+              <label class="sixm-filter"><span>Modo</span><select id="sixmFilterMode"><option value="">Todos</option></select></label>
+              <label class="sixm-filter"><span>Región</span><select id="sixmFilterRegion"><option value="">Todas</option></select></label>
+              <label class="sixm-filter"><span>Idioma</span><select id="sixmFilterLang"><option value="">Todos</option></select></label>
+              <label class="online-check sixm-fav-check">
+                <span class="online-check-text"><strong>Solo favoritos</strong><small>Muestra solo los servidores marcados con estrella.</small></span>
+                <span class="switch"><input type="checkbox" id="sixmFavOnly" role="switch" aria-label="Solo favoritos"><span class="slider"></span></span>
+              </label>
+            </div>
+            <div class="online-status hidden" id="sixmServersError"></div>
+            <div class="online-list online-servers-list" id="sixmServersList"><div class="online-empty">Cargando servidores de SixM…</div></div>
+          </div>
+
+          <div class="card glass sixm-direct">
+            <div class="online-card-head">
+              <span class="online-card-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.2"/><path d="M12 3.5v17M3.5 12h17"/></svg></span>
+              <div><strong>Conexión directa de SixM</strong><small>Pulsa «Conectar» en cualquier servidor o escribe aquí la dirección, el puerto y la clave TLS. Bease pide la entrada a tu cuenta de SixM y arranca el juego con tu instalación preparada, sin abrir SixM.</small></div>
+            </div>
+            <div class="online-form-grid sixm-direct-grid">
+              <label class="online-field"><span>Dirección (host)</span><input id="sixmDirectHost" type="text" maxlength="253" spellcheck="false" autocomplete="off" placeholder="Ej. 178.105.111.46"></label>
+              <label class="online-field sixm-port-field"><span>Puerto</span><input id="sixmDirectPort" type="number" min="1" max="65535" step="1" placeholder="30122"></label>
+              <label class="online-field online-field-wide"><span>Clave TLS (pin)</span><input id="sixmDirectPin" type="text" maxlength="80" spellcheck="false" autocomplete="off" placeholder="sha256/…"></label>
+            </div>
+            <div class="online-card-foot">
+              <button class="btn btn-primary btn-mini" id="btnSixmConnectDirect" type="button" data-sfx="click">Conectar directo</button>
+              <button class="btn btn-ghost btn-mini" id="btnSixmDirectCopy" type="button" data-sfx="click">Copiar datos</button>
+              <button class="btn btn-ghost btn-mini" id="btnSixmOpenLauncher" type="button" data-sfx="click">Abrir SixM</button>
+              <span class="online-status" id="sixmDirectStatus"></span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -537,7 +633,8 @@
               </div>
             </div>
             <textarea id="friendCardInput" class="bease-card-input" rows="2" spellcheck="false" autocomplete="off" placeholder="bease1… (código de amigo completo)" aria-label="Código de amigo Bease"></textarea>
-            <div class="online-card-foot">
+            <p class="bease-help bease-add-help">Al añadirlo veréis el uno al otro en "Tus amigos Bease": si está jugando, podrás unirte a su sala con un clic.</p>
+            <div class="online-card-foot bease-add-foot">
               <button class="btn btn-primary btn-mini" id="btnAddBeaseFriend" type="button" data-sfx="click">Añadir amigo</button>
               <span class="online-status hidden" id="friendAddStatus"></span>
             </div>
@@ -612,6 +709,15 @@
 
         <div id="modsLocalView">
           <div class="card glass menyoo-card hidden" id="menyooModsCard"></div>
+
+          <label class="raw-card glass mods-all">
+            <span class="raw-ico"><svg viewBox="0 0 24 24"><path d="M12 3v8M7 6a8 8 0 1 0 10 0"/></svg></span>
+            <span class="raw-summary-text">
+              <strong>Mods activados</strong>
+              <small>Apágalo para jugar sin ningún plugin. No se borra nada.</small>
+            </span>
+            <span class="switch"><input type="checkbox" id="modsAllSwitch" role="switch" aria-label="Mods activados" disabled><span class="slider"></span></span>
+          </label>
 
           <div class="mods-toolbar glass-soft">
             <input id="modsZipPath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Ruta de un archivo o carpeta de mod, o ZIP (ej. C:\Descargas\MiMod\ o C:\Descargas\MiMod.asi)">
@@ -715,6 +821,29 @@
           </div>
         </div>
 
+        <div class="card glass ds-card" id="dsCard">
+          <div class="ds-card-info">
+            <strong>Mando DualSense</strong>
+            <span>Gatillos adaptativos y háptica. Se aplican al lanzar desde Bease y no tocan <code>settings.ini</code>.</span>
+          </div>
+          <div class="pop-row">
+            <div class="pop-info"><strong>Gatillos adaptativos</strong><span>Resistencia en L2/R2. Sin DualSense no hace nada.</span></div>
+            <label class="switch"><input type="checkbox" id="chkDsTriggers" data-ds-key="ds_triggers" role="switch" aria-label="Gatillos adaptativos"><span class="slider"></span></label>
+          </div>
+          <div class="pop-row">
+            <div class="pop-info"><strong>Intensidad de los gatillos</strong><span>Qué tan duros se sienten.</span></div>
+            <div class="pop-chips ds-strength" data-ds-strength-group role="group" aria-label="Intensidad de los gatillos">
+              <button class="chip-btn" type="button" data-ds-strength="weak" data-sfx="none">Suave</button>
+              <button class="chip-btn" type="button" data-ds-strength="medium" data-sfx="none">Media</button>
+              <button class="chip-btn" type="button" data-ds-strength="strong" data-sfx="none">Fuerte</button>
+            </div>
+          </div>
+          <div class="pop-row">
+            <div class="pop-info"><strong>Vibración háptica</strong><span>Vibración fina del DualSense.</span></div>
+            <label class="switch"><input type="checkbox" id="chkDsHaptics" data-ds-key="ds_haptics" role="switch" aria-label="Vibración háptica"><span class="slider"></span></label>
+          </div>
+        </div>
+
         <div id="settingsGroups"></div>
 
         <div class="dirty-note" id="dirtyNote">Cambios sin guardar</div>
@@ -735,7 +864,8 @@
               <button class="btn btn-primary btn-mini" id="btnSaveVodkaDir" type="button" data-sfx="click">Guardar</button>
             </div>
             <div class="folder-row launcher-row" style="margin-top:8px">
-              <select id="launcherKindSelect" class="mods-input" aria-label="Tipo de launcher">
+              <div class="csel-host" id="launcherKindCsel"></div>
+              <select id="launcherKindSelect" aria-label="Tipo de launcher" hidden>
                 <option value="auto">Auto</option>
                 <option value="vodka">VODKA</option>
                 <option value="tequila">Tequila</option>
@@ -749,7 +879,7 @@
 
         <button class="f10-link glass-soft" id="btnOpenWizard" type="button" data-sfx="tab">
           <span class="f10-link-ico"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg></span>
-          <span class="f10-link-text"><strong>Asistente de configuración</strong><small>Vuelve a abrir el asistente: carpetas del juego/partidas, tema, fuentes, sonido, Pack Ultimate/Vice, rendimiento de tu PC y perfil recomendado.</small></span>
+          <span class="f10-link-text"><strong>Asistente de configuración</strong><small>Vuelve a abrir el asistente: carpetas de GTA/partidas, tema, fuentes, sonido, Pack Ultimate/Vice, rendimiento de tu PC y perfil recomendado.</small></span>
           <svg class="f10-link-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </button>
 
@@ -887,6 +1017,17 @@
           </div>
           <div id="monSolverBody" class="solver-body"></div>
         </div>
+
+        <div class="card glass" id="monOptimize">
+          <div class="card-head">
+            <div>
+              <span class="stat-label">Optimizar</span>
+              <p class="opt-sub">Apps abiertas que no hacen falta para jugar. Cierra las que quieras, una a una.</p>
+            </div>
+            <button class="btn btn-primary btn-mini" id="btnOptScan" type="button" data-sfx="click">Escanear</button>
+          </div>
+          <div class="opt-list" id="optList"></div>
+        </div>
       </section>
 
       <!-- ============================== COPIAS ============================== -->
@@ -912,8 +1053,9 @@
           <div class="saves-stats" id="savesStats"></div>
           <div class="mods-toolbar" style="padding:8px 10px;margin:8px 0 0;background:transparent;border:0;box-shadow:none">
             <button class="btn btn-primary btn-mini" id="btnSavesExport" type="button" data-sfx="click">Exportar partidas (.zip)</button>
-            <input id="savesImportPath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Ruta de un ZIP de partidas para importar">
-            <button class="btn btn-ghost btn-mini" id="btnSavesPick" type="button" data-sfx="click">Elegir ZIP…</button>
+            <input id="savesImportPath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Ruta de un ZIP o carpeta de partidas para importar">
+            <button class="btn btn-ghost btn-mini" id="btnSavesPick" type="button" data-sfx="click">Elegir archivos…</button>
+            <button class="btn btn-ghost btn-mini" id="btnSavesPickDir" type="button" data-sfx="click">Elegir carpeta…</button>
             <button class="btn btn-ghost btn-mini" id="btnSavesImport" type="button" data-sfx="click">Importar</button>
           </div>
           <div class="saves-backups" id="savesBackups"></div>
@@ -945,7 +1087,7 @@
           </div>
           <div class="upd-box" id="updVodka">
             <h4>VODKA <span class="upd-ver" id="updVodkaVer">v—</span></h4>
-            <p>Instalador de VODKA 0.8.1 oficial (compatible AMD RDNA2+ experimental, sin overlay Bease). Se actualiza sobre tu carpeta de VODKA conservando mods, partidas y ajustes.</p>
+            <p>Instalador de VODKA 0.8.1 modificado (compatible AMD RDNA2+ experimental, sin overlay Bease). Se actualiza sobre tu carpeta de VODKA conservando mods, partidas y ajustes.</p>
             <div class="upd-status" id="updVodkaStatus">Sin comprobar.</div>
             <div class="card-actions">
               <button class="btn btn-primary btn-mini" id="btnUpdVodka" type="button" data-sfx="click" disabled>Descargar y aplicar</button>
@@ -956,7 +1098,7 @@
           <div class="update-row">
             <div class="setting-info">
               <strong>Buscar actualizaciones</strong>
-              <span>Comprueba si hay versiones nuevas de Bease y de VODKA en el repositorio oficial.</span>
+              <span>Comprueba si hay versiones nuevas de Bease y de VODKA en el repositorio de Bease.</span>
             </div>
             <button class="btn btn-primary btn-mini" id="btnCheckUpdates" type="button" data-sfx="click">
               <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
@@ -970,7 +1112,7 @@
         <div class="section-card glass" id="vodkaBox" style="margin:0 0 16px">
           <div class="card-head">
             <div>
-              <span class="kicker plain" style="margin-bottom:4px">VODKA 0.8.1 OFICIAL · INSTALADOR</span>
+              <span class="kicker plain" style="margin-bottom:4px">VODKA 0.8.1 MODIFICADO · INSTALADOR</span>
               <strong style="font-family:var(--display);font-size:16px">Instalar VODKA 0.8.1 (compatible AMD)</strong>
             </div>
             <div class="head-actions">
@@ -985,6 +1127,16 @@
           <div class="mini-note" id="vodkaInstallNote" style="margin-top:6px"></div>
         </div>
 
+        <div class="section-card glass" id="launchersManage" style="margin:0 0 16px">
+          <div class="card-head">
+            <div>
+              <span class="kicker plain" style="margin-bottom:4px">LAUNCHERS</span>
+              <strong style="font-family:var(--display);font-size:16px">Cambiar, actualizar o eliminar</strong>
+            </div>
+          </div>
+          <div id="newsLaunchersList"></div>
+        </div>
+
         <div class="changelog-head-row">
           <span class="group-title"><svg viewBox="0 0 24 24"><path d="M5 5h14M5 12h14M5 19h9"/></svg>Historial de cambios</span>
         </div>
@@ -996,12 +1148,12 @@
       <span class="foot-brand">BEASE</span>
       <span class="foot-gold gold-text">VODKA CONTROL</span>
       <span class="dot-sep"></span>
-      <span id="footVersion">v0.4.0</span>
+      <span id="footVersion">v0.4.1</span>
       <span class="dot-sep"></span>
       <span id="footVodka">Launcher —</span>
       <span class="dot-sep"></span>
       <span id="clock">—</span>
-      <button class="link-btn" id="btnCloseApp" type="button" data-sfx="click">Cerrar app</button>
+      <button class="link-btn" id="btnVisualFix" type="button" data-sfx="click">Error visual</button>
       <a id="btnSuggestions" class="link-btn suggestions-link" href="https://discord.gg/uRyqwdjZH" target="_blank" rel="noopener noreferrer" data-sfx="click" title="Sugerencias y avisos en Discord">Sugerencias</a>
       <a id="kofiTipBtn" class="kofi-fab" href="https://ko-fi.com/S2P42COIXY" target="_blank" rel="noopener noreferrer" data-sfx="click" aria-label="Enviar propina por Ko-fi (abre ko-fi.com en el navegador)" title="Enviar propina por Ko-fi">
         <svg class="kofi-fab-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -1029,7 +1181,7 @@
       </div>
     </div>
     <div class="pop-row col">
-      <div class="pop-info"><strong>Tema de Bease</strong><span>6 temas: base blanca o negra con interfaz azul, rosa o verde. Se aplican a Bease y al overlay 2 (sincronizados).</span></div>
+      <div class="pop-info"><strong>Tema de Bease</strong><span>6 temas: base blanca o negra con interfaz azul, rosa o verde.</span></div>
       <div class="segmented pop-seg theme-grid" id="themeSeg" role="radiogroup" aria-label="Tema">
         <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="light-blue" data-sfx="select"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#1f66ff"></i><strong>Claro · Azul</strong></button>
         <button class="seg-btn" type="button" role="radio" aria-checked="false" data-theme="light-pink" data-sfx="select"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#c81e86"></i><strong>Claro · Rosa</strong></button>
@@ -1040,72 +1192,7 @@
       </div>
     </div>
     <div class="pop-row col ov-section" id="overlaySection">
-      <div class="pop-info"><strong>Overlay del juego</strong><span>Elige entre el overlay clásico de VODKA o el nuevo overlay de Bease.</span></div>
-      <div class="ov-style-grid" id="ovStyleGrid" role="radiogroup" aria-label="Overlay del juego">
-        <button class="ov-style-card" type="button" role="radio" aria-checked="false" data-overlay-style="classic" data-sfx="select">
-          <strong>1 · VODKA clásico</strong>
-          <small>El overlay de siempre: blanco/negro con acentos azules.</small>
-        </button>
-        <button class="ov-style-card" type="button" role="radio" aria-checked="false" data-overlay-style="bease" data-sfx="select">
-          <strong>2 · Bease</strong>
-          <small>Nuevo overlay con la identidad de Bease, 6 temas sincronizados, escala y español/inglés.</small>
-        </button>
-      </div>
-    </div>
-    <div class="pop-row col ov-controls" id="ovControls" hidden>
-      <div class="pop-info"><strong>Personalización del overlay 2</strong><span>Se aplica al relanzar VODKA.</span></div>
-      <div class="ov-field">
-        <label id="ovThemeLabel">Tema</label>
-        <div class="pop-chips ov-chips ov-theme-grid" id="ovThemeSeg" role="radiogroup" aria-label="Tema del overlay">
-          <button class="chip-btn ov-theme-btn ov-theme-auto" type="button" role="radio" aria-checked="false" data-ov-theme="auto" data-sfx="select">Auto (sigue a Bease)</button>
-          <button class="chip-btn ov-theme-btn" type="button" role="radio" aria-checked="false" data-ov-theme="light-blue" data-sfx="select"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#1f66ff"></i>Claro · Azul</button>
-          <button class="chip-btn ov-theme-btn" type="button" role="radio" aria-checked="false" data-ov-theme="light-pink" data-sfx="select"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#c81e86"></i>Claro · Rosa</button>
-          <button class="chip-btn ov-theme-btn" type="button" role="radio" aria-checked="false" data-ov-theme="light-green" data-sfx="select"><i class="theme-sw" style="--sw-bg:#f7f8fb;--sw-ac:#3f7300"></i>Claro · Verde</button>
-          <button class="chip-btn ov-theme-btn" type="button" role="radio" aria-checked="false" data-ov-theme="dark-blue" data-sfx="select"><i class="theme-sw" style="--sw-bg:#0f1115;--sw-ac:#4d8dff"></i>Oscuro · Azul</button>
-          <button class="chip-btn ov-theme-btn" type="button" role="radio" aria-checked="false" data-ov-theme="dark-pink" data-sfx="select"><i class="theme-sw" style="--sw-bg:#0f1115;--sw-ac:#ec4fb2"></i>Oscuro · Rosa</button>
-          <button class="chip-btn ov-theme-btn" type="button" role="radio" aria-checked="false" data-ov-theme="dark-green" data-sfx="select"><i class="theme-sw" style="--sw-bg:#0f1115;--sw-ac:#7dc41e"></i>Oscuro · Verde</button>
-        </div>
-      </div>
-      <div class="ov-field">
-        <label>Idioma</label>
-        <div class="pop-chips ov-chips" id="ovLangSeg" role="radiogroup" aria-label="Idioma del overlay">
-          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-lang="auto" data-sfx="select">Auto</button>
-          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-lang="es" data-sfx="select">Español</button>
-          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-lang="en" data-sfx="select">English</button>
-        </div>
-      </div>
-      <div class="ov-field ov-range-field">
-        <div class="ov-range-head"><label for="ovScale">Escala</label><span class="ov-range-val" id="ovScaleVal">100%</span></div>
-        <input type="range" id="ovScale" class="range ov-range" min="75" max="150" step="1" value="100" aria-label="Escala del overlay">
-      </div>
-      <div class="ov-field">
-        <label>Posición</label>
-        <div class="pop-chips ov-chips" id="ovPosSeg" role="radiogroup" aria-label="Posición del overlay">
-          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-pos="center" data-sfx="select">Centro</button>
-          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-pos="top-left" data-sfx="select">Arriba izquierda</button>
-          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-pos="top-right" data-sfx="select">Arriba derecha</button>
-          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-pos="bottom-left" data-sfx="select">Abajo izquierda</button>
-          <button class="chip-btn" type="button" role="radio" aria-checked="false" data-ov-pos="bottom-right" data-sfx="select">Abajo derecha</button>
-        </div>
-      </div>
-      <div class="ov-field ov-range-field">
-        <div class="ov-range-head"><label for="ovRadius">Radio</label><span class="ov-range-val" id="ovRadiusVal">18 px</span></div>
-        <input type="range" id="ovRadius" class="range ov-range" min="0" max="24" step="1" value="18" aria-label="Radio de las esquinas del overlay">
-      </div>
-      <div class="ov-switch-row">
-        <div class="pop-info"><strong>Logo Bease</strong><span>Muestra el wordmark BEASE en la cabecera.</span></div>
-        <label class="switch"><input type="checkbox" id="ovLogo" role="switch" aria-checked="true" aria-label="Logo Bease"><span class="slider"></span></label>
-      </div>
-      <div class="ov-switch-row">
-        <div class="pop-info"><strong>Sombra</strong><span>Sombra suave en las tarjetas del overlay.</span></div>
-        <label class="switch"><input type="checkbox" id="ovShadow" role="switch" aria-checked="true" aria-label="Sombra del overlay"><span class="slider"></span></label>
-      </div>
-    </div>
-    <div class="pop-row col ov-preview-row">
-      <div class="pop-info"><strong>Vista previa del overlay</strong><span id="ovClassicNote" hidden>El overlay 1 es el clásico y no se modifica.</span></div>
-      <div class="ov-stage" id="ovStage" data-pos="center" data-shadow="1" data-style="classic" data-no-i18n aria-label="Vista previa del overlay 1">
-        <div class="ov-preview-card" id="ovPreviewCard"></div>
-      </div>
+      <div class="pop-info"><strong>Overlay del juego</strong><span>VODKA usa siempre su overlay clásico (F10): blanco/negro con acentos azules.</span></div>
     </div>
     <div class="pop-row col">
       <div class="pop-info"><strong>Paquete de fuentes</strong><span id="fontPackLabel">Snow</span></div>
@@ -1180,12 +1267,12 @@
           <h3>¿Dónde están el juego y VODKA?</h3>
           <p>Bease usa estas dos carpetas para lanzar el juego, editar los ajustes y gestionar los mods. Se detectan solas; cámbialas si las tienes en otro disco.</p>
           <div class="wiz-field">
-            <label for="wizGameDir">Carpeta del juego (donde está <code>game_scarlett_master.exe</code>)</label>
+            <label for="wizGtaDir">Carpeta del juego (donde está <code>game_scarlett_master.exe</code>)</label>
             <div class="wiz-input-row">
-              <input class="wiz-input" id="wizGameDir" type="text" spellcheck="false" autocomplete="off" placeholder="C:\Games\YourGame">
-              <button class="btn btn-ghost btn-mini" type="button" data-browse="game" data-sfx="click">Examinar…</button>
+              <input class="wiz-input" id="wizGtaDir" type="text" spellcheck="false" autocomplete="off" placeholder="C:\Games\YourGame">
+              <button class="btn btn-ghost btn-mini" type="button" data-browse="gta" data-sfx="click">Examinar…</button>
             </div>
-            <div class="wiz-hint" id="wizGameHint">—</div>
+            <div class="wiz-hint" id="wizGtaHint">—</div>
           </div>
           <div class="wiz-field">
             <label for="wizVodkaDir">Carpeta del launcher (donde está <code>vodka.exe</code>, <code>tequila.exe</code>…)</label>
@@ -1208,9 +1295,17 @@
               </div>
               <div class="card-actions">
                 <button class="btn btn-primary btn-mini" id="btnWizInstall" type="button" data-sfx="click">Instalar / actualizar VODKA 0.8.1</button>
-                <span class="mini-note" id="wizInstallNote">Copia VODKA 0.8.1 oficial con runtimes (D3D12, DLSS, FSR, Streamline, MFG, SDL3) y crea los dos lanzadores. Soporte AMD RDNA2+ experimental; sin overlay Bease en 0.8.1 oficial.</span>
+                <span class="mini-note" id="wizInstallNote">Copia VODKA 0.8.1 modificado con runtimes (D3D12, DLSS, FSR, Streamline, MFG, SDL3) y crea los dos lanzadores. Soporte AMD RDNA2+ experimental; sin overlay Bease.</span>
               </div>
             </div>
+          </details>
+          <details class="raw-card glass-soft" id="wizLaunchersBox" style="margin-top:4px">
+            <summary>
+              <span class="raw-ico"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg></span>
+              <span class="raw-summary-text"><strong>Otros launchers (AMD y NVIDIA)</strong><small id="wizLaunchersSummary">Se descargan de su release oficial en GitHub.</small></span>
+              <span class="raw-chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
+            </summary>
+            <div class="raw-body" id="wizLaunchersList"></div>
           </details>
         </div>
 
@@ -1222,7 +1317,7 @@
             <label for="wizSavesDir">Carpeta de partidas</label>
             <div class="wiz-input-row">
               <input class="wiz-input" id="wizSavesDir" type="text" spellcheck="false" autocomplete="off" placeholder="Déjalo vacío para usar la carpeta automática de VODKA">
-              <button class="btn btn-ghost btn-mini" type="button" data-browse="saves" data-sfx="click">Examinar…</button>
+              <button class="btn btn-ghost btn-mini" id="btnWizSavesImport" type="button" data-sfx="click">Importar</button>
               <button class="btn btn-ghost btn-mini" id="btnWizSavesAuto" type="button" data-sfx="click">Automática</button>
             </div>
             <div class="wiz-hint" id="wizSavesHint">—</div>
@@ -1230,6 +1325,7 @@
           <div class="wiz-summary" id="wizSavesSummary"></div>
           <div class="card-actions">
             <button class="btn btn-ghost btn-mini" id="btnWizSavesOpen" type="button" data-sfx="click">Abrir carpeta</button>
+            <button class="btn btn-ghost btn-mini" id="btnWizSavesImportDir" type="button" data-sfx="click">Importar carpeta</button>
             <button class="btn btn-primary btn-mini" id="btnWizSavesExport" type="button" data-sfx="click">Exportar partidas</button>
           </div>
           <div class="mini-note" style="margin-top:8px">Cierra VODKA antes de exportar o importar partidas.</div>
@@ -1239,19 +1335,6 @@
         <div class="wiz-pane" data-pane="2">
           <h3>Ponle tu estilo</h3>
           <p>Elige tema, fuentes y sonido. Puedes cambiarlo cuando quieras desde el botón de <strong>Ambiente</strong> de la barra superior.</p>
-          <div class="wiz-field">
-            <label>Overlay del juego</label>
-            <div class="wiz-choice-grid" id="wizOverlayGrid" role="radiogroup" aria-label="Overlay del juego">
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-overlay="classic" data-sfx="select">
-                <strong>1 · VODKA clásico</strong>
-                <small>El overlay de siempre: blanco/negro con acentos azules.</small>
-              </button>
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-overlay="bease" data-sfx="select">
-                <strong>2 · Bease</strong>
-                <small>Nuevo overlay con la identidad de Bease, 6 temas sincronizados, escala y español/inglés.</small>
-              </button>
-            </div>
-          </div>
           <div class="wiz-field">
             <label>Tema</label>
             <div class="wiz-choice-grid theme-wiz-grid" id="wizThemeGrid" role="radiogroup" aria-label="Tema">
@@ -1331,6 +1414,27 @@
             </div>
             <div class="wiz-hint">Se aplica al lanzar desde Bease; no modifica los archivos del juego.</div>
           </div>
+          <div class="wiz-field wiz-ds-field">
+            <label>Mando DualSense</label>
+            <div class="wiz-choice-grid wiz-pack-grid" id="wizDsGrid" role="group" aria-label="Mando DualSense">
+              <button class="wiz-choice" type="button" role="checkbox" aria-checked="false" data-ds-key="ds_triggers" data-sfx="select">
+                <span class="pk" data-ds-badge>Desactivado</span>
+                <strong>Gatillos adaptativos</strong>
+                <small>Resistencia en L2/R2 al disparar y conducir. Solo afecta si juegas con un DualSense.</small>
+              </button>
+              <button class="wiz-choice" type="button" role="checkbox" aria-checked="false" data-ds-key="ds_haptics" data-sfx="select">
+                <span class="pk" data-ds-badge>Desactivado</span>
+                <strong>Vibración háptica</strong>
+                <small>Vibración fina del DualSense en lugar del rumble clásico.</small>
+              </button>
+            </div>
+            <div class="pop-chips ds-strength" data-ds-strength-group role="group" aria-label="Intensidad de los gatillos">
+              <button class="chip-btn" type="button" data-ds-strength="weak" data-sfx="none">Suave</button>
+              <button class="chip-btn" type="button" data-ds-strength="medium" data-sfx="none">Media</button>
+              <button class="chip-btn" type="button" data-ds-strength="strong" data-sfx="none">Fuerte</button>
+            </div>
+            <div class="wiz-hint">Se aplica al lanzar desde Bease. Puedes cambiarlo luego en Ajustes.</div>
+          </div>
           <div class="preset-grid" id="wizPresetGrid"></div>
           <div class="wiz-summary" id="wizFinalSummary" style="margin-top:14px"></div>
         </div>
@@ -1392,6 +1496,19 @@
     </div>
   </div>
 
+  <div id="visualFixModal" class="modal" aria-hidden="true">
+    <div class="modal-card glass visual-fix-card" role="dialog" aria-modal="true" aria-labelledby="visualFixTitle">
+      <h3 id="visualFixTitle">Solucionar un error visual</h3>
+      <label for="visualFixSelect">¿Qué error te pasa?</label>
+      <select class="mods-input" id="visualFixSelect"></select>
+      <p id="visualFixText"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost btn-mini" id="visualFixClose" type="button" data-sfx="close">Cerrar</button>
+        <button class="btn btn-primary btn-mini" id="visualFixApply" type="button" data-sfx="click" disabled>Aplicar solución</button>
+      </div>
+    </div>
+  </div>
+
   <div id="customConfigModal" class="modal" aria-hidden="true">
     <div class="modal-card glass custom-config-modal-card" role="dialog" aria-modal="true" aria-labelledby="customConfigModalTitle">
       <button class="fb-close" id="customConfigModalClose" type="button" title="Cerrar" aria-label="Cerrar" data-sfx="close">✕</button>
@@ -1427,14 +1544,6 @@
   <div id="ddMenu" class="dd-menu" role="listbox" aria-hidden="true"></div>
 
   <!-- tiradores de redimensionado (ventana sin marco) -->
-  <div class="rz rz-n" data-edge="top"></div>
-  <div class="rz rz-s" data-edge="bottom"></div>
-  <div class="rz rz-e" data-edge="right"></div>
-  <div class="rz rz-w" data-edge="left"></div>
-  <div class="rz rz-nw" data-edge="topleft"></div>
-  <div class="rz rz-ne" data-edge="topright"></div>
-  <div class="rz rz-sw" data-edge="bottomleft"></div>
-  <div class="rz rz-se" data-edge="bottomright"></div>
 
   <script src="fx.js"></script>
   <script src="snow.js"></script>

@@ -219,7 +219,7 @@
   let modsState = null;
   let modsLoaded = false;
   let vodkaStatus = null;
-  let wizard = { open: false, step: 0, first: false, theme: 'light-blue', font: 'snow', sound: 'snow', preset: null, origGame: '', origVodka: '', origSaves: '', savesTouched: false, packUltimate: false, packVice: false, packsTouched: false, hw: null };
+  let wizard = { open: false, step: 0, first: false, theme: 'light-blue', font: 'snow', sound: 'snow', preset: null, origGta: '', origVodka: '', origSaves: '', savesTouched: false, packUltimate: false, packVice: false, packsTouched: false, hw: null };
   let wizInited = false;
 
   // ------------------------------------------------------------------ launcher generico (VODKA, Tequila, LARP, GUI/custom)
@@ -299,7 +299,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.0';
+      const v = (state && state.version) ? state.version : '0.4.1';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -398,7 +398,7 @@
     dropdowns.get(inst.key).push(inst);
   }
 
-  function createDropdown(key) {
+  function createDropdown(key, customOptions) {
     const el = document.createElement('div');
     el.className = 'dropdown';
     el.tabIndex = 0;
@@ -408,11 +408,12 @@
     el.dataset.key = key;
     el.innerHTML = '<span class="dd-value"></span><span class="dd-chev">' + DD_CHEV + '</span>';
     const valueEl = el.querySelector('.dd-value');
-    const allowed = (state && state.allowed && state.allowed[key]) || catalogAllowed[key] || [];
+    const allowed = customOptions ? null : ((state && state.allowed && state.allowed[key]) || catalogAllowed[key] || []);
     const inst = {
       el, key,
-      options: allowed.map(v => ({ value: v, label: choiceLabel(key, v) })),
+      options: customOptions ? customOptions.slice() : allowed.map(v => ({ value: v, label: choiceLabel(key, v) })),
       value: undefined,
+      onChange: null,
       setValue(v) {
         inst.value = v;
         const found = inst.options.find(o => o.value === v);
@@ -547,6 +548,13 @@
     closeDropdown(true);
     try { inst.el.focus({ preventScroll: true }); } catch (_) { /* noop */ }
     if (val === undefined) return;
+    if (inst.onChange) {
+      if (inst.value === val) { sfx('tick'); return; }
+      inst.setValue(val);
+      inst.onChange(val);
+      sfx('select');
+      return;
+    }
     if ((draft[inst.key] ?? '') === val) { sfx('tick'); return; }
     draft[inst.key] = val;
     syncDropdownKey(inst.key);
@@ -613,7 +621,7 @@
     if (force || !dirty) {
       draft = { ...(state.settings || {}) };
       draftStream = state.stream_budget ?? 2600;
-      for (const [, list] of dropdowns) for (const inst of list) inst.setValue(draft[inst.key]);
+      for (const [, list] of dropdowns) for (const inst of list) if (!inst.onChange) inst.setValue(draft[inst.key]);
       $$('#settingsGroups input[type="checkbox"][data-key]').forEach(chk => { chk.checked = draft[chk.dataset.key] === 'on'; });
       const inp = $('#streamBudgetInput');
       if (inp) inp.value = draftStream;
@@ -973,7 +981,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.0' : 'Bease · VODKA Control 0.4.0';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.1' : 'Bease · VODKA Control 0.4.1';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -1541,18 +1549,39 @@
     setTimeout(() => { const i = $('#intro'); if (i) i.classList.add('gone'); }, 950);
     if (pendingFeedback) scheduleFeedback(1300);
     // primera apertura: asistente de configuración (tras desvanecerse la intro)
-    setTimeout(() => { if (state && !state.setup_done && !wizard.open) openWizard(true); }, 1250);
+    setTimeout(maybeOpenWizard, 1250);
   }
-  function runIntro() {
+  function maybeOpenWizard() {
+    if (state && !state.setup_done && !wizard.open) openWizard(true);
+  }
+  let introDataReady = false;
+  function setShellInert(on) {
+    for (const el of $$('.topbar, main, .footer')) el.inert = on;
+  }
+  // Se engancha antes de cargar datos: un clic salta la intro aunque el servidor aún no haya respondido.
+  function initIntroSkip() {
     const intro = $('#intro');
-    if (!intro) { finishIntro(false); return; }
-    if (document.documentElement.classList.contains('no-motion')) { finishIntro(false); return; }
-    intro.addEventListener('pointerdown', (ev) => { ev.preventDefault(); finishIntro(true); });
+    if (!intro) return;
+    const skip = () => {
+      if (introFinished) return;
+      document.body.classList.add('intro-skipped');
+      // sin datos todavía: se ve la interfaz pero no se puede tocar (ni suena con las preferencias por defecto)
+      if (!introDataReady) setShellInert(true);
+      finishIntro(introDataReady);
+    };
+    intro.addEventListener('pointerdown', (ev) => { ev.preventDefault(); skip(); });
     const onKey = (ev) => {
       if (introFinished) { window.removeEventListener('keydown', onKey); return; }
-      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') { finishIntro(true); window.removeEventListener('keydown', onKey); }
+      if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Escape') { ev.preventDefault(); skip(); window.removeEventListener('keydown', onKey); }
     };
     window.addEventListener('keydown', onKey);
+  }
+  function runIntro() {
+    introDataReady = true;
+    setShellInert(false);
+    // saltada durante la carga: el asistente esperaba a tener el estado
+    if (introFinished) { setTimeout(maybeOpenWizard, 700); return; }
+    if (!$('#intro') || document.documentElement.classList.contains('no-motion')) { finishIntro(false); return; }
     introTimer = setTimeout(() => finishIntro(false), 2350);
   }
 
@@ -1584,10 +1613,11 @@
     if (name === 'home') { if (!hwReport) loadHardware(false); if (!presetsLoaded) loadPresets(); }
     if (name === 'mods') loadMods();
     if (name === 'backups') { loadSaves(); if (!backupsLoaded) loadBackups(); else renderBackups(); }
-    if (name === 'updates') { if (!updatesData) loadUpdatesData(); loadVodkaStatus(); }
+    if (name === 'updates') { if (!updatesData) loadUpdatesData(); loadVodkaStatus(); loadLaunchers(); }
     if (name === 'freedom') { if (!rawLoaded) loadRaw(); applyF10Filter(); }
     if (name === 'monitor') renderMonitor(state && state.log);
     if (name === 'online' || name === 'friends') loadOnline(true);
+    if (name === 'online' && onlineSubMode === 'sixm') loadSixm(true);
   }
 
   function initTabs() {
@@ -1667,19 +1697,6 @@
     if (typeof p.then === 'function') p.catch(() => { /* host sin set_theme_icon */ });
   }
 
-  function refreshMaxIcon() {
-    if (document.hidden || !document.body.classList.contains('host')) return;
-    const p = hostApi('is_maximized');
-    if (!p || typeof p.then !== 'function') return;
-    p.then((max) => {
-      const ico = $('#winMaxIcon'), btn = $('#winMax');
-      if (!ico) return;
-      const html = max
-        ? '<rect x="8.5" y="8.5" width="9" height="9" rx="1.8"/><path d="M6.5 15.5h9a2 2 0 0 0 2-2v-7"/>'
-        : '<rect x="6.5" y="6.5" width="11" height="11" rx="2.2"/>';
-      if (ico.dataset.state !== (max ? 'max' : 'rest')) { ico.dataset.state = max ? 'max' : 'rest'; ico.innerHTML = html; if (btn) btn.title = max ? 'Restaurar' : 'Maximizar'; }
-    }).catch(() => { /* noop */ });
-  }
 
   function closeApp() {
     const go = () => {
@@ -1704,46 +1721,15 @@
         ev.preventDefault();
         hostApi('start_drag');
       });
-      drag.addEventListener('dblclick', (ev) => { ev.preventDefault(); toggleMaximize(); });
     }
-    $$('.rz').forEach(rz => {
-      rz.addEventListener('pointerdown', (ev) => {
-        if (ev.button !== 0) return;
-        ev.preventDefault();
-        try {
-          if (window.pywebview && window.pywebview.api && typeof window.pywebview.api.start_resize === 'function') {
-            window.pywebview.api.start_resize(rz.dataset.edge);
-          }
-        } catch (_) { /* noop */ }
-      });
-    });
-    const bMin = $('#winMin'), bMax = $('#winMax'), bClose = $('#winClose');
+    const bMin = $('#winMin'), bClose = $('#winClose');
     if (bMin) bMin.addEventListener('click', () => { hostApi('minimize'); });
-    if (bMax) bMax.addEventListener('click', () => {
-      const p = hostApi('toggle_maximize');
-      if (p && typeof p.then === 'function') p.then(() => { setTimeout(refreshMaxIcon, 140); setTimeout(refreshMaxIcon, 520); }).catch(() => {});
-      else toast('Control disponible solo en la ventana nativa de Bease.', '');
-    });
     if (bClose) bClose.addEventListener('click', closeApp);
-    const bFoot = $('#btnCloseApp');
-    if (bFoot) bFoot.addEventListener('click', closeApp);
-    let maxIconTimer = 0;
-    const startMaxIconPoll = () => {
-      if (maxIconTimer || !document.body.classList.contains('host')) return;
-      maxIconTimer = setInterval(refreshMaxIcon, 2500);
-    };
     window.addEventListener('pywebviewready', () => {
       document.body.classList.add('host');
-      startMaxIconPoll();
       syncWindowIcon(true);
-      setTimeout(() => { refreshMaxIcon(); positionIndicator(); }, 80);
+      setTimeout(() => { positionIndicator(); }, 80);
     });
-    startMaxIconPoll();
-  }
-
-  function toggleMaximize() {
-    const p = hostApi('toggle_maximize');
-    if (p && typeof p.then === 'function') p.then(() => { setTimeout(refreshMaxIcon, 140); setTimeout(refreshMaxIcon, 520); }).catch(() => {});
   }
 
   // ------------------------------------------------------------------ perfil y lanzamiento
@@ -1943,6 +1929,75 @@
     setProfile(saved === 's' ? 's' : 'x', true);
   }
 
+  // ------------------------------------------------------------------ errores visuales
+  // Cada entrada es un fallo conocido y el ajuste que lo arregla; `ok` son los valores con los que ya no ocurre.
+  const VISUAL_FIXES = [
+    { id: 'gi_flicker', label: 'Las sombras parpadean', key: 'global_illumination_quality', value: 'high', ok: ['high', 'ultra'],
+      text: 'Ocurre con la iluminación global (GI) en Low. La solución es ponerla en High.' },
+  ];
+
+  function visualFixPicked() {
+    const sel = $('#visualFixSelect');
+    return VISUAL_FIXES.find(f => sel && f.id === sel.value) || null;
+  }
+
+  function renderVisualFix() {
+    const out = $('#visualFixText'), btn = $('#visualFixApply');
+    if (!out || !btn) return;
+    const tr = (s) => window.BeaseI18n ? window.BeaseI18n.translate(s, LANG) : s;
+    const fix = visualFixPicked();
+    let note = '', can = false;
+    if (fix) {
+      const cur = state && state.settings ? String(state.settings[fix.key] || '') : '';
+      if (!state) note = 'Todavía no se han leído tus ajustes.';
+      else if (fix.ok.includes(cur)) note = 'Ya lo tienes aplicado. Si sigue pasando, la causa es otra.';
+      else if (state.game_running) note = 'Cierra VODKA para aplicar la solución.';
+      else can = true;
+      out.textContent = tr(fix.text) + (note ? '\n\n' + tr(note) : '');
+    } else out.textContent = '';
+    btn.disabled = !can;
+  }
+
+  function setVisualFixOpen(open) {
+    const m = $('#visualFixModal'), sel = $('#visualFixSelect');
+    if (!m || !sel) return;
+    if (open) {
+      const tr = (s) => window.BeaseI18n ? window.BeaseI18n.translate(s, LANG) : s;
+      sel.innerHTML = '';
+      sel.add(new Option(tr('Elige el error…'), ''));
+      VISUAL_FIXES.forEach(f => sel.add(new Option(tr(f.label), f.id)));
+      renderVisualFix();
+    }
+    m.classList.toggle('show', open);
+    m.setAttribute('aria-hidden', open ? 'false' : 'true');
+  }
+
+  async function applyVisualFix() {
+    const fix = visualFixPicked();
+    if (!fix || !state || state.game_running) return;
+    const btn = $('#visualFixApply');
+    btn.disabled = true;
+    const r = await api('/api/settings', 'POST', { changes: { [fix.key]: fix.value } });
+    if (!r || !r.ok) { toast((r && (r.error || r.message)) || 'No se pudieron guardar los ajustes.', 'bad'); sfx('error'); renderVisualFix(); return; }
+    // si hay cambios sin guardar en Ajustes, se conservan
+    const dirty = isDirty();
+    if (dirty) draft[fix.key] = fix.value;
+    await refreshState(!dirty);
+    if (dirty) { syncDropdownKey(fix.key); updateDirtyUI(); }
+    setVisualFixOpen(false);
+    toast('Solución aplicada. Se verá al abrir el juego.', 'good');
+    sfx('save');
+  }
+
+  function initVisualFixEvents() {
+    const open = $('#btnVisualFix'); if (open) open.addEventListener('click', () => setVisualFixOpen(true));
+    const close = $('#visualFixClose'); if (close) close.addEventListener('click', () => setVisualFixOpen(false));
+    const sel = $('#visualFixSelect'); if (sel) sel.addEventListener('change', renderVisualFix);
+    const ok = $('#visualFixApply'); if (ok) ok.addEventListener('click', applyVisualFix);
+    const m = $('#visualFixModal'); if (m) m.addEventListener('click', (ev) => { if (ev.target === m) setVisualFixOpen(false); });
+    document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && m && m.classList.contains('show')) setVisualFixOpen(false); });
+  }
+
   // ------------------------------------------------------------------ guardar / descartar
   async function saveSettings() {
     if (!state) return;
@@ -1992,6 +2047,7 @@
   }
 
   function initSettingsEvents() {
+    initVisualFixEvents();
     const save = $('#btnSave'); if (save) save.addEventListener('click', saveSettings);
     const disc = $('#btnDiscard'); if (disc) disc.addEventListener('click', discardChanges);
     const saveF = $('#btnSaveF10'); if (saveF) saveF.addEventListener('click', saveSettings);
@@ -2206,8 +2262,19 @@
 
   let lastCheck = null;
 
+  // VODKA sale de tu repo (version.json) cuando ofrece algo más nuevo que lo instalado (y no más viejo que lo incluido en Bease).
+  let repoVodkaFailed = '';
+  function repoVodkaUpdate(check, installed) {
+    const r = check && check.vodka;
+    const p = vodkaStatus && vodkaStatus.payload;
+    const bundled = (p && p.available && p.version) || '';
+    if (!r || !r.latest || !r.download_url || !installed || r.download_url === repoVodkaFailed) return null;
+    if (versionAtLeast(installed, r.latest) || (bundled && !versionAtLeast(r.latest, bundled))) return null;
+    return { ...r, current: installed, behind: true };
+  }
+
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.0';
+    const curB = (state && state.version) || (check && check.current) || '0.4.1';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -2218,23 +2285,34 @@
       const st = $(which === 'bease' ? '#updBeaseStatus' : '#updVodkaStatus');
       const btn = $(which === 'bease' ? '#btnUpdBease' : '#btnUpdVodka');
       if (!st) return;
-      if (!check || !info || !info.latest) {
+      if (!info || !info.latest || (which === 'bease' && !check)) {
         st.className = 'upd-status'; st.textContent = 'Sin comprobar.';
-        if (btn) btn.disabled = true;
+        if (btn) { btn.disabled = true; if (info && info.local) btn.textContent = 'Instalar VODKA incluida'; }
         return;
       }
       if (info.behind) {
         st.className = 'upd-status available';
-        st.innerHTML = 'Nueva versión <strong>v' + escapeHtml(info.latest) + '</strong> disponible (tienes v' + escapeHtml(cur) + ').' + (info.notes ? ' ' + escapeHtml(info.notes) : '');
-        if (btn) btn.disabled = !info.download_url || (which === 'vodka' && !!(state && state.game_running));
+        st.innerHTML = info.local
+          ? 'Bease incluye <strong>VODKA v' + escapeHtml(info.latest) + '</strong> (tienes v' + escapeHtml(cur) + ').'
+          : 'Nueva versión <strong>v' + escapeHtml(info.latest) + '</strong> disponible (tienes v' + escapeHtml(cur) + ').' + (info.notes ? ' ' + escapeHtml(info.notes) : '');
+        if (btn) {
+          if (which === 'vodka' && !info.local) btn.textContent = 'Descargar y aplicar';
+          btn.disabled = info.local ? !!(state && state.game_running) : (!info.download_url || (which === 'vodka' && !!(state && state.game_running)));
+          if (info.local) btn.textContent = 'Instalar VODKA ' + info.latest;
+        }
       } else {
         st.className = 'upd-status good';
-        st.textContent = 'Al día · v' + cur + ' (el repositorio ofrece v' + info.latest + ').';
-        if (btn) btn.disabled = true;
+        st.textContent = info.local ? ('Al día · VODKA v' + cur + ' (incluye v' + info.latest + (info.repo ? '; tu repo ofrece v' + info.repo : '') + ').') : ('Al día · v' + cur + ' (el repositorio ofrece v' + info.latest + ').');
+        if (btn) { btn.disabled = true; if (info.local) btn.textContent = 'Reinstalar VODKA ' + info.latest; }
       }
     };
     box('bease', curB, check && check.bease);
-    box('vodka', curV || '—', check && check.vodka);
+    const p = vodkaStatus && vodkaStatus.payload;
+    const pVer = p && p.version;
+    const vInfo = repoVodkaUpdate(check, curV) || (p && p.available
+      ? { latest: pVer, current: curV, behind: !versionAtLeast(curV, pVer), local: true, repo: check && check.vodka && check.vodka.latest }
+      : check && check.vodka);
+    box('vodka', curV || '—', vInfo);
   }
 
   async function loadUpdatesData() {
@@ -2261,9 +2339,13 @@
     const bVer = $('#updateVersion'); if (bVer) bVer.textContent = 'v' + (r.current || '—');
     lastCheck = r;
     renderUpdBoxes(r);
+    renderHomeNotices();
+    repoVodkaFailed = '';
+    renderUpdBoxes(r);
     if (!r.latest) { setUpdateStatus('El manifiesto no indica ninguna versión.', 'bad'); sfx('error'); return; }
     const bBehind = !!(r.bease && r.bease.behind);
-    const vBehind = !!(r.vodka && r.vodka.behind);
+    const bundledVodka = !!(vodkaStatus && vodkaStatus.payload && vodkaStatus.payload.available);
+    const vBehind = bundledVodka ? !!repoVodkaUpdate(r, launcherVersionFromState() || r.vodka.current) : !!(r.vodka && r.vodka.behind);
     if (bBehind || vBehind) {
       let html = '';
       if (bBehind) html += 'Bease: nueva versión <strong>v' + escapeHtml(r.bease.latest) + '</strong> (tienes v' + escapeHtml(r.bease.current) + '). ';
@@ -2318,7 +2400,12 @@
   }
 
   function applyVodkaUpdate() {
-    const info = lastCheck && lastCheck.vodka;
+    const repo = repoVodkaUpdate(lastCheck, launcherVersionFromState() || (lastCheck && lastCheck.vodka && lastCheck.vodka.current));
+    if (!repo && vodkaStatus && vodkaStatus.payload && vodkaStatus.payload.available) {
+      installVodkaFrom('#__vodka_update_box__', '#btnUpdVodka');
+      return;
+    }
+    const info = repo || (lastCheck && lastCheck.vodka);
     if (!info || !info.behind || !info.download_url) { toast('No hay una actualización de VODKA disponible.', 'bad'); sfx('error'); return; }
     if (state && state.game_running) { toast('Cierra VODKA antes de actualizarlo.', 'bad'); sfx('error'); return; }
     openModal({
@@ -2331,8 +2418,10 @@
         sfx('save');
         const dl = await api('/api/update/download', 'POST', { target: 'vodka', url: info.download_url });
         if (!dl || !dl.ok) {
-          setBoxStatus('vodka', 'No se pudo descargar: ' + ((dl && dl.error) || 'error') + '.', 'bad');
+          repoVodkaFailed = info.download_url;
           if (btn) btn.disabled = false;
+          renderUpdBoxes(lastCheck);
+          setBoxStatus('vodka', 'No se pudo descargar: ' + ((dl && dl.error) || 'error') + '.', 'bad');
           toast((dl && dl.error) || 'No se pudo descargar VODKA.', 'bad'); sfx('error'); return;
         }
         setBoxStatus('vodka', 'Aplicando VODKA v' + info.latest + '…', '');
@@ -2380,6 +2469,7 @@
     if (inp && document.activeElement !== inp) inp.value = l.dir || info.launcher_dir || info.vodka_dir || '';
     const kindSel = $('#launcherKindSelect');
     if (kindSel) kindSel.value = launcherKindForUi(info, l);
+    if (launcherKindDD) launcherKindDD.setValue(kindSel ? kindSel.value : 'auto');
     const exeInp = $('#launcherExeInput');
     if (exeInp && document.activeElement !== exeInp) exeInp.value = info.launcher_exe || '';
     const note = $('#vodkaDirNote');
@@ -2391,6 +2481,7 @@
     }
     const det = $('#folderDetails');
     if (det && !ok) det.open = true;
+    syncDsUi();
   }
 
   function launcherFormPayload() {
@@ -2422,13 +2513,31 @@
     return r;
   }
 
+  let launcherKindDD = null;
+  function initLauncherKindDropdown() {
+    const host = $('#launcherKindCsel');
+    if (!host) return;
+    const sel = $('#launcherKindSelect');
+    const options = Array.from(sel ? sel.options : []).map(o => ({ value: o.value, label: o.textContent }));
+    const inst = createDropdown('launcherKind', options.length ? options : [
+      { value: 'auto', label: 'Auto' }, { value: 'vodka', label: 'VODKA' },
+      { value: 'tequila', label: 'Tequila' }, { value: 'custom', label: 'Otro' },
+    ]);
+    inst.onChange = (v) => { if (sel) sel.value = v; };
+    inst.setValue((sel && sel.value) || 'auto');
+    host.appendChild(inst.el);
+    launcherKindDD = inst;
+  }
+
   function initConfigEvents() {
     const save = $('#btnSaveVodkaDir'), auto = $('#btnAutoVodkaDir'), inp = $('#vodkaDirInput');
     const kindSel = $('#launcherKindSelect'), exeInp = $('#launcherExeInput');
+    initLauncherKindDropdown();
     if (save && inp) save.addEventListener('click', () => saveVodkaDir(launcherFormPayload()));
     if (auto) auto.addEventListener('click', () => {
       if (inp) inp.value = '';
       if (kindSel) kindSel.value = 'auto';
+      if (launcherKindDD) launcherKindDD.setValue('auto');
       if (exeInp) exeInp.value = '';
       saveVodkaDir({ launcher_dir: '', launcher_kind: 'auto', launcher_exe: '' });
     });
@@ -2656,7 +2765,7 @@
 
     html += '<section class="migrate-section"><h4>¿Está en otra carpeta?</h4>' +
       '<div class="migrate-find-row">' +
-      '<input id="configMigratePath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta de VODKA, MioLauncherVI o perfil (ej. C:\\...\\data\\PROFILE)" value="' + escapeHtml(migrate.path || '') + '">' +
+      '<input id="configMigratePath" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta de VODKA, MioLauncherVI o perfil (ej. C:\\...\\data\\7952987A)" value="' + escapeHtml(migrate.path || '') + '">' +
       '<button class="btn btn-ghost btn-mini" id="btnConfigMigratePick" type="button" data-sfx="click">Buscar carpeta…</button>' +
       '<button class="btn btn-primary btn-mini" id="btnConfigMigrateScan" type="button" data-sfx="click"' + (migrate.scanning ? ' disabled' : '') + '>' + (migrate.scanning ? '<span class="spin"></span> Analizando…' : 'Analizar') + '</button>' +
       '</div>';
@@ -2902,6 +3011,18 @@
     if (w > 0) hero.style.width = w + 'px';
   }
 
+  // El panel de avisos no debe crecer más que la columna de botones: si hay
+  // varios avisos a la vez (VODKA sin instalar + Menyoo + errores...) se
+  // desplaza el resto de la interfaz. Se limita a la altura real de
+  // .hero-actions y, si no caben, se hace scroll dentro del propio panel.
+  function syncNoticesHeight() {
+    const hero = $('.hero-actions');
+    const notices = $('#homeNotices');
+    if (!hero || !notices) return;
+    const h = Math.round(hero.getBoundingClientRect().height);
+    if (h > 0) notices.style.maxHeight = h + 'px';
+  }
+
   function renderHome() {
     if (!state) return;
     syncHeroWidth();
@@ -2942,25 +3063,18 @@
       if (foot) foot.textContent = 'Sin datos de memoria en el log';
     }
 
-    const w = log.water || null;
-    const dlss = log.dlss || null;
-    setVal($('#homeWater'), w ? (w.written ? 'Escrito ' + w.written : (w.traced ? 'Trazado ' + w.traced : 'Activo')) : '—');
-    const wChip = $('#homeWaterChip');
-    if (wChip) {
-      let txt = 'Sin datos', cls = 'stat-chip';
-      if (w) {
-        const traced = w.traced ? String(w.traced).replace(/[()]/g, '') : '';
-        const renderRes = dlss && dlss.render ? String(dlss.render) : '';
-        if (traced && renderRes && traced === renderRes) { txt = 'Resolución del render'; cls += ' good'; }
-        else if (w.full_record === 'true' || w.full_record === '1') { txt = 'Registro completo'; cls += ' good'; }
-        else txt = 'Temporal';
-      }
-      wChip.textContent = txt;
-      wChip.className = cls;
+    const fd = beaseFriendsData();
+    const playing = fd.items.filter(x => x && x.playing);
+    setVal($('#homeFriends'), playing.length
+      ? playing.slice(0, 3).map(x => x.card_name || x.alias || x.name || 'Amigo').join(', ') + (playing.length > 3 ? ' y ' + (playing.length - 3) + ' más' : '')
+      : (fd.items.length ? 'Nadie jugando ahora' : 'Aún no tienes amigos Bease'));
+    const fChip = $('#homeFriendsChip');
+    if (fChip) {
+      fChip.textContent = playing.length ? (playing.length === 1 ? '1 jugando' : playing.length + ' jugando') : (fd.items.length ? '0 jugando' : 'Sin amigos');
+      fChip.className = 'stat-chip' + (playing.length ? ' good' : '');
     }
-    const up = state.settings ? state.settings.upscaler_mode : '';
-    const gi = state.settings ? state.settings.global_illumination_quality : '';
-    setVal($('#homeDlss'), 'DLSS ' + (up ? choiceLabel('upscaler_mode', up) : '—') + ' · GI ' + (gi ? choiceLabel('global_illumination_quality', gi) : '—'));
+    const fFoot = $('#homeFriendsFoot');
+    if (fFoot) fFoot.textContent = fd.items.length ? (fd.items.length === 1 ? '1 amigo Bease' : fd.items.length + ' amigos Bease') : 'Añade amigos en la pestaña Amigos';
     renderHomeNotices();
   }
 
@@ -2994,11 +3108,13 @@
     if (!host) return;
     const items = collectHomeNotices();
     host.innerHTML = '';
+    host.classList.toggle('single-ok', !items.length);
     if (!items.length) {
       const row = document.createElement('div');
       row.className = 'home-notice ok';
       row.innerHTML = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.4 4.4L19 7.3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Todo en orden.</span>';
       host.appendChild(row);
+      syncNoticesHeight();
       return;
     }
     items.slice(0, 3).forEach(it => {
@@ -3009,6 +3125,77 @@
       row.title = it.text;
       row.addEventListener('click', () => switchTab(it.tab));
       host.appendChild(row);
+    });
+    syncNoticesHeight();
+  }
+
+  // ------------------------------------------------------------------ optimizar
+  const OPT_KINDS = {
+    browser: 'Navegador: las pestañas gastan mucha memoria', chat: 'Chat o llamadas en segundo plano',
+    media: 'Música o vídeo', store: 'Tienda de juegos en segundo plano',
+    sync: 'Sincroniza archivos y usa disco y red', capture: 'Grabación o captura (ciérrala si no grabas)',
+    overlay: 'Overlay que puede molestar al juego', extra: 'Extra que puedes cerrar para jugar',
+    download: 'Descargas: usan disco y red', other: 'Otra app abierta',
+  };
+
+  function renderOptimize(apps) {
+    const host = $('#optList');
+    if (!host) return;
+    if (!apps.length) {
+      host.innerHTML = '<div class="mini-note">No hay apps de más abiertas.</div>';
+      return;
+    }
+    host.replaceChildren(...apps.map((app, i) => {
+      const row = document.createElement('div');
+      row.className = 'opt-row';
+      row.style.setProperty('--i', Math.min(i, 12));
+      row.innerHTML = '<span class="opt-text"><strong>' + escapeHtml(app.name) + '</strong><small>' +
+        escapeHtml(OPT_KINDS[app.kind] || OPT_KINDS.other) + '</small></span><span class="opt-mem">' +
+        fmtInt(app.mb) + ' MB</span><button type="button" class="btn btn-ghost btn-mini" data-sfx="click"></button>';
+      const btn = row.querySelector('button');
+      btn.dataset.force = app.window ? '' : '1';
+      btn.textContent = app.window ? 'Cerrar' : 'Forzar cierre';
+      btn.addEventListener('click', () => closeOptimizeApp(app, row, btn));
+      return row;
+    }));
+  }
+
+  async function scanOptimize() {
+    const btn = $('#btnOptScan'), host = $('#optList');
+    if (!btn || !host) return;
+    btn.disabled = true;
+    host.innerHTML = '<div class="mini-note">Escaneando…</div>';
+    // el brillo va en la lista: animar la tarjeta reiniciaría su entrada de pestaña
+    host.classList.add('scanning');
+    // el escaneo es casi instantáneo: un mínimo para que el brillo se vea
+    const [r] = await Promise.all([api('/api/optimize/scan'), new Promise(done => setTimeout(done, 600))]);
+    host.classList.remove('scanning');
+    btn.disabled = false;
+    if (r && r.ok && Array.isArray(r.apps)) renderOptimize(r.apps);
+    else host.innerHTML = '<div class="mini-note">No se pudo escanear.</div>';
+  }
+
+  function closeOptimizeApp(app, row, btn) {
+    const run = async (force) => {
+      btn.disabled = true;
+      const r = await api('/api/optimize/close', 'POST', { exe: app.exe, force });
+      btn.disabled = false;
+      toast((r && (r.message || r.error)) || 'No se pudo cerrar.', r && r.ok ? 'good' : 'bad');
+      if (r && (r.closed || r.found === false)) {
+        row.remove();
+        if (!$('#optList .opt-row')) renderOptimize([]);
+      } else if (r && r.found) {
+        btn.dataset.force = '1';
+        btn.textContent = 'Forzar cierre';
+      }
+    };
+    if (!btn.dataset.force) { run(false); return; }
+    openModal({
+      title: '¿Forzar el cierre de ' + app.name + '?',
+      text: 'Se termina la app al momento: lo que no hayas guardado en ella se pierde.',
+      confirm: 'Forzar cierre',
+      cancel: 'Cancelar',
+      onConfirm: () => run(true),
     });
   }
 
@@ -3075,8 +3262,8 @@
       if (w.written) parts.push('escrito ' + w.written);
       if (w.full_record === 'true' || w.full_record === '1') parts.push('registro completo');
       wTxt = parts.join(' · ') || w.raw || '—';
-    } else if (state.settings && state.settings.global_illumination_quality) {
-      wTxt = 'GI ' + choiceLabel('global_illumination_quality', state.settings.global_illumination_quality) + ' (config)';
+    } else if (state.settings && state.settings.reflection_quality) {
+      wTxt = choiceLabel('reflection_quality', state.settings.reflection_quality) + (state.settings.water_quality ? ' · Agua ' + choiceLabel('water_quality', state.settings.water_quality) : '') + ' (config)';
     }
     setVal($('#monWater'), wTxt);
 
@@ -3603,7 +3790,17 @@
     return r;
   }
 
+  // acceso directo en Inicio: solo elegir; crear, renombrar y borrar sigue en Config libre
+  function renderHomeProfiles() {
+    const sel = $('#homeProfileSelect');
+    if (!sel) return;
+    const first = new Option(customConfigs.length ? 'Elige un perfil…' : 'No hay perfiles guardados', '');
+    sel.replaceChildren(first, ...customConfigs.map(c => new Option(String(c.name || ''), String(c.id || ''))));
+    sel.disabled = !customConfigs.length;
+  }
+
   function renderCustomConfigs() {
+    renderHomeProfiles();
     const list = $('#customConfigsList');
     if (!list) return;
     if (!customConfigsLoaded) {
@@ -3775,6 +3972,14 @@
   }
 
   function initCustomConfigsEvents() {
+    const home = $('#homeProfileSelect');
+    if (home) {
+      home.addEventListener('change', () => {
+        const id = home.value;
+        home.value = '';
+        if (id) applyCustomConfig(id);
+      });
+    }
     const list = $('#customConfigsList');
     if (list) {
       list.addEventListener('click', (ev) => {
@@ -3922,6 +4127,11 @@
     }
     const running = !!(modsState.game_running || (state && state.game_running));
     if (ban) ban.classList.toggle('hidden', !running);
+    const all = $('#modsAllSwitch');
+    if (all) {
+      all.checked = (modsState.active || 0) > 0;
+      all.disabled = running || !((modsState.active || 0) + (modsState.disabled || 0));
+    }
     if (sum) {
       const exists = !!modsState.exists;
       sum.textContent = (exists ? ((modsState.active || 0) + ' plugins activos · ' + (modsState.disabled || 0) + ' desactivados · ') : 'La carpeta de mods todavía no existe (se crea al instalar) · ') + 'Carpeta: ' + (modsState.dir || '—');
@@ -3936,42 +4146,105 @@
       return;
     }
     const icoSvg = (k) => '<svg viewBox="0 0 24 24">' + (MOD_ICONS[k] || MOD_ICONS.other) + '</svg>';
+    // Paquetes: todo lo que pertenece a un mismo mod (lo calcula el servidor en `group`) se
+    // muestra como una sola entrada, para activar/desactivar o borrar el mod de una vez.
+    const groups = new Map();
     mods.forEach(m => {
+      const key = m.group || String(m.name).toLowerCase();
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(m);
+    });
+    groups.forEach((members, key) => {
+      if (members.length < 2) {
+        const m = members[0];
+        const row = document.createElement('div');
+        row.className = 'mod-row' + (m.kind === 'folder' ? ' folder' : '') + (m.toggle && !m.enabled ? ' off' : '');
+        const ic = document.createElement('span');
+        ic.className = 'mod-ico';
+        ic.innerHTML = icoSvg(m.kind === 'folder' ? 'folder' : m.kind === 'plugin' ? 'plugin' : 'other');
+        const info = document.createElement('div');
+        info.className = 'mod-info';
+        const strong = document.createElement('strong');
+        strong.textContent = m.display || m.name;
+        strong.title = m.name;
+        const meta = document.createElement('div');
+        meta.className = 'mod-meta';
+        let badge, bcls;
+        if (m.kind === 'folder') { badge = 'Carpeta de datos'; bcls = 'folder'; }
+        else if (m.kind === 'plugin') { badge = m.enabled ? 'Activo' : 'Desactivado'; bcls = m.enabled ? 'on' : 'off'; }
+        else { badge = m.enabled === false ? 'Desactivado' : 'Archivo'; bcls = m.enabled === false ? 'off' : 'plugin'; }
+        const b = document.createElement('span');
+        b.className = 'badge ' + bcls;
+        b.textContent = badge;
+        meta.appendChild(b);
+        const sizeS = document.createElement('span');
+        sizeS.textContent = (m.kind === 'folder' ? (m.files || 0) + ' archivos · ' : '') + fmtSize(m.size || 0);
+        meta.appendChild(sizeS);
+        info.appendChild(strong);
+        info.appendChild(meta);
+        const acts = document.createElement('div');
+        acts.className = 'mod-actions';
+        if (m.toggle) {
+          const tb = document.createElement('button');
+          tb.type = 'button';
+          tb.className = 'btn btn-ghost btn-mini';
+          tb.dataset.sfx = 'toggle';
+          tb.textContent = m.enabled ? 'Desactivar' : 'Activar';
+          tb.disabled = running;
+          tb.addEventListener('click', () => toggleMod(m));
+          acts.appendChild(tb);
+        }
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'btn btn-ghost btn-mini';
+        del.dataset.sfx = 'click';
+        del.textContent = 'Borrar';
+        del.disabled = running;
+        del.addEventListener('click', () => confirmDeleteMod(m));
+        acts.appendChild(del);
+        row.appendChild(ic);
+        row.appendChild(info);
+        row.appendChild(acts);
+        list.appendChild(row);
+        return;
+      }
+      const toggleable = members.filter(x => x.toggle);
+      const anyOff = toggleable.some(x => !x.enabled);
+      const allOff = toggleable.length > 0 && toggleable.every(x => !x.enabled);
+      const totalSize = members.reduce((s, x) => s + (x.size || 0), 0);
       const row = document.createElement('div');
-      row.className = 'mod-row' + (m.kind === 'folder' ? ' folder' : '') + (m.toggle && !m.enabled ? ' off' : '');
+      row.className = 'mod-row mod-pack' + (allOff ? ' off' : '');
       const ic = document.createElement('span');
       ic.className = 'mod-ico';
-      ic.innerHTML = icoSvg(m.kind === 'folder' ? 'folder' : m.kind === 'plugin' ? 'plugin' : 'other');
+      ic.innerHTML = icoSvg(toggleable.length ? 'plugin' : 'other');
       const info = document.createElement('div');
       info.className = 'mod-info';
       const strong = document.createElement('strong');
-      strong.textContent = m.display || m.name;
-      strong.title = m.name;
+      strong.textContent = members[0].group_name || key;
+      strong.title = members.map(x => x.name).join(', ');
       const meta = document.createElement('div');
       meta.className = 'mod-meta';
-      let badge, bcls;
-      if (m.kind === 'folder') { badge = 'Carpeta de datos'; bcls = 'folder'; }
-      else if (m.kind === 'plugin') { badge = m.enabled ? 'Activo' : 'Desactivado'; bcls = m.enabled ? 'on' : 'off'; }
-      else { badge = m.enabled === false ? 'Desactivado' : 'Archivo'; bcls = m.enabled === false ? 'off' : 'plugin'; }
-      const b = document.createElement('span');
-      b.className = 'badge ' + bcls;
-      b.textContent = badge;
-      meta.appendChild(b);
+      if (toggleable.length) {
+        const b = document.createElement('span');
+        b.className = 'badge ' + (allOff ? 'off' : 'on');
+        b.textContent = allOff ? 'Desactivado' : (anyOff ? 'Parcial' : 'Activo');
+        meta.appendChild(b);
+      }
       const sizeS = document.createElement('span');
-      sizeS.textContent = (m.kind === 'folder' ? (m.files || 0) + ' archivos · ' : '') + fmtSize(m.size || 0);
+      sizeS.textContent = members.reduce((s, x) => s + (x.files || 1), 0) + ' archivos · ' + fmtSize(totalSize);
       meta.appendChild(sizeS);
       info.appendChild(strong);
       info.appendChild(meta);
       const acts = document.createElement('div');
       acts.className = 'mod-actions';
-      if (m.toggle) {
+      if (toggleable.length) {
         const tb = document.createElement('button');
         tb.type = 'button';
         tb.className = 'btn btn-ghost btn-mini';
         tb.dataset.sfx = 'toggle';
-        tb.textContent = m.enabled ? 'Desactivar' : 'Activar';
+        tb.textContent = allOff ? 'Activar' : 'Desactivar';
         tb.disabled = running;
-        tb.addEventListener('click', () => toggleMod(m));
+        tb.addEventListener('click', () => toggleModGroup(toggleable, allOff));
         acts.appendChild(tb);
       }
       const del = document.createElement('button');
@@ -3980,12 +4253,49 @@
       del.dataset.sfx = 'click';
       del.textContent = 'Borrar';
       del.disabled = running;
-      del.addEventListener('click', () => confirmDeleteMod(m));
+      del.addEventListener('click', () => confirmDeleteModGroup(members, strong.textContent));
       acts.appendChild(del);
       row.appendChild(ic);
       row.appendChild(info);
       row.appendChild(acts);
       list.appendChild(row);
+    });
+  }
+
+  async function setAllMods(ev) {
+    const sw = ev.target, on = sw.checked;
+    sw.disabled = true;
+    const r = await api('/api/mods/all', 'POST', { enabled: on });
+    if (!r || !r.ok) { toast((r && (r.message || r.error)) || 'No se pudo cambiar el mod.', 'bad'); sfx('error'); await loadMods(); return; }
+    modsState = r; syncMenyooFromModsInfo(r); renderMods(); renderOnline(); renderFriends();
+    toast(r.message || 'Mod actualizado.', 'good'); sfx(on ? 'toggleOn' : 'toggleOff');
+  }
+
+  async function toggleModGroup(toggleable, allOff) {
+    for (const m of toggleable) {
+      if (!!m.enabled === allOff) continue; // ya está en el estado destino
+      const r = await api('/api/mods/toggle', 'POST', { name: m.name });
+      if (!r || !r.ok) { toast((r && (r.message || r.error)) || 'No se pudo cambiar ' + m.name + '.', 'bad'); sfx('error'); await loadMods(); return; }
+      modsState = r;
+    }
+    syncMenyooFromModsInfo(modsState); renderMods(); renderOnline(); renderFriends();
+    toast('Paquete actualizado.', 'good'); sfx(allOff ? 'toggleOn' : 'toggleOff');
+  }
+
+  function confirmDeleteModGroup(members, label) {
+    openModal({
+      title: '¿Borrar ' + label + ' (' + members.reduce((s, x) => s + (x.files || 1), 0) + ' archivos)?',
+      text: 'Se quitarán de la carpeta de mods: ' + members.map(m => m.name).join(', ') + '. Antes se guarda un ZIP de copia de cada uno en mods-backups. Se aplica al abrir VODKA.',
+      confirm: 'Borrar paquete', cancel: 'Cancelar',
+      onConfirm: async () => {
+        for (const m of members) {
+          const r = await api('/api/mods/delete', 'POST', { name: m.name });
+          if (!r || !r.ok) { toast((r && r.error) || 'No se pudo borrar ' + m.name + '.', 'bad'); sfx('error'); await loadMods(); return; }
+          modsState = r;
+        }
+        syncMenyooFromModsInfo(modsState); renderMods(); renderOnline(); renderFriends();
+        toast('Paquete borrado.', 'good'); sfx('click');
+      },
     });
   }
 
@@ -4025,6 +4335,7 @@
   }
 
   function initModsEvents() {
+    const all = $('#modsAllSwitch'); if (all) all.addEventListener('change', setAllMods);
     const rf = $('#btnModsRefresh'); if (rf) rf.addEventListener('click', () => loadMods());
     const op = $('#btnModsOpen'); if (op) op.addEventListener('click', async () => {
       const r = await api('/api/mods/open', 'POST', {});
@@ -5065,20 +5376,36 @@
   function importSavesFromInput() {
     const inp = $('#savesImportPath');
     const path = inp ? inp.value.trim() : '';
-    if (!path) { toast('Escribe o elige la ruta de un ZIP de partidas.', 'bad'); sfx('error'); if (inp) inp.focus(); return; }
+    if (!path) { toast('Escribe o elige un ZIP o una carpeta de partidas.', 'bad'); sfx('error'); if (inp) inp.focus(); return; }
     if (state && state.game_running) { toast('Cierra VODKA antes de importar partidas.', 'bad'); sfx('error'); return; }
+    confirmImportSaves(path, $('#btnSavesImport'), () => { inp.value = ''; });
+  }
+
+  async function pickSaves() {
+    const start = String((savesState && savesState.dir) || '');
+    const api_ = window.pywebview && window.pywebview.api;
+    if (api_ && typeof api_.pick_saves === 'function') {
+      try { return (await api_.pick_saves(start)) || []; } catch (_) { return []; }
+    }
+    const one = await pickNative('file', start, 'all');
+    return one ? [one] : [];
+  }
+
+  function confirmImportSaves(source, btn, done) {
+    const list = [].concat(source);
+    const shown = list.length > 1 ? list.length + ' archivos, empezando por ' + list[0] : list[0];
     openModal({
-      title: '¿Importar partidas desde el ZIP?',
-      text: 'Se copiarán los archivos del ZIP sobre tu carpeta de partidas:\n' + path + '\n\nAntes se guarda un ZIP de copia de tus partidas actuales en la carpeta de datos de Bease.',
+      title: '¿Importar partidas?',
+      text: 'Se copiarán sobre tu carpeta de partidas los archivos de:\n' + shown + '\n\nAntes se guarda un ZIP de copia de tus partidas actuales en la carpeta de datos de Bease.',
       confirm: 'Importar partidas', cancel: 'Cancelar',
       onConfirm: async () => {
-        const btn = $('#btnSavesImport');
+        const label = btn ? btn.textContent : '';
         if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Importando…'; }
-        const r = await api('/api/saves/import', 'POST', { path });
-        if (btn) { btn.disabled = false; btn.textContent = 'Importar'; }
-        if (!r || !r.ok) { toast((r && r.error) || 'No se pudieron importar las partidas.', 'bad'); sfx('error'); return; }
+        const r = await api('/api/saves/import', 'POST', { paths: list });
+        if (btn) { btn.disabled = false; btn.textContent = label; }
+        if (!r || !r.ok) { toast((r && r.error) || 'No se pudieron importar las partidas.', 'bad'); sfx('error'); await loadSaves(); return; }
         toast(r.message || 'Partidas importadas.', 'good'); sfx('save');
-        if (inp) inp.value = '';
+        if (done) done();
         await loadSaves();
       },
     });
@@ -5090,7 +5417,13 @@
       if (!r || !r.ok) { toast((r && r.message) || 'La carpeta de partidas aún no existe.', 'bad'); sfx('error'); }
     });
     const exp = $('#btnSavesExport'); if (exp) exp.addEventListener('click', exportSaves);
-    const pk = $('#btnSavesPick'); if (pk) pk.addEventListener('click', () => browseZip('#savesImportPath', savesState && savesState.dir, 'Escribe la ruta del ZIP en el cuadro de texto.'));
+    const pk = $('#btnSavesPick'); if (pk) pk.addEventListener('click', async () => {
+      if (!hasNativePicker()) { toast('Escribe la ruta en el cuadro de texto.', ''); return; }
+      const got = await pickSaves(), el = $('#savesImportPath');
+      if (got.length === 1 && el) el.value = got[0];
+      else if (got.length > 1) confirmImportSaves(got, $('#btnSavesImport'));
+    });
+    const pkd = $('#btnSavesPickDir'); if (pkd) pkd.addEventListener('click', () => browseFolder('#savesImportPath', savesState && savesState.dir, 'Escribe la ruta en el cuadro de texto.'));
     const imp = $('#btnSavesImport'); if (imp) imp.addEventListener('click', importSavesFromInput);
     const inp = $('#savesImportPath'); if (inp) inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); importSavesFromInput(); } });
   }
@@ -5107,6 +5440,8 @@
     if (!r || !r.ok) { vodkaStatus = null; renderVodkaStatus((r && r.error) || ''); return null; }
     vodkaStatus = r;
     renderVodkaStatus();
+    if ($('#updVodkaStatus')) renderUpdBoxes(lastCheck);
+    renderHomeNotices();
     return r;
   }
 
@@ -5129,7 +5464,8 @@
     const target = vodkaStatus.target || '';
     const vcur = vodkaStatus.installed_version || '';
     const pVer = p.version || '—';
-    const oldPayload = pVer !== '0.8.1';
+    const oldPayload = !versionAtLeast(p.version || '', '0.8.1');
+    const newer = !!(vcur && p.version && !versionAtLeast(p.version, vcur));
     if (!p.available) {
       if (st) { st.className = 'upd-status bad'; st.textContent = 'Este paquete de Bease no incluye la carpeta «vodka» con VODKA.'; }
       if (wizSum) wizSum.textContent = 'Este paquete no incluye VODKA (falta la carpeta vodka).';
@@ -5144,21 +5480,20 @@
     const upToDate = !oldPayload && versionAtLeast(vcur, pVer) && launchers.x !== false;
     if (st) {
       const warns = [];
-      if (oldPayload) warns.push('Aviso: payload antiguo VODKA ' + pVer + '; el instalador esperado es VODKA 0.8.1.');
-      if (p.official === false) warns.push('Aviso: el payload no está marcado como oficial.');
+      if (oldPayload) warns.push('Aviso: payload antiguo VODKA ' + pVer + '; se esperaba VODKA 0.8.1 o posterior.');
       if (p.amd_ready === false) warns.push('Aviso: faltan runtimes para AMD.');
       const head = warns.length ? warns.join(' ') + ' ' : '';
       st.className = 'upd-status ' + (warns.length ? 'bad' : (upToDate ? 'good' : 'available'));
       st.textContent = head + 'Bease incluye VODKA ' + pVer + ' (' + sizeMb + ' MB, ' + (p.files || 0) + ' archivos). Runtimes: ' + rtTxt +
-        '. Compatible AMD Radeon RX 6000+ RDNA2+ (experimental); sin overlay Bease en 0.8.1 oficial. ' +
+        '. Compatible AMD Radeon RX 6000+ RDNA2+ (experimental); sin overlay Bease. ' +
         (vcur ? 'En tu carpeta hay VODKA ' + vcur + (upToDate ? ' (al día).' : ' — pulsa instalar para ponerlo al día.') : 'No hay VODKA instalado en la carpeta actual.') +
         (running ? ' Cierra VODKA para instalar.' : '');
     }
-    if (note) note.textContent = 'Copia VODKA ' + pVer + ' oficial con runtimes (D3D12/DLSS/FSR/Streamline/MFG/SDL3: ' + rtTxt + ') y shaders; crea los dos lanzadores (Series X con --stream-budget 2600 y Series S con 3200). En AMD RDNA2+ el soporte es experimental (empieza con FSR y frame generation off); la build 0.8.1 oficial no incluye overlay Bease. Si ya existe vodka.exe se guarda antes como vodka.exe.bak-bease-<fecha>.';
-    if (btn) { btn.disabled = running; btn.textContent = upToDate ? 'Reinstalar VODKA 0.8.1' : 'Instalar / actualizar VODKA 0.8.1'; }
-    if (wizSum) wizSum.textContent = 'Incluido: VODKA ' + pVer + ' · ' + sizeMb + ' MB · ' + (p.files || 0) + ' archivos · runtimes: ' + rtTxt + ' · AMD RDNA2+ experimental · sin overlay Bease.' + (oldPayload ? ' Aviso: payload antiguo.' : '');
-    if (wizBtn) { wizBtn.disabled = running; wizBtn.textContent = upToDate ? 'Reinstalar VODKA 0.8.1' : 'Instalar / actualizar VODKA 0.8.1'; }
-    if (wizNote) wizNote.textContent = running ? 'VODKA está abierto: ciérralo para instalar.' : 'Se copia VODKA ' + pVer + ' en la carpeta indicada (o en la del launcher actual) con runtimes D3D12/DLSS/FSR/Streamline/MFG/SDL3 y se crean los lanzadores Series X y Series S. Sin overlay Bease en 0.8.1 oficial; AMD RDNA2+ experimental.';
+    if (note) note.textContent = 'Copia VODKA ' + pVer + ' modificado con runtimes (D3D12/DLSS/FSR/Streamline/MFG/SDL3: ' + rtTxt + ') y shaders; crea los dos lanzadores (Series X con --stream-budget 2600 y Series S con 3200). En AMD RDNA2+ el soporte es experimental (empieza con FSR y frame generation off); no incluye overlay Bease. Si ya existe vodka.exe se guarda antes como vodka.exe.bak-bease-<fecha>.';
+    if (btn) { btn.disabled = running; btn.textContent = newer ? 'Volver a VODKA ' + pVer : upToDate ? 'Reinstalar VODKA ' + pVer : 'Instalar / actualizar VODKA ' + pVer; }
+    if (wizSum) wizSum.textContent = 'Incluido: VODKA ' + pVer + ' modificado · ' + sizeMb + ' MB · ' + (p.files || 0) + ' archivos · runtimes: ' + rtTxt + ' · AMD RDNA2+ experimental · sin overlay Bease.' + (oldPayload ? ' Aviso: payload antiguo.' : '');
+    if (wizBtn) { wizBtn.disabled = running; wizBtn.textContent = newer ? 'Volver a VODKA ' + pVer : upToDate ? 'Reinstalar VODKA ' + pVer : 'Instalar / actualizar VODKA ' + pVer; }
+    if (wizNote) wizNote.textContent = running ? 'VODKA está abierto: ciérralo para instalar.' : 'Se copia VODKA ' + pVer + ' modificado en la carpeta indicada (o en la del launcher actual) con runtimes D3D12/DLSS/FSR/Streamline/MFG/SDL3 y se crean los lanzadores Series X y Series S. Sin overlay Bease; AMD RDNA2+ experimental.';
   }
 
   function installVodkaFrom(destSel, btnSel) {
@@ -5171,9 +5506,12 @@
     const pVer = p.version || '—';
     const rts = vodkaRuntimeList(p);
     const rtTxt = rts.length ? rts.join(', ') : 'D3D12, DLSS, FSR, Streamline, MFG, SDL3';
+    const have = vodkaStatus.installed_version || '';
+    const downgrade = !dest && have && p.version && !versionAtLeast(p.version, have)
+      ? 'Atención: en tu carpeta hay VODKA ' + have + ', más nuevo. Esto lo baja a ' + pVer + '.\n\n' : '';
     openModal({
       title: 'Instalar VODKA ' + pVer + ' desde Bease',
-      text: 'Se copiarán ' + (p.files || 0) + ' archivos (' + Math.round((p.size || 0) / 1048576) + ' MB) en:\n' + target + '\n\nIncluye runtimes (' + rtTxt + '). Compatible con AMD Radeon RX 6000+ RDNA2+ (experimental); la build 0.8.1 oficial no incluye overlay Bease. Se crean los lanzadores «Abrir VODKA (Series X).cmd» y «Abrir VODKA.cmd». Si ya existe vodka.exe se guarda una copia .bak-bease antes. Tus mods, partidas y ajustes no se tocan.',
+      text: downgrade + 'Se copiarán ' + (p.files || 0) + ' archivos (' + Math.round((p.size || 0) / 1048576) + ' MB) en:\n' + target + '\n\nIncluye runtimes (' + rtTxt + '). Compatible con AMD Radeon RX 6000+ RDNA2+ (experimental); no incluye overlay Bease. Se crean los lanzadores «Abrir VODKA (Series X).cmd» y «Abrir VODKA.cmd». Si ya existe vodka.exe se guarda una copia .bak-bease antes. Tus mods, partidas y ajustes no se tocan.',
       confirm: 'Instalar VODKA ' + pVer, cancel: 'Cancelar',
       onConfirm: async () => {
         const btn = $(btnSel);
@@ -5186,7 +5524,7 @@
           await loadVodkaStatus();
           return;
         }
-        toast(r.message || 'VODKA 0.8.1 instalado.', 'good'); sfx('sparkle');
+        toast(r.message || 'VODKA instalado.', 'good'); sfx('sparkle');
         await loadVodkaStatus();
         await refreshConfig();
         await refreshState(true);
@@ -5196,7 +5534,69 @@
     });
   }
 
+  let launcherBusy = '';
+  function launcherRow(x) {
+    const tags = (x.active ? '<span class="otag good">' + escapeHtml(t('En uso')) + '</span> ' : '') +
+      (x.recommended ? '<span class="otag good">' + escapeHtml(t('Recomendado para tu GPU')) + '</span> ' : '') +
+      (x.gpus || []).map(g => '<span class="otag">' + escapeHtml(g) + '</span>').join(' ') +
+      (x.compatible ? '' : ' <span class="otag bad">' + escapeHtml(t('No compatible con tu GPU')) + '</span>');
+    const btn = (act, label, cls, off) => '<button class="btn ' + cls + ' btn-mini" type="button" data-sfx="click" data-lact="' + act +
+      '" data-launcher="' + escapeHtml(x.id) + '"' + (launcherBusy || off ? ' disabled' : '') + '>' + escapeHtml(t(label)) + '</button>';
+    let actions = '';
+    if (launcherBusy === x.id) actions = btn('install', 'Descargando…', 'btn-primary', true);
+    else if (!x.installed) actions = btn('install', 'Descargar', 'btn-primary', !x.compatible);
+    else {
+      if (!x.active) actions += btn('select', 'Usar', 'btn-primary', !x.compatible);
+      if (x.updatable) actions += btn('install', 'Actualizar', 'btn-ghost', !x.compatible);
+      if (x.removable) actions += btn('remove', 'Eliminar', 'btn-ghost', false);
+    }
+    return '<div class="wiz-launcher"><div><strong>' + escapeHtml(x.name) + '</strong> ' + tags +
+      '<small>' + escapeHtml(t(x.note)) + ' · github.com/' + escapeHtml(x.repo) + '</small></div>' +
+      '<div class="wiz-launcher-actions">' + actions + '</div></div>';
+  }
+  async function loadLaunchers() {
+    const hosts = [$('#wizLaunchersList'), $('#newsLaunchersList')].filter(Boolean);
+    const r = await api('/api/launchers');
+    if (!r || !r.ok) { hosts.forEach(h => { h.textContent = t('No se pudo cargar la lista de launchers.'); }); return; }
+    const sum = $('#wizLaunchersSummary');
+    if (sum && r.gpu_vendor) sum.textContent = t('Tu GPU') + ': ' + r.gpu_vendor;
+    const html = (r.items || []).map(launcherRow).join('');
+    hosts.forEach(h => { h.innerHTML = html; });
+  }
+  async function launcherAction(act, id) {
+    if (launcherBusy) return;
+    launcherBusy = id;
+    if (act === 'install') await loadLaunchers();
+    const r = await api('/api/launchers/' + act, 'POST', { id });
+    launcherBusy = '';
+    const msg = (r && (r.message || r.error)) || t('No se pudo completar la acción.');
+    toast(msg, r && r.ok ? 'good' : 'bad'); sfx(r && r.ok ? 'sparkle' : 'error');
+    await loadLaunchers();
+    await loadVodkaStatus();
+    await refreshConfig();
+    await refreshState(true);
+    if (wizard.open) fillWizardFromCfg();
+  }
+  function onLauncherClick(e) {
+    const b = e.target.closest('[data-lact]');
+    if (!b || b.disabled) return;
+    const act = b.dataset.lact, id = b.dataset.launcher;
+    if (act !== 'remove') { launcherAction(act, id); return; }
+    openModal({
+      title: t('Eliminar launcher'),
+      text: t('Se borrará la carpeta de este launcher que instaló Bease. Antes se guarda una copia de sus mods y configuración.'),
+      confirm: t('Eliminar'), cancel: t('Cancelar'),
+      onConfirm: () => launcherAction('remove', id),
+    });
+  }
+
   function initVodkaEvents() {
+    const box = $('#wizLaunchersBox');
+    if (box) box.addEventListener('toggle', () => { if (box.open) loadLaunchers(); });
+    ['#wizLaunchersList', '#newsLaunchersList'].forEach(sel => {
+      const list = $(sel);
+      if (list) list.addEventListener('click', onLauncherClick);
+    });
     const b = $('#btnVodkaInstall'); if (b) b.addEventListener('click', () => installVodkaFrom('#vodkaInstallDest', '#btnVodkaInstall'));
     const pk = $('#btnVodkaPickDest'); if (pk) pk.addEventListener('click', () => browseFolder('#vodkaInstallDest', vodkaStatus && vodkaStatus.target, 'Escribe la carpeta destino en el cuadro de texto.'));
   }
@@ -5205,11 +5605,11 @@
   function fillWizardFromCfg() {
     const c = cfgInfo || {};
     const l = normalizeLauncher(c);
-    const gameInp = $('#wizGameDir'), vodInp = $('#wizVodkaDir'), savInp = $('#wizSavesDir');
+    const gtaInp = $('#wizGtaDir'), vodInp = $('#wizVodkaDir'), savInp = $('#wizSavesDir');
     const ldir = l.dir || c.launcher_dir || c.vodka_dir || '';
-    if (gameInp && document.activeElement !== gameInp) gameInp.value = c.game_dir || '';
+    if (gtaInp && document.activeElement !== gtaInp) gtaInp.value = c.gta_dir || '';
     if (vodInp && document.activeElement !== vodInp) vodInp.value = ldir;
-    wizard.origGame = c.game_dir || '';
+    wizard.origGta = c.gta_dir || '';
     wizard.origVodka = ldir;
     if (!wizard.packsTouched) {
       wizard.packUltimate = c.pack_ultimate === true;
@@ -5217,10 +5617,10 @@
     }
     syncWizPacks();
     if (savInp && !wizard.savesTouched) savInp.value = '';
-    const gh = $('#wizGameHint'), vh = $('#wizVodkaHint');
+    const gh = $('#wizGtaHint'), vh = $('#wizVodkaHint');
     if (gh) {
-      gh.className = 'wiz-hint ' + (c.game_found ? 'ok' : 'bad');
-      gh.textContent = c.game_found ? 'Detectada: ' + c.game_dir : 'No se ve el ejecutable del juego en esa carpeta; cámbiala aquí o déjala y revísala luego.';
+      gh.className = 'wiz-hint ' + (c.gta_found ? 'ok' : 'bad');
+      gh.textContent = c.gta_found ? 'Detectada: ' + c.gta_dir : 'No se ve game_scarlett_master.exe en esa carpeta; cámbiala aquí o déjala y revísala luego.';
     }
     if (vh) {
       vh.className = 'wiz-hint ' + (l.found ? 'ok' : 'bad');
@@ -5248,6 +5648,53 @@
     }
     const ex = $('#btnWizSavesExport');
     if (ex) ex.disabled = !(s && s.exists && s.files) || !!(s && s.game_running);
+    $$('#btnWizSavesImport, #btnWizSavesImportDir').forEach(im => { im.disabled = !!(s && s.game_running); });
+  }
+
+  function syncDsUi() {
+    const c = cfgInfo || {};
+    const strength = ['weak', 'medium', 'strong'].includes(c.ds_trigger_strength) ? c.ds_trigger_strength : 'strong';
+    $$('[data-ds-key]').forEach(el => {
+      const on = c[el.dataset.dsKey] === true;
+      if (el.tagName === 'INPUT') { el.checked = on; return; }
+      el.classList.toggle('active', on);
+      el.setAttribute('aria-checked', on ? 'true' : 'false');
+      const badge = el.querySelector('[data-ds-badge]');
+      if (badge) badge.textContent = on ? 'Activado' : 'Desactivado';
+    });
+    $$('[data-ds-strength]').forEach(b => {
+      const on = b.dataset.dsStrength === strength;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.disabled = c.ds_triggers !== true;
+    });
+  }
+
+  async function saveDs(body) {
+    const prev = cfgInfo ? { ...cfgInfo } : null;
+    if (cfgInfo) { Object.assign(cfgInfo, body); syncDsUi(); }
+    const r = await api('/api/config', 'POST', body);
+    if (!r || !r.ok) {
+      if (prev) { cfgInfo = prev; syncDsUi(); }
+      toast((r && (r.message || r.error)) || 'No se pudieron guardar los ajustes del mando.', 'bad'); sfx('error');
+      return;
+    }
+    cfgInfo = r; applyConfigInfo(r);
+    if (wizard.open) renderWizSummary();
+    sfx('save');
+  }
+
+  function bindDsControls() {
+    $$('[data-ds-key]').forEach(el => el.addEventListener(el.tagName === 'INPUT' ? 'change' : 'click', () => {
+      const key = el.dataset.dsKey;
+      const next = el.tagName === 'INPUT' ? el.checked : !(cfgInfo && cfgInfo[key] === true);
+      const body = {}; body[key] = next;
+      saveDs(body);
+    }));
+    $$('[data-ds-strength]').forEach(b => b.addEventListener('click', () => {
+      if (b.disabled) return;
+      saveDs({ ds_trigger_strength: b.dataset.dsStrength });
+    }));
   }
 
   function syncWizPacks() {
@@ -5325,13 +5772,13 @@
     const host = $('#wizFinalSummary');
     if (!host) return;
     const c = cfgInfo || {};
-    const gameInp = $('#wizGameDir'), vodInp = $('#wizVodkaDir'), savInp = $('#wizSavesDir');
-    const game = (gameInp && gameInp.value.trim()) || c.game_dir || '—';
+    const gtaInp = $('#wizGtaDir'), vodInp = $('#wizVodkaDir'), savInp = $('#wizSavesDir');
+    const gta = (gtaInp && gtaInp.value.trim()) || c.gta_dir || '—';
     const vod = (vodInp && vodInp.value.trim()) || c.launcher_dir || c.vodka_dir || '—';
     const sav = (savInp && savInp.value.trim()) || (savesState && savesState.dir) || c.saves_dir || '—';
     const p = presetsList.find(x => x.id === wizard.preset);
     const items = [
-      ['Carpeta del juego', game],
+      ['Carpeta del juego', gta],
       ['Carpeta del launcher', vod],
       ['Partidas', sav],
       ['Tema', t(THEME_LABELS[normalizeTheme(wizard.theme)])],
@@ -5339,6 +5786,7 @@
       ['Sonido', SOUND_LABELS[wizard.sound] || wizard.sound],
       ['Pack Ultimate', wizard.packUltimate ? 'Activado' : 'Desactivado'],
       ['Pack Vice', wizard.packVice ? 'Activado' : 'Desactivado'],
+      ['Gatillos adaptativos', cfgInfo && cfgInfo.ds_triggers === true ? 'Activado' : 'Desactivado'],
       ['Perfil a aplicar', p ? p.name : (wizard.preset || 'Sin perfil')],
     ];
     host.innerHTML = items.map(it => '<div class="sum"><span>' + escapeHtml(it[0]) + '</span><strong>' + escapeHtml(it[1]) + '</strong></div>').join('');
@@ -5414,18 +5862,18 @@
     if (nextBtn) nextBtn.disabled = true;
     try {
       if (step === 0) {
-        const game = ($('#wizGameDir') && $('#wizGameDir').value.trim()) || '';
+        const gta = ($('#wizGtaDir') && $('#wizGtaDir').value.trim()) || '';
         const vod = ($('#wizVodkaDir') && $('#wizVodkaDir').value.trim()) || '';
         const c = cfgInfo || {};
         const curDir = c.launcher_dir || c.vodka_dir || '';
         const changes = {};
-        if (game && game !== c.game_dir) changes.game_dir = game;
+        if (gta && gta !== c.gta_dir) changes.gta_dir = gta;
         if (vod && vod !== curDir) changes.launcher_dir = vod;
         if (Object.keys(changes).length) {
           const r = await api('/api/setup', 'POST', changes);
           if (!r || !r.ok) {
             toast((r && r.message) || 'Revisa las carpetas.', 'bad'); sfx('error');
-            if (changes.game_dir) { const gh = $('#wizGameHint'); if (gh) { gh.className = 'wiz-hint bad'; gh.textContent = (r && r.message) || 'Carpeta del juego no válida.'; } }
+            if (changes.gta_dir) { const gh = $('#wizGtaHint'); if (gh) { gh.className = 'wiz-hint bad'; gh.textContent = (r && r.message) || 'Carpeta de GTA no válida.'; } }
             if (changes.launcher_dir) { const vh = $('#wizVodkaHint'); if (vh) { vh.className = 'wiz-hint bad'; vh.textContent = (r && r.message) || 'Carpeta del launcher no válida.'; } }
             return;
           }
@@ -5436,25 +5884,7 @@
         return;
       }
       if (step === 1) {
-        const sav = ($('#wizSavesDir') && $('#wizSavesDir').value.trim()) || '';
-        const c = cfgInfo || {};
-        if (wizard.savesTouched && sav && sav !== (c.saves_dir || '')) {
-          const r = await api('/api/setup', 'POST', { saves_dir: sav });
-          if (!r || !r.ok) { toast((r && r.message) || 'Carpeta de partidas no válida.', 'bad'); sfx('error'); return; }
-          cfgInfo = r; applyConfigInfo(r);
-          wizard.savesTouched = false;
-          const si = $('#wizSavesDir'); if (si) si.value = '';
-          await loadSaves();
-        } else if (wizard.savesTouched && !sav) {
-          const r = await api('/api/setup', 'POST', { saves_dir: '' });
-          if (!r || !r.ok) {
-            toast((r && (r.message || r.error)) || 'No se pudo restablecer la carpeta de partidas.', 'bad');
-            sfx('error');
-            return;
-          }
-          cfgInfo = r; applyConfigInfo(r); await loadSaves();
-          wizard.savesTouched = false;
-        }
+        if (!(await applyWizSavesDir())) return;
         wizGoto(2);
         return;
       }
@@ -5514,30 +5944,63 @@
     }
   }
 
+  async function applyWizSavesDir() {
+    const sav = ($('#wizSavesDir') && $('#wizSavesDir').value.trim()) || '';
+    const c = cfgInfo || {};
+    if (wizard.savesTouched && sav && sav !== (c.saves_dir || '')) {
+      const r = await api('/api/setup', 'POST', { saves_dir: sav });
+      if (!r || !r.ok) { toast((r && r.message) || 'Carpeta de partidas no válida.', 'bad'); sfx('error'); return false; }
+      cfgInfo = r; applyConfigInfo(r);
+      wizard.savesTouched = false;
+      const si = $('#wizSavesDir'); if (si) si.value = '';
+      await loadSaves();
+    } else if (wizard.savesTouched && !sav) {
+      const r = await api('/api/setup', 'POST', { saves_dir: '' });
+      if (!r || !r.ok) {
+        toast((r && (r.message || r.error)) || 'No se pudo restablecer la carpeta de partidas.', 'bad');
+        sfx('error');
+        return false;
+      }
+      cfgInfo = r; applyConfigInfo(r); await loadSaves();
+      wizard.savesTouched = false;
+    }
+    return true;
+  }
+
+  async function importSavesFromWizard(folder) {
+    if (!hasNativePicker()) { toast('El selector de archivos solo está disponible en la app de Bease.', 'bad'); sfx('error'); return; }
+    if (state && state.game_running) { toast('Cierra VODKA antes de importar partidas.', 'bad'); sfx('error'); return; }
+    if (!(await applyWizSavesDir())) return;
+    const got = folder ? await pickNative('folder', savesState && savesState.dir) : await pickSaves();
+    if (got && got.length) confirmImportSaves(got, $(folder ? '#btnWizSavesImportDir' : '#btnWizSavesImport'));
+  }
+
   function initWizardEvents() {
     if (wizInited) return;
     wizInited = true;
     const w = $('#wizard');
     if (!w) return;
     const next = $('#wizNext'); if (next) next.addEventListener('click', wizNext);
+    const wimp = $('#btnWizSavesImport'); if (wimp) wimp.addEventListener('click', () => importSavesFromWizard(false));
+    const wimpd = $('#btnWizSavesImportDir'); if (wimpd) wimpd.addEventListener('click', () => importSavesFromWizard(true));
     const back = $('#wizBack'); if (back) back.addEventListener('click', () => { if (wizard.step > 0) wizGoto(wizard.step - 1); });
     const skip = $('#wizSkip'); if (skip) skip.addEventListener('click', () => closeWizard(false));
     const ow = $('#btnOpenWizard'); if (ow) ow.addEventListener('click', () => openWizard(false));
+    bindDsControls();
     const da = $('#btnDetectAgain');
     if (da) da.addEventListener('click', () => loadHardware(true));
     $$('#wizSteps .wiz-step').forEach(s => s.addEventListener('click', () => { const i = Number(s.dataset.step); if (i < wizard.step) wizGoto(i); }));
     $$('#wizard [data-browse]').forEach(b => b.addEventListener('click', () => {
       const k = b.dataset.browse;
-      if (k === 'game') browseFolder('#wizGameDir', ($('#wizGameDir') || {}).value || '', 'Escribe la carpeta del juego en el cuadro de texto.');
+      if (k === 'gta') browseFolder('#wizGtaDir', ($('#wizGtaDir') || {}).value || '', 'Escribe la carpeta del juego en el cuadro de texto.');
       else if (k === 'vodka') browseFolder('#wizVodkaDir', ($('#wizVodkaDir') || {}).value || '', 'Escribe la carpeta del launcher en el cuadro de texto.');
-      else if (k === 'saves') browseFolder('#wizSavesDir', (savesState && savesState.dir) || '', 'Escribe la carpeta de partidas en el cuadro de texto.');
       else if (k === 'dest') browseFolder('#wizInstallDest', (vodkaStatus && vodkaStatus.target) || '', 'Escribe la carpeta destino en el cuadro de texto.');
     }));
-    ['#wizGameDir', '#wizVodkaDir'].forEach(sel => {
+    ['#wizGtaDir', '#wizVodkaDir'].forEach(sel => {
       const el = $(sel);
       if (el) el.addEventListener('input', () => {
-        const gh = $('#wizGameHint'), vh = $('#wizVodkaHint');
-        if (sel === '#wizGameDir' && gh) { gh.className = 'wiz-hint'; gh.textContent = 'Se comprobará al pulsar Siguiente.'; }
+        const gh = $('#wizGtaHint'), vh = $('#wizVodkaHint');
+        if (sel === '#wizGtaDir' && gh) { gh.className = 'wiz-hint'; gh.textContent = 'Se comprobará al pulsar Siguiente.'; }
         if (sel === '#wizVodkaDir' && vh) { vh.className = 'wiz-hint'; vh.textContent = 'Se comprobará al pulsar Siguiente.'; }
       });
     });
@@ -5650,6 +6113,7 @@
   let beaseJoinBusy = {};
   let beaseFriendPass = {};
   let beaseFriendMsg = {};
+  let discordInviteBusy = {};
   let beaseAddBusy = false;
   let beaseRotateBusy = false;
   let friendAddMsg = '';
@@ -5767,7 +6231,8 @@
       stateCls = 'bad'; stateTxt = 'No instalado';
       sub = 'Aún no está en mods. Instálalo con un clic; Bease ya incluye el paquete Menyoo DX12 4.3.1.';
     }
-    const verFile = m.version_file ? String(m.version_file) : '';
+    // version.txt ya trae la "v" delante y la etiqueta añade "v."
+    const verFile = String(m.version_file || '').trim().replace(/^v\.?\s*/i, '');
     const verHtml = verFile ? ' <span class="menyoo-note">v. <code class="menyoo-path">' + escapeHtml(verFile) + '</code></span>' : '';
     const modsDir = (modsState && modsState.dir) || m.mods_dir || (m.dll_path ? String(m.dll_path).replace(/\\[^\\]+$/, '') : '') || '—';
     const dllPath = m.dll_path || '—';
@@ -6010,6 +6475,7 @@
         renderOnlineBanner();
         renderLaunchState();
         renderMenyooModsCard();
+        if (state) renderHome();
         if (activeTab === 'online') maybeAutoRefreshServers(r);
         if (r.notice && r.notice.id !== onlineNoticeId) { onlineNoticeId = r.notice.id; toast(r.notice.text, r.notice.kind); }
         askIncoming(r.incoming_join);
@@ -6102,6 +6568,7 @@
       }
     }
     renderOnlineRoomCard();
+    openRelayHelp();
     renderOnlineServers();
   }
   function roomCardHtml() {
@@ -6137,6 +6604,13 @@
         '<button class="btn btn-ghost btn-mini" type="button" data-online-action="leave-room" data-sfx="click">Salir</button></div>';
     }
     return '';
+  }
+  function openRelayHelp() {
+    const box = $('#relayHost');
+    const room = onlineState && onlineState.room;
+    const id = room && room.reach && room.reach.relay_hint ? String(room.id) : '';
+    // se abre una sola vez por sala, para no pelear con el usuario si la cierra
+    if (box && id && box.dataset.room !== id) { box.dataset.room = id; box.open = true; }
   }
   function renderOnlineRoomCard() {
     const el = $('#onlineRoomCard');
@@ -6236,6 +6710,701 @@
   }
   function renderOnline() {
     renderOnlineHead();
+  }
+
+  // ---------- SixM (Online > SixM) ----------
+  let sixmState = null;
+  let sixmBusy = false;
+  let sixmQueued = false;
+  let sixmRefreshBusy = false;
+  let sixmAccountBusy = false;
+  let sixmSearch = '';
+  let sixmFavOnly = false;
+  let sixmFilterMode = '';
+  let sixmFilterRegion = '';
+  let sixmFilterLang = '';
+  let sixmConnectMsg = '';
+  let sixmConnectKind = '';
+  let sixmPollTimer = 0;
+  let sixmJoinDismissed = '';
+  let sixmConnecting = false;
+  let onlineSubMode = 'menyoo';
+
+  function sixmJoin() {
+    return (sixmState && sixmState.join && typeof sixmState.join === 'object') ? sixmState.join : null;
+  }
+  function sixmJoinActive() {
+    const j = sixmJoin();
+    return !!(j && j.active);
+  }
+  function sixmSchedulePoll(ms) {
+    clearTimeout(sixmPollTimer);
+    sixmPollTimer = setTimeout(() => {
+      if (activeTab === 'online' && onlineSubMode === 'sixm') loadSixm(false);
+    }, ms || 1100);
+  }
+  function sixmJoinStep(j) {
+    const phase = String((j && j.phase) || '');
+    if (phase === 'connected') return 6;
+    if (['connecting', 'authenticating', 'preparing_character', 'synchronising_world', 'spawning'].indexOf(phase) >= 0) return 5;
+    if (phase === 'admission_required') return 4;
+    if (phase === 'waiting_for_runtime') return 3;
+    if (phase === 'starting_game') return 2;
+    if (phase === 'starting' || phase === 'validating_installation') return 1;
+    return 0;
+  }
+
+  function sixmOfficial(s) {
+    return !!(s && (s.official === true || s.id === 'sixm-official-online'));
+  }
+  function sixmIsFav(id) {
+    const list = (sixmState && Array.isArray(sixmState.favourites)) ? sixmState.favourites : [];
+    return list.indexOf(String(id)) >= 0;
+  }
+  function sixmLauncherFav(id) {
+    const list = (sixmState && Array.isArray(sixmState.launcher_favourites)) ? sixmState.launcher_favourites : [];
+    return list.indexOf(String(id)) >= 0;
+  }
+  function sixmFindServer(id) {
+    const list = (sixmState && Array.isArray(sixmState.servers)) ? sixmState.servers : [];
+    for (let i = 0; i < list.length; i++) {
+      if (list[i] && String(list[i].id) === String(id)) return list[i];
+    }
+    return null;
+  }
+  function sixmUnique(servers, key) {
+    const seen = {};
+    const out = [];
+    (servers || []).forEach(s => {
+      const v = s && typeof s[key] === 'string' ? s[key].trim() : '';
+      if (v && !Object.prototype.hasOwnProperty.call(seen, v)) { seen[v] = 1; out.push(v); }
+    });
+    out.sort((a, b) => a.localeCompare(b, LANG === 'en' ? 'en' : 'es', { sensitivity: 'base' }));
+    return out;
+  }
+  function sixmFillSelect(sel, values) {
+    const el = $(sel);
+    if (!el) return;
+    const cur = el.value;
+    const sig = values.join('\u0001');
+    if (el.__sixmSig !== sig) {
+      el.__sixmSig = sig;
+      const first = el.options[0];
+      const firstLabel = first ? first.textContent : '';
+      el.innerHTML = '<option value="">' + escapeHtml(firstLabel) + '</option>' +
+        values.map(v => '<option value="' + escapeHtml(v) + '">' + escapeHtml(v) + '</option>').join('');
+    }
+    const keep = (cur && values.indexOf(cur) >= 0) ? cur : (values.indexOf(el.value) >= 0 ? el.value : '');
+    if (keep !== el.value) el.value = keep;
+  }
+  function sixmClock(epoch) {
+    const n = numOrNull(epoch);
+    if (!n) return '';
+    try {
+      return new Date(n * 1000).toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'es-ES', { hour: '2-digit', minute: '2-digit' });
+    } catch (_) { return ''; }
+  }
+  function sixmApply(r) {
+    if (r && r.state && r.state.ok) {
+      sixmState = r.state;
+      renderSixm();
+      const j = r.state.join || {};
+      if (j.active || sixmConnecting) sixmSchedulePoll(1100);
+      return true;
+    }
+    return false;
+  }
+  async function loadSixm(force) {
+    if (sixmBusy) { sixmQueued = true; return sixmState; }
+    sixmBusy = true;
+    try {
+      const r = await api('/api/sixm/state');
+      if (r && r.ok) {
+        sixmState = r;
+        renderSixm();
+        const j = r.join || {};
+        if (r.refreshing || (r.login && r.login.pending) || j.active || sixmConnecting) {
+          sixmSchedulePoll(1100);
+        }
+      } else if (!sixmState) {
+        sixmState = {
+          ok: true, installed: false, install: {}, servers: [], favourites: [], launcher_favourites: [],
+          last_server: '', account: { signed_in: false }, login: { pending: false, result: '', error: '' },
+          join: { id: '', active: false, phase: '', message: '', error: '', server_id: '', server_name: '', host: '', port: 0, game_pid: 0 },
+          servers_updated: 0, refreshing: false,
+          servers_error: t((r && (r.message || r.error)) || 'No se pudo cargar SixM.'),
+        };
+        renderSixm();
+      }
+    } finally {
+      sixmBusy = false;
+    }
+    if (sixmQueued) { sixmQueued = false; return loadSixm(false); }
+    return sixmState;
+  }
+  async function sixmRefresh(silent) {
+    if (sixmRefreshBusy) return;
+    sixmRefreshBusy = true;
+    if (sixmState) { sixmState.refreshing = true; renderSixm(); }
+    const r = await api('/api/sixm/refresh', 'POST', {});
+    sixmRefreshBusy = false;
+    const applied = sixmApply(r);
+    if (!applied) {
+      if (sixmState) { sixmState.refreshing = false; renderSixm(); }
+      if (!silent) toast(t((r && (r.message || r.error)) || 'No se pudo actualizar el directorio de SixM.'), 'bad');
+      return;
+    }
+    if (r.ok) {
+      if (!silent) { sfx('click'); toast(t('Directorio de SixM actualizado.'), 'good'); }
+    } else if (!silent) {
+      toast(t((r && (r.message || r.error)) || 'No se pudo actualizar el directorio de SixM.'), 'bad');
+    }
+  }
+  async function sixmToggleFav(id, next) {
+    if (!id) return;
+    const r = await api('/api/sixm/favourite', 'POST', { id: String(id), favourite: !!next });
+    if (sixmApply(r)) sfx(next ? 'click' : 'toggleOff');
+    else toast(t((r && (r.message || r.error)) || 'No se pudo guardar el favorito.'), 'bad');
+  }
+  async function sixmAccountAction(action) {
+    if (sixmAccountBusy) return;
+    sixmAccountBusy = true;
+    try {
+      let r = null;
+      if (action === 'login') {
+        r = await api('/api/sixm/login/start', 'POST', {});
+        if (r && r.ok) {
+          sixmApply(r);
+          toast(t('Se abrió el navegador para iniciar sesión en SixM.'), '');
+          sfx('click');
+        } else {
+          const msg = t((r && (r.message || r.error)) || 'No se pudo iniciar sesión en SixM.');
+          toast(msg, 'bad');
+          sixmApply(r);
+        }
+      } else if (action === 'cancel') {
+        r = await api('/api/sixm/login/cancel', 'POST', {});
+        sixmApply(r);
+        toast(t('Inicio de sesión cancelado.'), '');
+      } else if (action === 'clear') {
+        r = await api('/api/sixm/login/clear', 'POST', {});
+        sixmApply(r);
+      } else if (action === 'logout') {
+        r = await api('/api/sixm/logout', 'POST', {});
+        if (sixmApply(r)) { toast(t('Sesión de SixM cerrada.'), 'good'); sfx('toggleOff'); }
+        else toast(t((r && (r.message || r.error)) || 'No se pudo cerrar la sesión de SixM.'), 'bad');
+      }
+    } finally {
+      sixmAccountBusy = false;
+    }
+  }
+  async function sixmConnect(id) {
+    if (sixmConnecting) return;
+    const s = sixmFindServer(id);
+    if (!s) { toast(t('Ese servidor ya no está en la lista. Actualiza.'), 'bad'); return; }
+    if (!sixmState || !sixmState.installed) {
+      sixmConnectMsg = t('Instala SixM Launcher desde sixm.win para conectarte.');
+      sixmConnectKind = 'bad';
+      renderSixm();
+      toast(sixmConnectMsg, 'bad');
+      return;
+    }
+    if (!s.direct_ready) {
+      sixmConnectMsg = t('Este servidor aún no tiene dirección, puerto y clave TLS para conectarse.');
+      sixmConnectKind = 'bad';
+      renderSixm();
+      toast(sixmConnectMsg, 'bad');
+      return;
+    }
+    if (sixmJoinActive()) {
+      const msg = t('Ya hay una conexión de SixM en curso. Espera o cancela la actual.');
+      toast(msg, 'bad');
+      return;
+    }
+    sixmConnecting = true;
+    sixmConnectMsg = '';
+    sixmConnectKind = '';
+    renderSixm();
+    try {
+      const r = await api('/api/sixm/connect', 'POST', { id: String(id) });
+      if (r && r.state) sixmState = r.state;
+      if (r && r.ok) {
+        sixmJoinDismissed = '';
+        sixmConnectMsg = t((r && r.message) || 'Iniciando conexión directa con SixM…');
+        sixmConnectKind = 'good';
+        toast(sixmConnectMsg, 'good');
+        sfx('click');
+      } else {
+        sixmConnectMsg = t((r && (r.message || r.error)) || 'No se pudo conectar con SixM.');
+        sixmConnectKind = 'bad';
+        toast(sixmConnectMsg, 'bad');
+      }
+    } finally {
+      sixmConnecting = false;
+      renderSixm();
+      if (sixmJoinActive()) sixmSchedulePoll(900);
+    }
+  }
+  async function sixmConnectDirect() {
+    if (sixmConnecting) return;
+    const d = sixmManualData();
+    if (d.error) { setStatusText('#sixmDirectStatus', t(d.error), 'bad'); return; }
+    if (!sixmState || !sixmState.installed) {
+      const msg = t('Instala SixM Launcher desde sixm.win para conectarte.');
+      setStatusText('#sixmDirectStatus', msg, 'bad');
+      toast(msg, 'bad');
+      return;
+    }
+    if (sixmJoinActive()) {
+      const msg = t('Ya hay una conexión de SixM en curso. Espera o cancela la actual.');
+      setStatusText('#sixmDirectStatus', msg, 'bad');
+      toast(msg, 'bad');
+      return;
+    }
+    sixmConnecting = true;
+    sixmConnectMsg = '';
+    sixmConnectKind = '';
+    setStatusText('#sixmDirectStatus', t('Iniciando conexión directa con SixM…'), '');
+    renderSixm();
+    try {
+      const r = await api('/api/sixm/connect', 'POST', { host: d.host, port: d.port, tls_pin: d.pin, name: d.host + ':' + d.port });
+      if (r && r.state) sixmState = r.state;
+      if (r && r.ok) {
+        sixmJoinDismissed = '';
+        sixmConnectMsg = t((r && r.message) || 'Iniciando conexión directa con SixM…');
+        sixmConnectKind = 'good';
+        setStatusText('#sixmDirectStatus', sixmConnectMsg, 'good');
+        toast(sixmConnectMsg, 'good');
+        sfx('click');
+      } else {
+        const msg = t((r && (r.message || r.error)) || 'No se pudo conectar con SixM.');
+        sixmConnectMsg = msg;
+        sixmConnectKind = 'bad';
+        setStatusText('#sixmDirectStatus', msg, 'bad');
+        toast(msg, 'bad');
+      }
+    } finally {
+      sixmConnecting = false;
+      renderSixm();
+      if (sixmJoinActive()) sixmSchedulePoll(900);
+    }
+  }
+  async function sixmJoinCancel() {
+    const r = await api('/api/sixm/join/cancel', 'POST', {});
+    if (r && r.state) sixmState = r.state;
+    if (r && r.ok) {
+      sixmConnectMsg = t((r && r.message) || 'Cancelando conexión con SixM…');
+      sixmConnectKind = '';
+      toast(sixmConnectMsg, '');
+      sfx('toggleOff');
+    } else {
+      const msg = t((r && (r.message || r.error)) || 'No se pudo cancelar la conexión de SixM.');
+      sixmConnectMsg = msg;
+      sixmConnectKind = 'bad';
+      toast(msg, 'bad');
+    }
+    renderSixm();
+    sixmSchedulePoll(700);
+  }
+  function sixmJoinDismiss() {
+    const j = sixmJoin();
+    if (j && j.active) return;
+    sixmJoinDismissed = String((j && j.id) || 'dismissed');
+    renderSixmJoin();
+  }
+  function sixmJoinRetry() {
+    const j = sixmJoin();
+    if (!j || j.active) return;
+    if (j.server_id && j.server_id !== 'manual') { sixmConnect(j.server_id); return; }
+    if (j.server_id === 'manual') sixmConnectDirect();
+  }
+  function sixmFillDirect(s, quiet) {
+    if (!s) return;
+    const h = $('#sixmDirectHost'), p = $('#sixmDirectPort'), pin = $('#sixmDirectPin');
+    if (h) h.value = s.host || '';
+    if (p) p.value = s.port ? String(s.port) : '';
+    if (pin) pin.value = s.tls_pin || '';
+    const card = $('.sixm-direct');
+    if (card && !quiet && card.scrollIntoView) { try { card.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (_) { /* noop */ } }
+    if (!quiet) setStatusText('#sixmDirectStatus', t('Datos del servidor cargados. Revísalos y pulsa «Conectar directo».'), '');
+  }
+  async function sixmCopyRaw(text, okMsg) {
+    if (!text) return;
+    const ok = await copyText(text, true);
+    if (ok) { toast(okMsg || t('Copiado.'), 'good'); sfx('click'); }
+    else toast(t('No se pudo copiar. Selecciona el texto y cópialo a mano.'), 'bad');
+  }
+  async function sixmCopyRow(s) {
+    if (!s) return;
+    if (!s.direct_ready) { toast(t('Este servidor no tiene dirección, puerto y clave TLS publicados.'), 'bad'); return; }
+    sixmFillDirect(s, true);
+    await sixmCopyRaw(String(s.host || '') + ':' + String(s.port || '') + '\n' + String(s.tls_pin || ''),
+      t('Copiado: dirección, puerto y clave TLS.'));
+    setStatusText('#sixmDirectStatus', t('Datos copiados al portapapeles.'), 'good');
+  }
+  function sixmManualData() {
+    const hostEl = $('#sixmDirectHost'), portEl = $('#sixmDirectPort'), pinEl = $('#sixmDirectPin');
+    const host = String((hostEl && hostEl.value) || '').trim();
+    const portTxt = String((portEl && portEl.value) || '').trim();
+    const port = /^\d{1,5}$/.test(portTxt) ? parseInt(portTxt, 10) : 0;
+    const pin = String((pinEl && pinEl.value) || '').trim();
+    if (!host || !/^[A-Za-z0-9.\-:\[\]]{1,253}$/.test(host)) return { error: 'Escribe una dirección válida (sin espacios).' };
+    if (!(port >= 1 && port <= 65535)) return { error: 'Escribe un puerto entre 1 y 65535.' };
+    if (!/^sha256\/[A-Za-z0-9+\/=]{40,64}$/.test(pin)) return { error: 'La clave TLS debe empezar por «sha256/».' };
+    return { host: host, port: port, pin: pin, text: host + ':' + port + (pin ? '\n' + pin : '') };
+  }
+  async function sixmCopyManual() {
+    const d = sixmManualData();
+    if (d.error) { setStatusText('#sixmDirectStatus', t(d.error), 'bad'); return; }
+    await sixmCopyRaw(d.text, t('Copiado: dirección, puerto y clave TLS.'));
+    setStatusText('#sixmDirectStatus', t('Datos copiados al portapapeles.'), 'good');
+  }
+  async function sixmOpenLauncher() {
+    const r = await api('/api/sixm/open_launcher', 'POST', {});
+    if (r && r.state) sixmState = r.state;
+    if (r && r.ok) {
+      setStatusText('#sixmDirectStatus', t('Se abrió el launcher de SixM.'), 'good');
+      toast(t('Se abrió el launcher de SixM.'), 'good');
+      sfx('click');
+    } else {
+      const msg = t((r && (r.message || r.error)) || 'No se pudo abrir el launcher de SixM.');
+      setStatusText('#sixmDirectStatus', msg, 'bad');
+      toast(msg, 'bad');
+    }
+    renderSixm();
+  }
+  function renderSixmInstall() {
+    const box = $('#sixmInstallBadges');
+    const note = $('#sixmInstallNote');
+    const st = sixmState;
+    if (!st) return;
+    const inst = st.install || {};
+    const badges = [];
+    if (st.installed) {
+      badges.push('<span class="sixm-badge good"><i></i><span>' + escapeHtml(t('Launcher SixM')) + '</span>' + (inst.version ? ' <b>' + escapeHtml(String(inst.version)) + '</b>' : '') + '</span>');
+      badges.push('<span class="sixm-badge ' + (inst.protocol ? 'good' : 'warn') + '"><i></i>' + escapeHtml(inst.protocol ? t('Enlace directo sixm:// listo') : t('Enlace sixm:// no registrado')) + '</span>');
+    } else {
+      badges.push('<span class="sixm-badge warn"><i></i>' + escapeHtml(t('SixM Launcher no detectado')) + '</span>');
+    }
+    const count = Array.isArray(st.servers) ? st.servers.length : 0;
+    badges.push('<span class="sixm-badge"><i></i>' + escapeHtml(t('Servidores')) + ': ' + count + '</span>');
+    setHTMLIfChanged(box, badges.join(''));
+    if (note) {
+      if (st.installed) {
+        note.classList.add('hidden');
+        note.innerHTML = '';
+        note.__html = '';
+      } else {
+        note.classList.remove('hidden');
+        setHTMLIfChanged(note, escapeHtml(t('No se detectó SixM Launcher en este PC. Instálalo desde')) +
+          ' <a href="https://sixm.win/" target="_blank" rel="noopener noreferrer">sixm.win</a> ' +
+          escapeHtml(t('para conectarte; el directorio se puede ver igualmente.')));
+      }
+    }
+    const statusEl = $('#sixmStatus');
+    if (statusEl) {
+      if (sixmConnectMsg) {
+        statusEl.textContent = sixmConnectMsg;
+        statusEl.className = 'online-status ' + (sixmConnectKind || '');
+      } else {
+        statusEl.textContent = '';
+        statusEl.className = 'online-status hidden';
+      }
+    }
+  }
+  function renderSixmAccount() {
+    const host = $('#sixmAccountCard');
+    if (!host || !sixmState) return;
+    const st = sixmState;
+    const acc = st.account || { signed_in: false };
+    const login = st.login || {};
+    let html = '';
+    if (login.pending) {
+      html = '<div class="sixm-waiting"><i></i><div><strong>' + escapeHtml(t('Esperando autorización en el navegador…')) + '</strong>' +
+        '<p class="sixm-card-sub">' + escapeHtml(t('Inicia sesión en sixm.win y autoriza el acceso al launcher. Bease recibe la respuesta en tu PC.')) + '</p></div></div>' +
+        '<div class="sixm-account-actions"><button class="btn btn-ghost btn-mini" type="button" data-sixm-account="cancel" data-sfx="click">' + escapeHtml(t('Cancelar')) + '</button></div>';
+    } else if (acc.signed_in && acc.user) {
+      const u = acc.user;
+      const name = String(u.display_name || 'Cuenta SixM');
+      const avatar = /^https?:\/\//i.test(String(u.avatar || '')) ? String(u.avatar) : '';
+      html = '<div class="online-profile">' + avatarHtml(avatar, name, 'online-avatar') +
+        '<div class="online-profile-main"><strong>' + escapeHtml(name) + '</strong>' +
+        (u.player_id ? '<span>' + escapeHtml(t('ID de jugador')) + ': ' + escapeHtml(String(u.player_id)) + '</span>' : '<span>' + escapeHtml(t('Cuenta SixM')) + '</span>') +
+        '</div><div class="online-chips"><span class="otag good">' + escapeHtml(t('Sesión iniciada')) + '</span></div>' +
+        '<button class="btn btn-ghost btn-mini" type="button" data-sixm-account="logout" data-sfx="click">' + escapeHtml(t('Cerrar sesión')) + '</button></div>';
+    } else {
+      if (login.error) html += '<div class="sixm-login-error">' + escapeHtml(String(login.error)) + '</div>';
+      html += '<div class="online-profile"><span class="sixm-mark" aria-hidden="true">VI</span>' +
+        '<div class="online-profile-main"><strong>' + escapeHtml(t('Tu cuenta de SixM')) + '</strong>' +
+        '<span>' + escapeHtml(t('Inicia sesión con el navegador para conectar tu perfil y entrar como tú en los servidores.')) + '</span></div>' +
+        '<div class="sixm-account-actions"><button class="btn btn-primary btn-mini" type="button" data-sixm-account="login" data-sfx="click">' + escapeHtml(t('Iniciar sesión con SixM')) + '</button>' +
+        (login.error ? '<button class="btn btn-ghost btn-mini" type="button" data-sixm-account="clear" data-sfx="click">' + escapeHtml(t('Cerrar aviso')) + '</button>' : '') +
+        '</div></div>';
+    }
+    setHTMLIfChanged(host, html, () => wireAvatarFallbacks(host));
+  }
+  function renderSixmJoin() {
+    const host = $('#sixmJoinCard');
+    if (!host) return;
+    const j = sixmJoin();
+    const id = String((j && j.id) || '');
+    if (!j || (!j.active && !j.phase) || (!j.active && id && id === sixmJoinDismissed)) {
+      host.classList.add('hidden');
+      host.innerHTML = '';
+      host.__html = '';
+      return;
+    }
+    host.classList.remove('hidden');
+    const phase = String(j.phase || '');
+    const active = !!j.active;
+    const failed = phase === 'failed';
+    const done = phase === 'connected';
+    const ended = phase === 'disconnected' || phase === 'ended';
+    const step = sixmJoinStep(j);
+    const pct = (failed || ended) ? 100 : (step > 0 ? Math.min(100, Math.round(step * 100 / 6)) : 8);
+    const spinnerCls = failed ? ' failed' : ((done || ended) ? ' done' : '');
+    const progressCls = failed ? ' failed' : (done ? ' done' : '');
+    const title = String(j.server_name || t('Servidor SixM'));
+    const rawMsg = failed ? (j.error || j.message || '') : (j.message || (active ? 'Iniciando conexión directa con SixM…' : ''));
+    const msg = t(String(rawMsg));
+    const addr = (j.host ? String(j.host) : '') + (j.port ? ':' + String(j.port) : '');
+    let actions = '';
+    if (active) {
+      const label = phase === 'connected' ? t('Desconectar') : t('Cancelar conexión');
+      actions += '<button class="btn btn-ghost btn-mini" type="button" data-sixm-join-cancel data-sfx="click">' + escapeHtml(label) + '</button>';
+      actions += '<span class="sixm-join-hint">' + escapeHtml(t('Puedes seguir usando Bease; la conexión continúa en segundo plano.')) + '</span>';
+    } else {
+      if (failed && (j.server_id || j.host)) actions += '<button class="btn btn-primary btn-mini" type="button" data-sixm-join-retry data-sfx="click">' + escapeHtml(t('Reintentar')) + '</button>';
+      actions += '<button class="btn btn-ghost btn-mini" type="button" data-sixm-join-dismiss data-sfx="click">' + escapeHtml(t('Cerrar')) + '</button>';
+    }
+    const html = '<div class="sixm-join-head"><span class="sixm-join-spinner' + spinnerCls + '" aria-hidden="true"></span>' +
+      '<div class="sixm-join-body"><strong>' + escapeHtml(t('Conexión directa') + ' · ' + title) + '</strong>' +
+      '<p>' + escapeHtml(msg) + '</p>' +
+      (addr ? '<span class="sixm-join-meta">' + escapeHtml(addr) + (j.game_pid ? ' · PID ' + escapeHtml(String(j.game_pid)) : '') + '</span>' : '') +
+      '</div></div>' +
+      '<div class="sixm-join-progress' + progressCls + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>' +
+      (actions ? '<div class="sixm-join-actions">' + actions + '</div>' : '');
+    setHTMLIfChanged(host, html);
+  }
+  function renderSixmLast() {
+    const host = $('#sixmLastCard');
+    if (!host || !sixmState) return;
+    const st = sixmState;
+    const lastId = String(st.last_server || '');
+    const last = lastId ? sixmFindServer(lastId) : null;
+    const j = st.join || {};
+    const busyJoin = !!(j.active || sixmConnecting);
+    let html = '';
+    if (last) {
+      const isThis = !!(j.active && String(j.server_id || '') === String(last.id));
+      const label = isThis ? t('Conectando…') : t('Reconectar');
+      html = '<div class="sixm-last-head"><span class="sixm-card-title">' + escapeHtml(t('Último servidor')) + '</span>' +
+        '<button class="btn btn-primary btn-mini" type="button" data-sixm-join="' + escapeHtml(String(last.id)) + '"' + (busyJoin ? ' disabled' : '') + ' data-sfx="click">' + escapeHtml(label) + '</button></div>' +
+        '<strong>' + escapeHtml(String(last.name || 'Servidor SixM')) + '</strong>' +
+        '<p class="sixm-card-sub">' + escapeHtml(sixmOfficial(last) ? t('Servidor oficial de SixM') : String(last.address || '')) + '</p>';
+    } else {
+      html = '<span class="sixm-card-title">' + escapeHtml(t('Último servidor')) + '</span>' +
+        '<p class="sixm-card-sub">' + escapeHtml(lastId ? t('Ese servidor ya no aparece en el directorio de SixM.') : t('Todavía no has abierto ningún servidor desde Bease.')) + '</p>';
+    }
+    setHTMLIfChanged(host, html);
+  }
+  function sixmRowHtml(s) {
+    const id = String(s.id || '');
+    const official = sixmOfficial(s);
+    const fav = sixmIsFav(id);
+    const players = numOrNull(s.players) || 0;
+    const cap = numOrNull(s.capacity) || 0;
+    const pct = cap > 0 ? Math.max(0, Math.min(100, Math.round(100 * players / cap))) : 0;
+    const full = !!(cap > 0 && players >= cap);
+    const tags = [];
+    if (official) tags.push('<span class="otag gold">' + escapeHtml(t('Oficial')) + '</span>');
+    if (sixmLauncherFav(id)) tags.push('<span class="otag">' + escapeHtml(t('Favorito en SixM')) + '</span>');
+    if (s.gamemode) tags.push('<span class="otag">' + escapeHtml(String(s.gamemode)) + '</span>');
+    if (s.language) tags.push('<span class="otag">' + escapeHtml(String(s.language)) + '</span>');
+    if (s.region) tags.push('<span class="otag">' + escapeHtml(String(s.region)) + '</span>');
+    (Array.isArray(s.tags) ? s.tags : []).slice(0, 4).forEach(x => { if (x) tags.push('<span class="otag">' + escapeHtml(String(x)) + '</span>'); });
+    if (full) tags.push('<span class="otag bad">' + escapeHtml(t('Lleno')) + '</span>');
+    const meta = [];
+    if (s.address) meta.push(escapeHtml(t('Dirección')) + ' <b>' + escapeHtml(String(s.address)) + '</b>');
+    if (s.version) meta.push(escapeHtml(t('Versión')) + ' <b>' + escapeHtml(String(s.version)) + '</b>');
+    const seen = sixmClock(s.last_seen);
+    if (seen) meta.push(escapeHtml(t('Visto')) + ' <b>' + escapeHtml(seen) + '</b>');
+    const j = (sixmState && sixmState.join) || {};
+    const busyJoin = !!(j.active || sixmConnecting);
+    const isThis = !!(j.active && String(j.server_id || '') === id);
+    const primaryLabel = isThis ? t('Conectando…') : t('Conectar');
+    const joinTitle = official ? t('Conecta y juega en el servidor oficial de SixM') : t('Conecta directamente a este servidor de SixM');
+    let actions = '<button type="button" class="sixm-star' + (fav ? ' on' : '') + '" data-sixm-fav="' + escapeHtml(id) + '" aria-pressed="' + (fav ? 'true' : 'false') + '" title="' + escapeHtml(fav ? t('Quitar de favoritos') : t('Añadir a favoritos')) + '" data-sfx="click">' + (fav ? '★' : '☆') + '</button>';
+    actions += '<button type="button" class="btn btn-primary btn-mini" data-sixm-join="' + escapeHtml(id) + '" title="' + escapeHtml(joinTitle) + '"' + (busyJoin ? ' disabled' : '') + ' data-sfx="click">' + escapeHtml(primaryLabel) + '</button>';
+    if (s.direct_ready) actions += '<button type="button" class="btn btn-ghost btn-mini" data-sixm-copy="' + escapeHtml(id) + '" data-sfx="click">' + escapeHtml(t('Copiar')) + '</button>';
+    actions += '<button type="button" class="btn btn-ghost btn-mini" data-sixm-fill="' + escapeHtml(id) + '" data-sfx="click">' + escapeHtml(t('Datos')) + '</button>';
+    return '<div class="online-row sixm-row" data-sixm-row="' + escapeHtml(id) + '">' +
+      avatarHtml(s.icon || '', s.name || 'SixM', 'online-row-ico server sixm-ico') +
+      '<div class="online-row-main"><div class="online-row-title"><strong>' + escapeHtml(String(s.name || 'Servidor SixM')) + '</strong></div>' +
+      (s.description ? '<div class="online-row-sub">' + escapeHtml(String(s.description)) + '</div>' : '') +
+      '<div class="online-tags">' + tags.join('') + '</div>' +
+      (meta.length ? '<div class="online-meta">' + meta.map(m => '<span>' + m + '</span>').join('') + '</div>' : '') +
+      '</div>' +
+      '<div class="online-row-side sixm-row-side">' +
+      '<span class="online-players">' + escapeHtml(t('Jugadores') + ': ' + players + (cap > 0 ? '/' + cap : '')) + '</span>' +
+      '<div class="online-mini-bar' + (full ? ' full' : '') + '"><i style="width:' + pct + '%"></i></div>' +
+      '<div class="sixm-row-actions">' + actions + '</div>' +
+      '</div></div>';
+  }
+  function sixmFilteredServers() {
+    const st = sixmState;
+    let list = (st && Array.isArray(st.servers)) ? st.servers.slice() : [];
+    if (sixmFavOnly) list = list.filter(s => sixmIsFav(s.id));
+    if (sixmFilterMode) list = list.filter(s => String(s.gamemode || '') === sixmFilterMode);
+    if (sixmFilterRegion) list = list.filter(s => String(s.region || '') === sixmFilterRegion);
+    if (sixmFilterLang) list = list.filter(s => String(s.language || '') === sixmFilterLang);
+    const q = sixmSearch.trim().toLowerCase();
+    if (q) {
+      list = list.filter(s => {
+        const hay = [s.name, s.description, s.region, s.language, s.gamemode, s.address, s.version, s.id].concat(Array.isArray(s.tags) ? s.tags : []).join(' ').toLowerCase();
+        return q.split(/\s+/).every(part => hay.indexOf(part) >= 0);
+      });
+    }
+    return list;
+  }
+  function renderSixmList() {
+    const host = $('#sixmServersList');
+    const meta = $('#sixmServersMeta');
+    const errEl = $('#sixmServersError');
+    const btn = $('#btnSixmRefresh');
+    if (!host) return;
+    const st = sixmState;
+    if (!st) {
+      if (meta) meta.textContent = t('Cargando…');
+      if (errEl) { errEl.classList.add('hidden'); errEl.innerHTML = ''; errEl.__html = ''; }
+      setHTMLIfChanged(host, '<div class="online-empty">' + escapeHtml(t('Cargando servidores de SixM…')) + '</div>');
+      return;
+    }
+    const servers = Array.isArray(st.servers) ? st.servers : [];
+    const busy = !!(st.refreshing || sixmRefreshBusy);
+    if (btn) { btn.disabled = busy; btn.classList.toggle('refreshing', busy); }
+    if (meta) {
+      if (busy) meta.textContent = t('Actualizando directorio de SixM…');
+      else {
+        const upd = numOrNull(st.servers_updated);
+        let when = '';
+        if (upd) { try { when = new Date(upd * 1000).toLocaleTimeString(LANG === 'en' ? 'en-GB' : 'es-ES', { hour: '2-digit', minute: '2-digit' }); } catch (_) { when = ''; } }
+        meta.textContent = String(servers.length) + ' ' + t(servers.length === 1 ? 'servidor' : 'servidores') + (when ? (' · ' + t('actualizado') + ' ' + when) : '');
+      }
+    }
+    const err = st.servers_error || '';
+    if (errEl) {
+      if (err && !busy) {
+        errEl.classList.remove('hidden');
+        errEl.className = 'online-status bad';
+        setHTMLIfChanged(errEl, escapeHtml(String(err)) + ' <button class="btn btn-ghost btn-mini" type="button" data-sixm-retry data-sfx="click">' + escapeHtml(t('Reintentar')) + '</button>');
+      } else {
+        errEl.classList.add('hidden');
+        errEl.innerHTML = '';
+        errEl.__html = '';
+      }
+    }
+    const filtered = sixmFilteredServers();
+    let html = '';
+    if (busy && !servers.length && !err) html = '<div class="online-empty">' + escapeHtml(t('Actualizando directorio de SixM…')) + '</div>';
+    else if (!servers.length) html = '<div class="online-empty">' + escapeHtml(err ? t('No se pudo cargar el directorio de SixM. Pulsa «Reintentar».') : t('No hay servidores de SixM disponibles ahora mismo. Actualiza la lista.')) + '</div>';
+    else if (!filtered.length) {
+      const anyFilter = sixmSearch.trim() || sixmFavOnly || sixmFilterMode || sixmFilterRegion || sixmFilterLang;
+      html = '<div class="online-empty">' + escapeHtml(anyFilter ? t('Ningún servidor de SixM coincide con los filtros.') : t('No hay servidores de SixM disponibles ahora mismo.')) + '</div>';
+    } else html = filtered.map(sixmRowHtml).join('');
+    setHTMLIfChanged(host, html, () => wireAvatarFallbacks(host));
+  }
+  function renderSixm() {
+    if (!sixmState) return;
+    renderSixmInstall();
+    renderSixmJoin();
+    renderSixmAccount();
+    renderSixmLast();
+    const servers = Array.isArray(sixmState.servers) ? sixmState.servers : [];
+    sixmFillSelect('#sixmFilterMode', sixmUnique(servers, 'gamemode'));
+    sixmFillSelect('#sixmFilterRegion', sixmUnique(servers, 'region'));
+    sixmFillSelect('#sixmFilterLang', sixmUnique(servers, 'language'));
+    const elMode = $('#sixmFilterMode'), elRegion = $('#sixmFilterRegion'), elLang = $('#sixmFilterLang');
+    sixmFilterMode = elMode ? elMode.value : '';
+    sixmFilterRegion = elRegion ? elRegion.value : '';
+    sixmFilterLang = elLang ? elLang.value : '';
+    const favSwitch = $('#sixmFavOnly');
+    if (favSwitch) favSwitch.checked = sixmFavOnly;
+    renderSixmList();
+  }
+  function setOnlineSubMode(mode) {
+    onlineSubMode = mode === 'sixm' ? 'sixm' : 'menyoo';
+    const isSixm = onlineSubMode === 'sixm';
+    const subMenyoo = $('#onlineSubMenyoo'), subSixm = $('#onlineSubSixm');
+    if (subMenyoo) subMenyoo.classList.toggle('hidden', isSixm);
+    if (subSixm) subSixm.classList.toggle('hidden', !isSixm);
+    $$('.online-subtab').forEach(b => {
+      const on = (b.dataset.onlineMode === onlineSubMode);
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    const relays = $('#onlineRelays'), refresh = $('#btnOnlineRefresh');
+    if (relays) relays.classList.toggle('hidden', isSixm);
+    if (refresh) refresh.classList.toggle('hidden', isSixm);
+    if (isSixm) {
+      loadSixm(true).then(st => {
+        if (!st) return;
+        if (sixmJoinActive()) sixmSchedulePoll(1000);
+        if (!(Array.isArray(st.servers) && st.servers.length) && !st.refreshing && !st.servers_error) sixmRefresh(true);
+      });
+    } else {
+      clearTimeout(sixmPollTimer);
+    }
+  }
+  function initSixmEvents() {
+    $$('.online-subtab').forEach(btn => btn.addEventListener('click', () => {
+      setOnlineSubMode(btn.dataset.onlineMode || 'menyoo');
+      sfx('click');
+    }));
+    const search = $('#sixmServerSearch');
+    if (search) search.addEventListener('input', () => { sixmSearch = search.value || ''; renderSixmList(); });
+    [['#sixmFilterMode', 'mode'], ['#sixmFilterRegion', 'region'], ['#sixmFilterLang', 'lang']].forEach(([sel, key]) => {
+      const el = $(sel);
+      if (el) el.addEventListener('change', () => {
+        if (key === 'mode') sixmFilterMode = el.value || '';
+        else if (key === 'region') sixmFilterRegion = el.value || '';
+        else sixmFilterLang = el.value || '';
+        renderSixmList();
+      });
+    });
+    const favSwitch = $('#sixmFavOnly');
+    if (favSwitch) favSwitch.addEventListener('change', () => { sixmFavOnly = !!favSwitch.checked; renderSixmList(); });
+    const rbtn = $('#btnSixmRefresh');
+    if (rbtn) rbtn.addEventListener('click', () => sixmRefresh(false));
+    const root = $('#onlineSubSixm');
+    if (root) {
+      root.addEventListener('click', (ev) => {
+        const el = ev.target instanceof Element ? ev.target : null;
+        if (!el) return;
+        const join = el.closest('[data-sixm-join]');
+        if (join && !join.disabled) { sixmConnect(join.dataset.sixmJoin); return; }
+        const fav = el.closest('[data-sixm-fav]');
+        if (fav) { sixmToggleFav(fav.dataset.sixmFav, !sixmIsFav(fav.dataset.sixmFav)); return; }
+        const fill = el.closest('[data-sixm-fill]');
+        if (fill) { const s = sixmFindServer(fill.dataset.sixmFill); if (s) sixmFillDirect(s, false); return; }
+        const copy = el.closest('[data-sixm-copy]');
+        if (copy) { const s = sixmFindServer(copy.dataset.sixmCopy); if (s) sixmCopyRow(s); return; }
+        const acc = el.closest('[data-sixm-account]');
+        if (acc) { sixmAccountAction(acc.dataset.sixmAccount); return; }
+        if (el.closest('[data-sixm-retry]')) { sixmRefresh(false); return; }
+        if (el.closest('#btnSixmConnectDirect')) { sixmConnectDirect(); return; }
+        if (el.closest('[data-sixm-join-cancel]')) { sixmJoinCancel(); return; }
+        if (el.closest('[data-sixm-join-dismiss]')) { sixmJoinDismiss(); return; }
+        if (el.closest('[data-sixm-join-retry]')) { sixmJoinRetry(); return; }
+        if (el.closest('#btnSixmDirectCopy')) { sixmCopyManual(); return; }
+        if (el.closest('#btnSixmOpenLauncher')) { sixmOpenLauncher(); return; }
+      });
+    }
+    ['#sixmDirectHost', '#sixmDirectPort', '#sixmDirectPin'].forEach(sel => {
+      const inp = $(sel);
+      if (inp) inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); sixmConnectDirect(); } });
+    });
+    loadSixm(false);
   }
 
   // ---------- render Amigos ----------
@@ -6340,7 +7509,6 @@
     }
     return '';
   }
-  let discordInviteBusy = {};
   function friendRowHtml(f) {
     const id = String(f.id == null ? '' : f.id);
     const name = f.display_name || f.username || 'Amigo';
@@ -6353,11 +7521,11 @@
     const roomOwner = !!(onlineState && onlineState.room && onlineState.room.is_host !== false);
     const tags = [];
     if (inRoom) {
-      tags.push('<span class="otag good">Jugando con Bease</span>');
+      tags.push('<span class="otag good">Jugando el juego con Bease</span>');
       if (f.room_name) tags.push('<span class="otag gold">' + escapeHtml(f.room_name) + '</span>');
       if (full) tags.push('<span class="otag bad">Lleno</span>');
     } else if (kind === 'solo') {
-      tags.push('<span class="otag violet">Jugando en solitario</span>');
+      tags.push('<span class="otag violet">Jugando la historia</span>');
     } else if (kind === 'launcher') {
       tags.push('<span class="otag">En el launcher</span>');
     } else {
@@ -7091,6 +8259,30 @@
     loadOnline(true);
     return true;
   }
+  async function doRegisterCode() {
+    const input = $('#relayCode');
+    const code = String((input && input.value) || '').trim();
+    if (!code) { setStatusText('#relayStatus', 'Escribe el código de la sala.', 'bad'); sfx('error'); return; }
+    if (!onlineLoggedIn()) { await gateOnline(null); return; }
+    if (!menyooReady()) { blockMenyooForOnline(); return; }
+    if (onlineRoomBusy) return;
+    onlineRoomBusy = true;
+    const r = await api('/api/online/room/register', 'POST', { code });
+    onlineRoomBusy = false;
+    if (!r || !r.ok) {
+      if (handleDiscordRequired(r, null) || handleMenyooRequired(r)) return;
+      const msg = (r && (r.message || r.error)) || 'No se pudo registrar el código.';
+      setStatusText('#relayStatus', msg, 'bad'); toast(msg, 'bad'); sfx('error');
+      return;
+    }
+    if (r.room && onlineState) { onlineState.room = r.room; onlineState.pending_join = null; }
+    onlineLocalPending = null;
+    setStatusText('#relayStatus', r.message || 'Código registrado.', 'good');
+    toast(r.message || 'Código registrado.', 'good');
+    sfx('toggleOn');
+    renderOnline(); renderFriends();
+    loadOnline(true);
+  }
   function inviteText(code) {
     return (LANG === 'en'
       ? 'Join my Bease room: open Bease > Online > Join by code and paste this code: '
@@ -7147,22 +8339,27 @@
     onlineTimer = setInterval(() => {
       if (onlinePaused()) return;
       if (!onlineState) { loadOnline(false); return; }
-      if (activeTab === 'online' || activeTab === 'friends' || onlineActive()) loadOnline(false);
+      if (activeTab === 'online' || activeTab === 'friends' || activeTab === 'home' || onlineActive()) loadOnline(false);
       else if (onlineState.discord && (onlineState.discord.login_pending || onlineState.discord.logged_in)) loadOnline(false);
+      if (activeTab === 'online' && onlineSubMode === 'sixm') loadSixm(false);
     }, ONLINE_POLL_MS);
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) return;
       if (onlineState && (activeTab === 'online' || activeTab === 'friends' || onlineActive() || (onlineState.discord && onlineState.discord.login_pending))) loadOnline(true);
+      if (activeTab === 'online' && onlineSubMode === 'sixm') loadSixm(true);
       renderFriendsList();
     });
     window.addEventListener('focus', () => {
       renderFriendsList();
       if (activeTab === 'online' || activeTab === 'friends') loadOnline(true);
+      if (activeTab === 'online' && onlineSubMode === 'sixm') loadSixm(true);
     });
   }
   function initOnlineEvents() {
     const refresh = $('#btnOnlineRefresh');
     if (refresh) refresh.addEventListener('click', () => { refreshOnlineServers(false); });
+    const regBtn = $('#btnRegisterCode');
+    if (regBtn) regBtn.addEventListener('click', doRegisterCode);
     const createBtn = $('#btnCreateRoom');
     if (createBtn) createBtn.addEventListener('click', () => {
       const name = String(($('#roomName') || {}).value || '').trim();
@@ -7339,6 +8536,21 @@
   let pollTimer = 0;
   let pollBusy = false;
 
+  let uiBuilt = false;
+  function buildFromState() {
+    uiBuilt = true;
+    buildSettings();
+    buildF10();
+    syncSettingsUI(true);
+    renderAll();
+    switchTab(activeTab, { silent: true });
+    positionIndicator();
+    loadHardware(false);
+    loadPresets();
+    loadCustomConfigs();
+    loadVodkaStatus();
+  }
+
   async function refreshState(force = false) {
     const r = await api('/api/state');
     if (!r || !r.ok) return false;
@@ -7352,6 +8564,7 @@
     for (const s of catalog) {
       if (!(s.key in draft)) draft[s.key] = (state.settings && state.settings[s.key]) ?? '';
     }
+    if (!uiBuilt) buildFromState();
     syncSettingsUI(force);
     renderAll();
     if (force && rawLoaded) {
@@ -7499,6 +8712,7 @@
     initKeys();
     initModal();
     initCustomConfigsEvents();
+    $('#btnOptScan')?.addEventListener('click', scanOptimize);
     initWindowControls();
     initTabs();
     initSettingsEvents();
@@ -7518,6 +8732,7 @@
     initVodkaEvents();
     initWizardEvents();
     initOnlineEvents();
+    initSixmEvents();
     initHomeCheats();
 
     // Arranque rapido: sin inyeccion del servidor, aplicar la cache local antes de esperar a /api/prefs.
@@ -7528,6 +8743,8 @@
         applyPrefs();
       }
     }
+
+    initIntroSkip();
 
     const [st, cat, pr, up, cfg] = await Promise.all([
       api('/api/state'),
@@ -7553,18 +8770,7 @@
     }
     applyUpdatesData(up);
 
-    if (state) {
-      buildSettings();
-      buildF10();
-      syncSettingsUI(true);
-      renderAll();
-      switchTab('home', { silent: true });
-      positionIndicator();
-      loadHardware(false);
-      loadPresets();
-      loadCustomConfigs();
-      loadVodkaStatus();
-    }
+    if (state) buildFromState();
     tickClock();
     setInterval(tickClock, 20000);
     pollTimer = setInterval(pollState, 5000);
@@ -7572,11 +8778,10 @@
     startOnlinePoll();
     loadOnline(false);
     if (prefs.christmas) buildGarland();
-    refreshMaxIcon();
     runIntro();
     checkFeedback();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncHeroWidth);
-    window.addEventListener('resize', syncHeroWidth);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { syncHeroWidth(); syncNoticesHeight(); });
+    window.addEventListener('resize', () => { syncHeroWidth(); syncNoticesHeight(); });
   }
 
   init();
