@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.0",
+    "date": "2026-12-22",
+    "title": "Bease 0.5",
+    "changes": [
+      "Bease 0.5: VODKA 0.9 oficial, preset «Ultra rendimiento» rehecho para gastar mucha menos VRAM, launcher Larp More Better, Menyoo con arreglos de cuelgues, de pasajeros y de la salida del coche, y AmericasM que se instala solo al pulsar Jugar."
+    ]
+  },
+  {
     "version": "0.4.30",
     "date": "2026-12-22",
     "title": "Larp More Better en los launchers",
