@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.13",
+    "date": "2026-12-22",
+    "title": "Hotfix: imported saves not loading",
+    "changes": [
+      "Fix: for some people the game started from scratch even though Bease said the saves were already in place. The launcher and Bease could read different data folders when an empty “data” folder appeared next to vodka.exe. Bease now keeps the launcher in sync with the folder it uses.",
+      "When importing saves, the message now says which folder they were copied to."
+    ]
+  },
+  {
     "version": "0.4.12",
     "date": "2026-12-22",
     "title": "Find settings.ini automatically and Menyoo limits",

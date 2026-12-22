@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.13",
+    "date": "2026-12-22",
+    "title": "Hotfix: partidas importadas que no cargaban",
+    "changes": [
+      "Arreglo: a algunas personas el juego arrancaba desde cero aunque Bease dijera que las partidas ya estaban en su sitio. El lanzador y Bease podían leer carpetas de datos distintas cuando aparecía una carpeta «data» vacía junto a vodka.exe. Ahora Bease mantiene el lanzador sincronizado con la carpeta que usa.",
+      "Al importar partidas, el mensaje indica en qué carpeta se han copiado."
+    ]
+  },
+  {
     "version": "0.4.12",
     "date": "2026-12-22",
     "title": "Buscar el settings.ini automáticamente y límites de Menyoo",

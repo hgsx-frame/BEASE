@@ -1,9 +1,18 @@
 {
-  "version": "0.4.12",
+  "version": "0.4.13",
   "date": "2026-12-22",
-  "notes": "Buscar el settings.ini automáticamente y límites de Menyoo.",
+  "notes": "Hotfix: partidas importadas que no cargaban.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.13",
+      "date": "2026-12-22",
+      "title": "Hotfix: partidas importadas que no cargaban",
+      "changes": [
+        "Arreglo: a algunas personas el juego arrancaba desde cero aunque Bease dijera que las partidas ya estaban en su sitio. El lanzador y Bease podían leer carpetas de datos distintas cuando aparecía una carpeta «data» vacía junto a vodka.exe. Ahora Bease mantiene el lanzador sincronizado con la carpeta que usa.",
+        "Al importar partidas, el mensaje indica en qué carpeta se han copiado."
+      ]
+    },
     {
       "version": "0.4.12",
       "date": "2026-12-22",
@@ -218,6 +227,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.13",
+      "date": "2026-12-22",
+      "title": "Hotfix: imported saves not loading",
+      "changes": [
+        "Fix: for some people the game started from scratch even though Bease said the saves were already in place. The launcher and Bease could read different data folders when an empty “data” folder appeared next to vodka.exe. Bease now keeps the launcher in sync with the folder it uses.",
+        "When importing saves, the message now says which folder they were copied to."
+      ]
+    },
     {
       "version": "0.4.12",
       "date": "2026-12-22",

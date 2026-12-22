@@ -608,25 +608,49 @@ def _cmd_dir_lines(base: str) -> list[str]:
     return lines
 
 
-def _repair_cmd_dirs() -> None:
-    """Los .cmd de Bease 0.4.1 forzaban LocalAppData y dejaban fuera las partidas portables."""
+_CMD_SYNC_SIG: tuple | None = None
+_CMD_DIR_MARKS = (b'set "LARP_DATA_DIR=', b'if exist "%BASE%\\data\\"', b'set "LARP_CACHE_DIR=', b'if exist "%BASE%\\cache\\"')
+
+
+def _repair_cmd_dirs(force: bool = False) -> None:
+    """Deja en los .cmd de Bease las mismas carpetas de datos y cache que usa Bease.
+
+    El .cmd manda sobre la variable de entorno al lanzar: si una carpeta `data` vacia aparece junto a
+    vodka.exe despues de escribirlo, el juego leia esa y Bease otra (partidas importadas que no cargan)."""
+    global _CMD_SYNC_SIG
     base = base_dir()
-    data, cache = vodka_dirs(base, use_env=False)
-    if _same_path(data, _local_larp("data")) and _same_path(cache, _local_larp("cache")):
+    wanted = _cmd_dir_lines(base)
+    sig = (os.path.normcase(base), tuple(wanted))
+    if not force and sig == _CMD_SYNC_SIG:
         return
-    old = [f'set "LARP_{k.upper()}_DIR=%LOCALAPPDATA%\\larp\\{k}"'.encode("ascii") for k in ("data", "cache")]
-    for path in cmd_paths().values():
+    paths = [p for p in cmd_paths().values() if os.path.isfile(p)]
+    done = True
+    for path in paths:
         try:
             with open(path, "rb") as fh:
                 raw = fh.read()
-            if b'if exist "%BASE%\\data\\"' in raw or not all(line in raw for line in old):
-                continue
             eol = b"\r\n" if b"\r\n" in raw else b"\n"
+            lines = raw.split(eol)
+            first = next((i for i, ln in enumerate(lines) if ln.startswith(_CMD_DIR_MARKS[0])), None)
+            if first is None:
+                continue
+            last = first
+            while last + 1 < len(lines) and lines[last + 1].startswith(_CMD_DIR_MARKS):
+                last += 1
+            if not any(ln.startswith(_CMD_DIR_MARKS[2]) for ln in lines[first:last + 1]):
+                continue
             encoding = "utf-8" if raw.startswith(b"@chcp 65001") else f"cp{int(ctypes.windll.kernel32.GetOEMCP())}"
-            new = eol.join(line.encode(encoding) for line in _cmd_dir_lines(base))
-            _write_bytes_atomic(path, raw.replace(old[0] + eol + old[1], new, 1))
-        except (OSError, ValueError, AttributeError):
-            continue
+            block = [ln.encode(encoding) for ln in wanted]
+            if lines[first:last + 1] == block:
+                continue
+            if game_running():
+                done = False  # un .cmd en marcha no se reescribe; se reintenta en la siguiente
+                continue
+            _write_bytes_atomic(path, eol.join(lines[:first] + block + lines[last + 1:]))
+        except (OSError, ValueError, AttributeError, UnicodeError):
+            done = False
+    if done:
+        _CMD_SYNC_SIG = sig
 
 
 def refresh_data_dirs() -> None:
@@ -2656,6 +2680,10 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
         cfg["console"] = console
         write_config(cfg)
     except OSError:
+        pass
+    try:
+        _repair_cmd_dirs(force=True)
+    except Exception:  # noqa: BLE001
         pass
     global LAUNCH_CHEATS
     LAUNCH_CHEATS = "americasm" if americasm else cheats
@@ -5332,6 +5360,8 @@ def _write_saves(d: str, targets: list, source: str, skipped: int = 0) -> dict:
         return {"ok": False, "error": _t(es_err, en_err), "backup": backup_path}
     es_msg = f"{len(targets)} archivos importados en la carpeta de partidas."
     en_msg = f"{len(targets)} files imported into the saves folder."
+    es_msg += f" Carpeta: {d}."
+    en_msg += f" Folder: {d}."
     if backup_path:
         es_msg += " Se guardo una copia de las partidas anteriores."
         en_msg += " A copy of the previous saves was kept."
@@ -7136,7 +7166,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.12"
+    server_version = "Bease/0.4.13"
 
     def log_message(self, fmt, *args):  # silencio
         return
