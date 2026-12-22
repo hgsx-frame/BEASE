@@ -302,7 +302,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.16';
+      const v = (state && state.version) ? state.version : '0.4.17';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1030,7 +1030,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.16' : 'Bease · VODKA Control 0.4.16';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.17' : 'Bease · VODKA Control 0.4.17';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -2073,6 +2073,22 @@
   const VISUAL_FIXES = [
     { id: 'gi_flicker', label: 'Las sombras parpadean', key: 'global_illumination_quality', value: 'high', ok: ['high', 'ultra'],
       text: 'Ocurre con la iluminación global (GI) en Low. La solución es ponerla en High.' },
+    { id: 'dark_edges', label: 'Salen bloques cuadrados en los bordes de la pantalla', key: 'dark_edges', value: 'on', ok: ['on'],
+      text: 'Pasa cuando «Dark screen edges» está en Off (opción experimental). La solución es ponerlo en On.' },
+    { id: 'tex_blur', label: 'Las texturas se ven borrosas', key: 'texture_detail', value: 'full', ok: ['full'],
+      text: 'Pasa cuando «Texture detail» baja uno o dos niveles. La solución es ponerlo en Full.' },
+    { id: 'mip_bias', label: 'Todo se ve borroso, como desenfocado', key: 'manual_mip_bias', value: '0', ok: ['0', '-0.5', '-1', '-2'],
+      text: 'Pasa cuando «Texture level bias» es mayor que 0 (más borroso). La solución es dejarlo en 0.' },
+    { id: 'motion_smear', label: 'Se ve borroso o con estelas al mover la cámara', key: 'motion_blur', value: 'off', ok: ['off'],
+      text: 'Es el desenfoque de movimiento (motion blur). La solución es ponerlo en Off.' },
+    { id: 'popin', label: 'Los objetos y la hierba aparecen de golpe a lo lejos', key: 'draw_scale', value: '100%', ok: ['100%', '125%', '150%'],
+      text: 'Pasa cuando «Draw distance scale» está por debajo de 100%: los objetos y la hierba se dibujan más cerca. La solución es ponerlo en 100%.' },
+    { id: 'empty_street', label: 'Hay pocos coches o la calle se ve vacía', key: 'traffic_density', value: '100%', ok: ['100%', '125%', '150%'],
+      text: 'Pasa cuando «Traffic density» está por debajo de 100%. La solución es ponerla en 100%.' },
+    { id: 'car_tex', label: 'Los coches tienen texturas feas o planas', key: 'vehicle_max_texture_quality', value: 'ultra', ok: ['high', 'ultra'],
+      text: 'Pasa cuando «Vehicle texture limit» está en Low o Medium. La solución es ponerlo en Ultra.' },
+    { id: 'shadow_pix', label: 'Las sombras del sol salen pixeladas o cortadas', key: 'directional_shadow_quality', value: 'high', ok: ['high', 'ultra'],
+      text: 'Pasa cuando «Sun shadow quality» está en Low o Medium. La solución es ponerla en High.' },
   ];
 
   function visualFixPicked() {
@@ -2144,6 +2160,14 @@
       setHelperOpen(false);
       switchTab('monitor');
       setTimeout(() => $('#monSolver')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 350);
+    });
+    on('#helperOptimize', () => {
+      setHelperOpen(false);
+      switchTab('monitor');
+      setTimeout(() => {
+        $('#monOptimize')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        scanOptimize();
+      }, 350);
     });
     const m = $('#helperModal');
     if (m) m.addEventListener('click', (ev) => { if (ev.target === m) setHelperOpen(false); });
@@ -2437,7 +2461,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.16';
+    const curB = (state && state.version) || (check && check.current) || '0.4.17';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.17",
+    "date": "2026-12-22",
+    "title": "Asistente de optimización y más errores visuales",
+    "changes": [
+      "El menú amarillo «Asistente» tiene una opción nueva, «Asistente de optimización»: te lleva a Monitor, escanea las apps abiertas que sobran y puedes cerrarlas una a una.",
+      "Solucionar un error visual tiene 8 problemas más, cada uno con su ajuste: bloques cuadrados en los bordes, texturas borrosas, desenfoque general, estelas al mover la cámara, objetos que aparecen de golpe, calles vacías, texturas de coches y sombras pixeladas."
+    ]
+  },
+  {
     "version": "0.4.16",
     "date": "2026-12-22",
     "title": "Amigos: se ve qué está haciendo cada uno",

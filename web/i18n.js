@@ -1390,6 +1390,24 @@
   "Estilo, carpetas, partidas y perfil, paso a paso.": "Style, folders, saves and profile, step by step.",
   "Asistente de problemas": "Troubleshooting assistant",
   "Abre el solucionador de problemas en Monitor.": "Opens the troubleshooter in Monitor.",
+ "Asistente de optimización": "Optimization assistant",
+ "Salen bloques cuadrados en los bordes de la pantalla": "Square blocks show on the screen edges",
+ "Pasa cuando «Dark screen edges» está en Off (opción experimental). La solución es ponerlo en On.": "Happens when “Dark screen edges” is Off (an experimental option). The fix is to set it to On.",
+ "Las texturas se ven borrosas": "Textures look blurry",
+ "Pasa cuando «Texture detail» baja uno o dos niveles. La solución es ponerlo en Full.": "Happens when “Texture detail” goes down one or two levels. The fix is to set it to Full.",
+ "Todo se ve borroso, como desenfocado": "Everything looks blurry, out of focus",
+ "Pasa cuando «Texture level bias» es mayor que 0 (más borroso). La solución es dejarlo en 0.": "Happens when “Texture level bias” is above 0 (blurrier). The fix is to leave it at 0.",
+ "Se ve borroso o con estelas al mover la cámara": "Blurry or smeared when moving the camera",
+ "Es el desenfoque de movimiento (motion blur). La solución es ponerlo en Off.": "That is motion blur. The fix is to set it to Off.",
+ "Los objetos y la hierba aparecen de golpe a lo lejos": "Objects and grass pop in suddenly in the distance",
+ "Pasa cuando «Draw distance scale» está por debajo de 100%: los objetos y la hierba se dibujan más cerca. La solución es ponerlo en 100%.": "Happens when “Draw distance scale” is below 100%: objects and grass are drawn closer. The fix is to set it to 100%.",
+ "Hay pocos coches o la calle se ve vacía": "Few cars, or the street looks empty",
+ "Pasa cuando «Traffic density» está por debajo de 100%. La solución es ponerla en 100%.": "Happens when “Traffic density” is below 100%. The fix is to set it to 100%.",
+ "Los coches tienen texturas feas o planas": "Cars have ugly or flat textures",
+ "Pasa cuando «Vehicle texture limit» está en Low o Medium. La solución es ponerlo en Ultra.": "Happens when “Vehicle texture limit” is Low or Medium. The fix is to set it to Ultra.",
+ "Las sombras del sol salen pixeladas o cortadas": "Sun shadows look pixelated or cut off",
+ "Pasa cuando «Sun shadow quality» está en Low o Medium. La solución es ponerla en High.": "Happens when “Sun shadow quality” is Low or Medium. The fix is to set it to High.",
+ "Escanea las apps abiertas que sobran y ciérralas una a una.": "Scans the extra apps that are open so you can close them one by one.",
   "Instalar Menyoo DX12 4.3.1 en la carpeta mods de VODKA": "Install Menyoo DX12 4.3.1 into VODKA's mods folder",
   "Tamaño de la interfaz": "Interface size",
   "Pequeña": "Small",
@@ -1849,7 +1867,7 @@
     [new RegExp("^Sala de (.+)$"), "$1's room"],
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.4.16', en: 'Bease · VODKA Control 0.4.16' };
+  var TITLES = { es: 'Bease · VODKA Control 0.4.17', en: 'Bease · VODKA Control 0.4.17' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';
