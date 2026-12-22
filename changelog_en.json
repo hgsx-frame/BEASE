@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.24",
+    "date": "2026-12-22",
+    "title": "Hotfix: seated passenger in a moving car",
+    "changes": [
+      "Hotfix: Menyoo (revision 7) binds the remote passenger to your car even while it moves. Before, with the car moving, your friend's ped stood up, slid backwards and the car bounced. Still to be confirmed in game."
+    ]
+  },
+  {
     "version": "0.4.23",
     "date": "2026-12-22",
     "title": "Ultra performance with less VRAM and a crash fix",

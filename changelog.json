@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.24",
+    "date": "2026-12-22",
+    "title": "Hotfix: pasajero sentado en coche en marcha",
+    "changes": [
+      "Hotfix: Menyoo (revisión 7) engancha al pasajero remoto a tu coche aunque vaya en marcha. Antes, con el coche en movimiento, el ped de tu amigo se quedaba de pie, se deslizaba hacia atrás y el coche daba botes. Pendiente de confirmar en el juego."
+    ]
+  },
+  {
     "version": "0.4.23",
     "date": "2026-12-22",
     "title": "Ultra rendimiento con menos VRAM y arreglo de crash",
