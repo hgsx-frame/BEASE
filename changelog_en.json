@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.4.22",
+    "date": "2026-12-22",
+    "title": "Official VODKA 0.9",
+    "changes": [
+      "The official VODKA 0.9.0 release is out: Bease installs it from «Launchers» as «VODKA 0.9» (it used to be the beta) and, if you had the 0.9.0-rc.4 candidate, offers to update it. It matches the SHA-256 its author publishes.",
+      "0.9 is no longer limited to NVIDIA cards: its author lists AMD Radeon RX 6000 or newer as experimental. It uses its own copy of your saves; what you play there does not carry over to 0.8.1.",
+      "VODKA-RDNA has no new version based on 0.9: its latest stable is still 1.4.2 (1.5.0 is a test build only)."
+    ]
+  },
+  {
     "version": "0.4.21",
     "date": "2026-12-22",
     "title": "Hotfix: Menyoo back to the crash-protected revision",

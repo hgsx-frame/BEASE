@@ -17,9 +17,9 @@ CATALOG = {
         "gpus": ["NVIDIA", "AMD"], "note": "VODKA modificado, incluido en Bease. NVIDIA RTX probado; AMD RX 6000 o superior es experimental.",
     },
     "vodka-beta": {
-        "name": "VODKA 0.9 (beta)", "repo": "skuza-oss/vodka", "asset": "vodka-win64.zip", "exe": "vodka.exe",
-        "channel": "v0.9.", "only": "NVIDIA", "gpus": ["NVIDIA"],
-        "note": "Versión de prueba, solo NVIDIA. Usa una copia de tus partidas: lo que juegues en ella no pasa a la 0.8.1.",
+        "name": "VODKA 0.9", "repo": "skuza-oss/vodka", "asset": "vodka-win64.zip", "exe": "vodka.exe",
+        "channel": "v0.9.", "gpus": ["NVIDIA", "AMD"],
+        "note": "Release oficial 0.9. NVIDIA RTX probado; AMD Radeon RX 6000 o superior es experimental según su autor. Usa una copia de tus partidas: lo que juegues en ella no pasa a la 0.8.1.",
     },
     "vodka-rdna": {
         "name": "VODKA-RDNA", "repo": "VGLALALA/vodka-rdna", "asset": "vodka-rdna-win64.zip", "exe": "vodka.exe",
@@ -501,7 +501,7 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
             if not libs_ok:
                 return False, "%s instalado, pero %s Se reintentará al pulsar Jugar." % (c["name"], libs_msg)
             return True, ("%s %s instalado con sus librerías, con una copia de tus partidas y ajustes. "
-                          "Lo que juegues en la beta no pasa a la 0.8.1." % (c["name"], asset["tag"]))
+                          "Lo que juegues en la 0.9 no pasa a la 0.8.1." % (c["name"], asset["tag"]))
         return True, "%s %s instalado. Abre su launcher una vez para bajar runtimes y shaders." % (c["name"], asset["tag"])
     except Exception as exc:  # noqa: BLE001
         return False, "No se pudo instalar %s: %s" % (c["name"], exc)

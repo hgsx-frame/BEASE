@@ -1,9 +1,19 @@
 {
-  "version": "0.4.21",
+  "version": "0.4.22",
   "date": "2026-12-22",
-  "notes": "Hotfix: Menyoo vuelve a la revisión con protección anti-crash.",
+  "notes": "VODKA 0.9 oficial.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.22",
+      "date": "2026-12-22",
+      "title": "VODKA 0.9 oficial",
+      "changes": [
+        "Ya está la release oficial de VODKA 0.9.0: Bease la instala desde «Launchers» como «VODKA 0.9» (antes era la beta) y, si tenías la candidata 0.9.0-rc.4, te ofrece actualizarla. Cuadra con el SHA-256 que publica su autor.",
+        "La 0.9 ya no se limita a gráficas NVIDIA: su autor la da como experimental en AMD Radeon RX 6000 o superior. Usa su propia copia de tus partidas; lo que juegues en ella no pasa a la 0.8.1.",
+        "VODKA-RDNA no tiene versión nueva basada en la 0.9: su última estable sigue siendo la 1.4.2 (la 1.5.0 es solo prueba)."
+      ]
+    },
     {
       "version": "0.4.21",
       "date": "2026-12-22",
@@ -299,6 +309,16 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.22",
+      "date": "2026-12-22",
+      "title": "Official VODKA 0.9",
+      "changes": [
+        "The official VODKA 0.9.0 release is out: Bease installs it from «Launchers» as «VODKA 0.9» (it used to be the beta) and, if you had the 0.9.0-rc.4 candidate, offers to update it. It matches the SHA-256 its author publishes.",
+        "0.9 is no longer limited to NVIDIA cards: its author lists AMD Radeon RX 6000 or newer as experimental. It uses its own copy of your saves; what you play there does not carry over to 0.8.1.",
+        "VODKA-RDNA has no new version based on 0.9: its latest stable is still 1.4.2 (1.5.0 is a test build only)."
+      ]
+    },
     {
       "version": "0.4.21",
       "date": "2026-12-22",
