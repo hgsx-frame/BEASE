@@ -302,7 +302,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.18';
+      const v = (state && state.version) ? state.version : '0.4.19';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1030,7 +1030,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.18' : 'Bease · VODKA Control 0.4.18';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.19' : 'Bease · VODKA Control 0.4.19';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -2461,7 +2461,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.18';
+    const curB = (state && state.version) || (check && check.current) || '0.4.19';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -6559,6 +6559,7 @@
   const MENYOO_ICON_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3.2 5.5 6v5.4c0 4 2.7 7.2 6.5 9.4 3.8-2.2 6.5-5.4 6.5-9.4V6L12 3.2Z"/><path d="M9.2 12.2l2 2 3.7-4.1"/></svg>';
   const MENYOO_ONLINE_MSG = 'Menyoo DX12 es obligatorio para jugar online. Instálalo en mods desde Bease.';
   let menyooInstalling = false;
+  let menyooUpdating = false;
   let menyooMsg = '';
   let menyooMsgKind = '';
 
@@ -6589,7 +6590,12 @@
     else if (gameRunning) label = 'Cierra VODKA para instalar';
     else label = mode === 'mods' ? (m && m.installed ? 'Reinstalar Menyoo' : 'Instalar Menyoo en mods') : 'Instalar Menyoo DX12';
     const title = budgetTitle(m, busy, payloadMissing, gameRunning);
-    return '<button class="btn btn-primary btn-mini" type="button" data-menyoo-install data-sfx="click" title="' + escapeHtml(title) + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
+    const upd = mode === 'mods'
+      ? ' <button class="btn btn-mini" type="button" data-menyoo-update data-sfx="click" title="Descarga la última revisión de Menyoo y la deja instalada"' +
+        ((disabled || menyooUpdating) ? ' disabled' : '') + '>' +
+        (menyooUpdating ? '<span class="spin" aria-hidden="true"></span> Actualizando Menyoo…' : 'Actualizar Menyoo') + '</button>'
+      : '';
+    return '<button class="btn btn-primary btn-mini" type="button" data-menyoo-install data-sfx="click" title="' + escapeHtml(title) + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>' + upd;
   }
   function budgetTitle(m, busy, payloadMissing, gameRunning) {
     if (busy) return 'Instalando Menyoo DX12…';
@@ -6684,6 +6690,37 @@
       '</div></div></div>' +
       '<div class="menyoo-card-foot">' + menyooInstallButtonHtml(m, 'mods') + menyooStatusHtml('menyooModsStatus', m, '') + '</div>';
     setHTMLIfChanged(host, html);
+  }
+  async function updateMenyoo() {
+    if (menyooUpdating || menyooInstalling) return;
+    menyooUpdating = true;
+    menyooMsg = '';
+    menyooMsgKind = '';
+    renderMenyooModsCard();
+    let r = null;
+    try { r = await api('/api/mods/menyoo/update', 'POST', {}); } catch (_) { r = null; }
+    menyooUpdating = false;
+    const rm = (r && r.menyoo) || null;
+    if (rm) setMenyooObject(rm);
+    if (r && r.ok) {
+      if (r.mods && typeof r.mods === 'object') {
+        modsState = Object.assign({}, modsState || { ok: true }, r.mods);
+        if (rm) modsState.menyoo = rm;
+        modsLoaded = true;
+      }
+      const okMsg = r.message || 'Menyoo actualizado.';
+      setMenyooMsg(okMsg, 'good');
+      toast(okMsg, 'good');
+      sfx('save');
+      renderOnline(); renderFriends(); renderMods(); renderMenyooModsCard(); renderLaunchState();
+      refreshState(false);
+      return;
+    }
+    const errMsg = (r && (r.message || r.error)) || 'No se pudo actualizar Menyoo.';
+    setMenyooMsg(errMsg, 'bad');
+    toast(errMsg, 'bad');
+    sfx('error');
+    renderMenyooModsCard();
   }
   async function installMenyoo() {
     if (menyooInstalling) return;
@@ -9117,6 +9154,8 @@
 
   function initDelegation() {
     document.addEventListener('click', (ev) => {
+      const up = ev.target instanceof Element ? ev.target.closest('[data-menyoo-update]') : null;
+      if (up && !up.disabled) { updateMenyoo(); return; }
       const el = ev.target instanceof Element ? ev.target.closest('[data-menyoo-install]') : null;
       if (!el || el.disabled) return;
       installMenyoo();

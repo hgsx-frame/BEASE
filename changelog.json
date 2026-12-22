@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.19",
+    "date": "2026-12-22",
+    "title": "Hotfix: Menyoo no se actualizaba",
+    "changes": [
+      "Arreglado: Menyoo se quedaba en una versión antigua (por ejemplo la 4.3.1) aunque Bease estuviera al día. Ahora la actualización se aplica también a instalaciones antiguas.",
+      "Nuevo botón «Actualizar Menyoo» en la tarjeta de Menyoo (Mods): descarga la última revisión, la comprueba y la deja instalada. Conserva tu variante, con o sin trucos. Cierra VODKA antes de pulsarlo."
+    ]
+  },
+  {
     "version": "0.4.18",
     "date": "2026-12-22",
     "title": "Menyoo: arreglos de sincronización y estabilidad",

@@ -1,9 +1,18 @@
 {
-  "version": "0.4.18",
+  "version": "0.4.19",
   "date": "2026-12-22",
-  "notes": "Menyoo: arreglos de sincronización y estabilidad.",
+  "notes": "Hotfix: Menyoo no se actualizaba.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.19",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo no se actualizaba",
+      "changes": [
+        "Arreglado: Menyoo se quedaba en una versión antigua (por ejemplo la 4.3.1) aunque Bease estuviera al día. Ahora la actualización se aplica también a instalaciones antiguas.",
+        "Nuevo botón «Actualizar Menyoo» en la tarjeta de Menyoo (Mods): descarga la última revisión, la comprueba y la deja instalada. Conserva tu variante, con o sin trucos. Cierra VODKA antes de pulsarlo."
+      ]
+    },
     {
       "version": "0.4.18",
       "date": "2026-12-22",
@@ -273,6 +282,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.19",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo was not updating",
+      "changes": [
+        "Fixed: Menyoo stayed on an old version (for example 4.3.1) even when Bease was up to date. The update now also applies to old installs.",
+        "New «Update Menyoo» button on the Menyoo card (Mods): it downloads the latest revision, verifies it and installs it. It keeps your variant, with or without cheats. Close VODKA before pressing it."
+      ]
+    },
     {
       "version": "0.4.18",
       "date": "2026-12-22",

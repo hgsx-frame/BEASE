@@ -5546,7 +5546,7 @@ def _hotpatch_manifest() -> dict | None:
     """hotpatch.json validado: {"locked": {...}, "cheats": {...}} o None si falta o no es valido."""
     try:
         hp = _read_json(HOTPATCH_FILE)
-        if not isinstance(hp, dict) or str(hp.get("base_version")) != MENYOO_VERSION:
+        if not isinstance(hp, dict) or not re.fullmatch(r"4(\.\d+)+", str(hp.get("base_version"))):
             return None
         files = hp.get("files")
         out: dict = {}
@@ -5566,6 +5566,24 @@ def _hotpatch_manifest() -> dict | None:
         return None
 
 
+def _hotpatch_payload() -> dict | None:
+    """Paquete completo (DLL original + menyooStuff) de la revision, para instalaciones antiguas."""
+    try:
+        e = _read_json(HOTPATCH_FILE).get("payload")
+        if not isinstance(e, dict):
+            return None
+        out = {"version": str(e.get("version") or ""), "sha256": str(e.get("sha256") or "").lower(),
+               "dll_sha256": str(e.get("dll_sha256") or "").lower(), "size": int(e.get("size") or 0),
+               "url": str(e.get("url") or "")}
+        if (not re.fullmatch(r"4(\.\d+)+", out["version"]) or not re.fullmatch(r"[0-9a-f]{64}", out["sha256"])
+                or not re.fullmatch(r"[0-9a-f]{64}", out["dll_sha256"]) or not 0 < out["size"] <= 200 * 1024 * 1024
+                or not out["url"].startswith(_HOTPATCH_URL_PREFIX) or not re.fullmatch(r"https://[\w./%+-]+", out["url"])):
+            return None
+        return out
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _hotpatch_path(entry: dict) -> str:
     return os.path.join(HOTPATCH_DIR, entry["sha256"] + ".dll")
 
@@ -5579,6 +5597,36 @@ def _hotpatch_ready(entry: dict) -> str | None:
     except OSError:
         pass
     return None
+
+
+def _hotpatch_fetch(entry: dict, dest: str, timeout: float) -> bool:
+    """Baja entry["url"] a dest comprobando tamano y SHA-256; no deja nada a medias."""
+    part = dest + ".part"
+    try:
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        req = urllib.request.Request(entry["url"], headers={"User-Agent": "Bease"})
+        digest = hashlib.sha256()
+        got = 0
+        with urllib.request.urlopen(req, timeout=timeout) as resp, open(part, "wb") as fh:
+            while True:
+                chunk = resp.read(1 << 20)
+                if not chunk:
+                    break
+                got += len(chunk)
+                if got > entry["size"]:
+                    raise ValueError("size")
+                digest.update(chunk)
+                fh.write(chunk)
+        if got != entry["size"] or digest.hexdigest() != entry["sha256"]:
+            raise ValueError("hash")
+        os.replace(part, dest)
+        return True
+    except Exception:  # noqa: BLE001
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+        return False
 
 
 def menyoo_hotpatch_sync(timeout: float = 60.0) -> bool:
@@ -5638,6 +5686,9 @@ def _menyoo_is_bease(path: str) -> bool:
         hp = _hotpatch_manifest()
         if hp:
             known |= {e["sha256"] for e in hp.values()}
+        pay = _hotpatch_payload()
+        if pay:
+            known.add(pay["dll_sha256"])
         return _MENYOO_HASH_CACHE[key] in known - {""}
     except Exception:  # noqa: BLE001
         return False
@@ -5998,12 +6049,15 @@ MENYOO_MARKERS = ((".menyoo_mods_installed", "mods\\MenyooDX12.dll\n"),
                   ("install_mode.txt", "both\n"))
 
 
-def install_menyoo() -> dict:
+def install_menyoo(override: dict | None = None) -> dict:
+    """override = {"path", "version", "dll_sha256", "sha256", "size"}: paquete bajado de la Release."""
     if game_running():
         return {"ok": False, "error": "game_running",
                 "message": _t("Cierra VODKA antes de instalar Menyoo DX12.",
                               "Close VODKA before installing Menyoo DX12.")}
-    if not os.path.isfile(MENYOO_PAYLOAD) or not os.path.isfile(MENYOO_MANIFEST):
+    pay_path = override["path"] if override else MENYOO_PAYLOAD
+    pay_version = override["version"] if override else MENYOO_VERSION
+    if not os.path.isfile(pay_path) or not (override or os.path.isfile(MENYOO_MANIFEST)):
         return {"ok": False, "error": "payload_missing",
                 "message": _t("No se encontró el paquete de Menyoo incluido en Bease.",
                               "The Menyoo package bundled with Bease was not found.")}
@@ -6011,7 +6065,8 @@ def install_menyoo() -> dict:
                "message": _t("El paquete de Menyoo incluido en Bease está dañado.",
                              "The Menyoo package bundled with Bease is corrupted.")}
     try:
-        manifest = _read_json(MENYOO_MANIFEST)
+        manifest = ({"dll_sha256": override["dll_sha256"], "payload_sha256": override["sha256"],
+                     "payload_size": override["size"]} if override else _read_json(MENYOO_MANIFEST))
         want_dll_sha = str(manifest.get("dll_sha256") or "").lower()
         want_zip_sha = str(manifest.get("payload_sha256") or "").lower()
         want_size = int(manifest.get("payload_size") or 0)
@@ -6021,12 +6076,12 @@ def install_menyoo() -> dict:
     except Exception:  # noqa: BLE001
         return corrupt
     try:
-        if os.path.getsize(MENYOO_PAYLOAD) != want_size or _file_sha256(MENYOO_PAYLOAD) != want_zip_sha:
+        if os.path.getsize(pay_path) != want_size or _file_sha256(pay_path) != want_zip_sha:
             return corrupt
     except OSError:
         return corrupt
     try:
-        zf = zipfile.ZipFile(MENYOO_PAYLOAD)
+        zf = zipfile.ZipFile(pay_path)
     except (OSError, zipfile.BadZipFile):
         return corrupt
     with zf:
@@ -6147,16 +6202,67 @@ def install_menyoo() -> dict:
                                   f"Could not install Menyoo: {exc}")}
     return {
         "ok": True,
-        "message": _t(f"Menyoo DX12 {MENYOO_VERSION} instalado en mods. Cierra y vuelve a abrir VODKA para cargarlo.",
-                      f"Menyoo DX12 {MENYOO_VERSION} installed in mods. Close and reopen VODKA to load it."),
+        "message": _t(f"Menyoo DX12 {pay_version} instalado en mods. Cierra y vuelve a abrir VODKA para cargarlo.",
+                      f"Menyoo DX12 {pay_version} installed in mods. Close and reopen VODKA to load it."),
         "dll": dll_path,
         "stuff_dir": stuff_dir,
         "files_copied": copied,
         "files_skipped": skipped,
-        "version": MENYOO_VERSION,
+        "version": pay_version,
         "menyoo": menyoo_status(),
         "mods": mods_info(),
     }
+
+
+def menyoo_update() -> dict:
+    """Boton «Actualizar Menyoo»: baja la revision de la Release y deja instalado el DLL nuevo."""
+    if game_running():
+        return {"ok": False, "error": "game_running",
+                "message": _t("Cierra VODKA antes de actualizar Menyoo.", "Close VODKA before updating Menyoo.")}
+    hp = _hotpatch_manifest()
+    if not hp:
+        return {"ok": False, "error": "no_update",
+                "message": _t("Esta versión de Bease no trae información de actualización de Menyoo. Actualiza Bease primero.",
+                              "This Bease version has no Menyoo update info. Update Bease first.")}
+    dll = menyoo_dll_path()
+    try:
+        cur = _file_sha256(dll) if os.path.isfile(dll) else ""
+        manifest = _read_json(MENYOO_MANIFEST)
+    except (OSError, ValueError):
+        cur, manifest = "", {}
+    was_cheats = cur in {hp["cheats"]["sha256"], str(manifest.get("cheats_dll_sha256") or "").lower()} - {""}
+    if not menyoo_hotpatch_sync(180.0):
+        return {"ok": False, "error": "download_failed",
+                "message": _t("No se pudo descargar Menyoo. Revisa tu conexión y vuelve a intentarlo.",
+                              "Could not download Menyoo. Check your connection and try again.")}
+    pay = _hotpatch_payload()
+    try:
+        with open(os.path.join(menyoo_stuff_dir(), "version.txt"), "r", encoding="utf-8", errors="replace") as fh:
+            have = fh.read(64).strip().lstrip("vV. ")
+    except OSError:
+        have = ""
+    if pay and (not os.path.isfile(dll) or not _menyoo_is_bease(dll) or have != pay["version"]):
+        path = os.path.join(HOTPATCH_DIR, "payload-" + pay["sha256"] + ".zip")
+        ready = False
+        try:
+            ready = os.path.isfile(path) and os.path.getsize(path) == pay["size"] and _file_sha256(path) == pay["sha256"]
+        except OSError:
+            ready = False
+        if not ready and not _hotpatch_fetch(pay, path, 600.0):
+            return {"ok": False, "error": "download_failed",
+                    "message": _t("No se pudo descargar el paquete de Menyoo. Vuelve a intentarlo.",
+                                  "Could not download the Menyoo package. Try again.")}
+        res = install_menyoo({"path": path, "version": pay["version"], "dll_sha256": pay["dll_sha256"],
+                              "sha256": pay["sha256"], "size": pay["size"]})
+        if not res.get("ok"):
+            return res
+    ok, msg = menyoo_enforce(was_cheats)
+    if not ok:
+        return {"ok": False, "error": "enforce_failed", "message": msg}
+    return {"ok": True,
+            "message": _t(f"Menyoo actualizado a la revisión {_read_json(HOTPATCH_FILE).get('rev', '?')}. Abre VODKA para usarlo.",
+                          f"Menyoo updated to revision {_read_json(HOTPATCH_FILE).get('rev', '?')}. Open VODKA to use it."),
+            "menyoo": menyoo_status(), "mods": mods_info()}
 
 
 def _mod_entries() -> list[dict]:
@@ -7349,7 +7455,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.18"
+    server_version = "Bease/0.4.19"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -7720,6 +7826,9 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/mods/install":
                 res = install_mod_source(data.get("path"))
                 self._json(200 if res.get("ok") else 400, res)
+            elif path == "/api/mods/menyoo/update":
+                res = menyoo_update()
+                self._json(200 if res.get("ok") else (409 if res.get("error") == "game_running" else 400), res)
             elif path == "/api/mods/menyoo/install":
                 res = install_menyoo()
                 if res.get("ok"):
