@@ -1,9 +1,17 @@
 {
-  "version": "0.5.3",
+  "version": "0.5.4",
   "date": "2026-12-22",
-  "notes": "Hotfix: Larp More Better importa tus partidas.",
+  "notes": "Hotfix: AmericasM bloqueado en GitHub.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.5.4",
+      "date": "2026-12-22",
+      "title": "Hotfix: AmericasM bloqueado en GitHub",
+      "changes": [
+        "Hotfix: GitHub ha bloqueado el repositorio de AmericasM (HTTP 451), así que ya no se puede descargar ni actualizar desde Bease. Ahora el aviso lo explica claro; si ya lo tenías instalado, sigue abriéndose."
+      ]
+    },
     {
       "version": "0.5.3",
       "date": "2026-12-22",
@@ -406,6 +414,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.5.4",
+      "date": "2026-12-22",
+      "title": "Hotfix: AmericasM blocked on GitHub",
+      "changes": [
+        "Hotfix: GitHub has blocked the AmericasM repository (HTTP 451), so it can no longer be downloaded or updated from Bease. The message now says so clearly; if it was already installed it still opens."
+      ]
+    },
     {
       "version": "0.5.3",
       "date": "2026-12-22",

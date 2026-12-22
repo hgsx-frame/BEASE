@@ -6050,6 +6050,11 @@ def americasm_install(force: bool = False) -> tuple[bool, str]:
     try:
         version = bease_americasm.download_setup(DATA_DIR)
     except Exception as exc:  # noqa: BLE001
+        if getattr(exc, "code", None) == 451:
+            return False, _t("AmericasM ya no se puede descargar: GitHub bloqueó su repositorio (aviso legal, HTTP 451). "
+                             "Si ya lo tenías instalado, sigue funcionando; solo falla instalar o actualizar.",
+                             "AmericasM can no longer be downloaded: GitHub blocked its repository (legal notice, HTTP 451). "
+                             "If it was already installed it keeps working; only installing or updating fails.")
         return False, _t(f"No se pudo descargar AmericasM: {exc}", f"Could not download AmericasM: {exc}")
     try:
         gta = gta_dir()
@@ -7681,7 +7686,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.5.3"
+    server_version = "Bease/0.5.4"
 
     def log_message(self, fmt, *args):  # silencio
         return

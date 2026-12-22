@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.4",
+    "date": "2026-12-22",
+    "title": "Hotfix: AmericasM blocked on GitHub",
+    "changes": [
+      "Hotfix: GitHub has blocked the AmericasM repository (HTTP 451), so it can no longer be downloaded or updated from Bease. The message now says so clearly; if it was already installed it still opens."
+    ]
+  },
+  {
     "version": "0.5.3",
     "date": "2026-12-22",
     "title": "Hotfix: Larp More Better imports your saves",
