@@ -1849,7 +1849,7 @@
     [new RegExp("^Sala de (.+)$"), "$1's room"],
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.4.14', en: 'Bease · VODKA Control 0.4.14' };
+  var TITLES = { es: 'Bease · VODKA Control 0.4.15', en: 'Bease · VODKA Control 0.4.15' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

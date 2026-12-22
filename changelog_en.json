@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.15",
+    "date": "2026-12-22",
+    "title": "Hotfix: saves already inside the folder",
+    "changes": [
+      "If you picked the saves folder itself, Bease said they were already in place and did nothing, and the game started from scratch. It now rewrites them in the right place (with a backup), moves misplaced nested ones and clears the read-only flag that blocked replacing them."
+    ]
+  },
+  {
     "version": "0.4.14",
     "date": "2026-12-22",
     "title": "Hotfix: Stop game ends the process",

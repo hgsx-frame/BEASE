@@ -5277,7 +5277,7 @@ def _save_rel(path: str) -> str:
 def _import_saves_loose(paths: list[str]) -> dict:
     d = saves_dir()
     inside = os.path.normcase(os.path.realpath(d))
-    found: dict[str, tuple[str, str]] = {}
+    found: dict[str, tuple[str, str, bool]] = {}
     seen = skipped = size = 0
     if len(paths) > 1 and any(p.lower().endswith(".zip") for p in paths):
         return {"ok": False, "error": _t("Elige un solo ZIP cada vez, sin otros archivos.",
@@ -5307,15 +5307,24 @@ def _import_saves_loose(paths: list[str]) -> dict:
                 skipped += 1
                 continue
             real = os.path.normcase(os.path.realpath(full))
-            if real == inside or real.startswith(inside + os.sep):
-                return {"ok": False, "error": _t("Esos archivos ya estan en tu carpeta de partidas.",
-                                                 "Those files are already in your saves folder.")}
+            # Archivos ya dentro de la carpeta de partidas (mal colocados, anidados o con fechas viejas):
+            # se vuelven a escribir en su sitio canonico, igual que si vinieran de fuera.
+            in_place = real == inside or real.startswith(inside + os.sep)
             key = rel.lower()
             if key in found:
-                if found[key][0] != full:
+                prev_full, _prev_rel, prev_in = found[key]
+                if prev_full == full:
+                    continue
+                if prev_in == in_place:
                     return {"ok": False, "error": _t("Hay varias copias del mismo archivo de partida: elige una sola carpeta.",
                                                      "There are several copies of the same save file: pick a single folder.")}
-                continue
+                if in_place:
+                    continue  # ya hay una copia de fuera: manda esa
+                # la copia anterior estaba dentro y esta viene de fuera: se sustituye (sin contar su tamaño dos veces)
+                try:
+                    size -= os.path.getsize(prev_full)
+                except OSError:
+                    pass
             try:
                 size += os.path.getsize(full)
             except OSError as exc:
@@ -5323,13 +5332,45 @@ def _import_saves_loose(paths: list[str]) -> dict:
             if size > _SAVES_MAX_BYTES:
                 return {"ok": False, "error": _t("Es demasiado grande para partidas guardadas.",
                                                  "Too large for saved games.")}
-            found[key] = (full, rel)
+            found[key] = (full, rel, in_place)
     if not found:
         return {"ok": False, "error": _t(
             "No parecen partidas del juego: deben estar dentro de su carpeta 0009... (los .rar o .7z, descomprimelos antes).",
             "These do not look like game saves: they must be inside their 0009... folder (extract .rar or .7z first).")}
-    targets = [(functools.partial(open, full, "rb"), rel) for full, rel in found.values()]
-    return _write_saves(d, targets, paths[0], skipped)
+    targets = [(functools.partial(open, full, "rb"), rel) for full, rel, _inp in found.values()]
+    res = _write_saves(d, targets, paths[0], skipped)
+    if res.get("ok"):
+        moved = _tidy_inplace_saves(d, [(full, rel) for full, rel, inp in found.values() if inp])
+        if moved:
+            res["message"] += _t(f" {moved} archivos mal colocados dentro de la carpeta se han recolocado.",
+                                 f" {moved} misplaced files inside the folder were moved to the right place.")
+    return res
+
+
+def _tidy_inplace_saves(d: str, items: list[tuple[str, str]]) -> int:
+    """Quita las copias mal colocadas que ya estaban dentro de `d` y que _write_saves acaba de escribir en su sitio."""
+    moved = 0
+    parents: set[str] = set()
+    for full, rel in items:
+        want = os.path.join(d, *rel.split("/"))
+        if os.path.normcase(os.path.realpath(full)) == os.path.normcase(os.path.realpath(want)):
+            continue
+        try:
+            if os.path.isfile(want):
+                os.remove(full)
+                parents.add(os.path.dirname(full))
+                moved += 1
+        except OSError:
+            pass
+    root = os.path.normcase(os.path.realpath(d))
+    for p in sorted(parents, key=len, reverse=True):
+        while os.path.normcase(os.path.realpath(p)) != root and os.path.normcase(os.path.realpath(p)).startswith(root + os.sep):
+            try:
+                os.rmdir(p)  # solo si queda vacia
+            except OSError:
+                break
+            p = os.path.dirname(p)
+    return moved
 
 
 def _write_saves(d: str, targets: list, source: str, skipped: int = 0) -> dict:
@@ -5356,6 +5397,11 @@ def _write_saves(d: str, targets: list, source: str, skipped: int = 0) -> dict:
                 with opener() as fin, open(out + ".bease-tmp", "wb") as fout:
                     shutil.copyfileobj(fin, fout)
             for tmp, out in staged:
+                try:
+                    if os.path.isfile(out) and not os.access(out, os.W_OK):
+                        os.chmod(out, stat.S_IWRITE)  # una partida de solo lectura bloquearia el reemplazo
+                except OSError:
+                    pass
                 os.replace(tmp, out)
                 replaced += 1
         finally:
@@ -7190,7 +7236,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.14"
+    server_version = "Bease/0.4.15"
 
     def log_message(self, fmt, *args):  # silencio
         return

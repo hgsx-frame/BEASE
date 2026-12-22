@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.15",
+    "date": "2026-12-22",
+    "title": "Hotfix: partidas que ya estaban en la carpeta",
+    "changes": [
+      "Si elegías la propia carpeta de partidas, Bease decía que ya estaban en su sitio y no hacía nada, y el juego empezaba de cero. Ahora las vuelve a escribir en su sitio correcto (con copia de seguridad), recoloca las que estuvieran anidadas mal y quita el modo solo lectura que bloqueaba el reemplazo."
+    ]
+  },
+  {
     "version": "0.4.14",
     "date": "2026-12-22",
     "title": "Hotfix: Detener juego termina el proceso",

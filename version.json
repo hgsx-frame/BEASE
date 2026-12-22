@@ -1,9 +1,17 @@
 {
-  "version": "0.4.14",
+  "version": "0.4.15",
   "date": "2026-12-22",
-  "notes": "Hotfix: Detener juego termina el proceso.",
+  "notes": "Hotfix: partidas que ya estaban en la carpeta.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.15",
+      "date": "2026-12-22",
+      "title": "Hotfix: partidas que ya estaban en la carpeta",
+      "changes": [
+        "Si elegías la propia carpeta de partidas, Bease decía que ya estaban en su sitio y no hacía nada, y el juego empezaba de cero. Ahora las vuelve a escribir en su sitio correcto (con copia de seguridad), recoloca las que estuvieran anidadas mal y quita el modo solo lectura que bloqueaba el reemplazo."
+      ]
+    },
     {
       "version": "0.4.14",
       "date": "2026-12-22",
@@ -236,6 +244,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.15",
+      "date": "2026-12-22",
+      "title": "Hotfix: saves already inside the folder",
+      "changes": [
+        "If you picked the saves folder itself, Bease said they were already in place and did nothing, and the game started from scratch. It now rewrites them in the right place (with a backup), moves misplaced nested ones and clears the read-only flag that blocked replacing them."
+      ]
+    },
     {
       "version": "0.4.14",
       "date": "2026-12-22",
