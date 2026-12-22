@@ -2573,6 +2573,49 @@ def _read_lmb_toml(root: str) -> dict:
         return {}
 
 
+def _has_files(path: str) -> bool:
+    return any(files for _d, _n, files in os.walk(path))
+
+
+def _larp_save_sources(root: str) -> list[str]:
+    """Carpetas data (con 7952987A dentro) de las que traer partidas: las de los VODKA conocidos y la de LocalAppData."""
+    found: list[str] = []
+    reg = bease_launchers._registry(sys.modules[__name__])
+    for key in ("vodka", "vodka-beta", "vodka-rdna"):
+        folder = reg.get(key)
+        if isinstance(folder, str) and os.path.isdir(folder):
+            try:
+                found.append(vodka_dirs(folder)[0])
+            except Exception:  # noqa: BLE001
+                pass
+    found.append(_local_larp("data"))
+    out: list[str] = []
+    for data in found:
+        if data and os.path.normcase(os.path.abspath(data)) != os.path.normcase(os.path.abspath(os.path.join(root, "data"))) \
+                and data not in out:
+            out.append(data)
+    return out
+
+
+def _import_larp_saves(root: str) -> str:
+    """Si la carpeta data del motor no tiene partidas, trae saves y storage (juntos, como pide Larp) de VODKA. Nunca pisa."""
+    dst = os.path.join(root, "data", "7952987A")
+    if _has_files(os.path.join(dst, "saves")):
+        return ""
+    for data in _larp_save_sources(root):
+        src = os.path.join(data, "7952987A")
+        if not _has_files(os.path.join(src, "saves")):
+            continue
+        try:
+            shutil.copytree(os.path.join(src, "saves"), os.path.join(dst, "saves"), dirs_exist_ok=True)
+            if os.path.isdir(os.path.join(src, "storage")) and not _has_files(os.path.join(dst, "storage")):
+                shutil.copytree(os.path.join(src, "storage"), os.path.join(dst, "storage"), dirs_exist_ok=True)
+        except OSError as exc:
+            return _t(f" No se pudieron importar tus partidas: {exc}.", f" Could not import your saves: {exc}.")
+        return _t(f" Partidas importadas de {data}.", f" Saves imported from {data}.")
+    return ""
+
+
 def _launch_larp_direct(console: str) -> tuple[bool, str]:
     """Larp More Better: arranca el motor (bin/larp.exe) sin abrir larp-launcher.exe, con su lmb.toml y su data/.
 
@@ -2589,6 +2632,7 @@ def _launch_larp_direct(console: str) -> tuple[bool, str]:
     if not os.path.isfile(title):
         return False, _t(f"No se encontró {GTA_EXE} en {gta}. Revisa la carpeta de GTA en Ajustes.",
                          f"{GTA_EXE} was not found in {gta}. Check the GTA folder in Settings.")
+    imported = _import_larp_saves(root)
     cfg_path = os.path.join(root, "lmb.toml")
     toml = _read_lmb_toml(root)
     graphics = toml.get("graphics") if isinstance(toml.get("graphics"), dict) else {}
@@ -2637,8 +2681,8 @@ def _launch_larp_direct(console: str) -> tuple[bool, str]:
     note = "" if os.path.isfile(cfg_path) else _t(
         " Aún no hay lmb.toml: arranca con los ajustes del motor por defecto.",
         " There is no lmb.toml yet: it starts with the engine's default settings.")
-    return True, _t(f"Lanzando el motor de Larp More Better ({'Series S' if console == 's' else 'Series X'}).{note}",
-                    f"Launching the Larp More Better engine ({'Series S' if console == 's' else 'Series X'}).{note}")
+    return True, _t(f"Lanzando el motor de Larp More Better ({'Series S' if console == 's' else 'Series X'}).{note}{imported}",
+                    f"Launching the Larp More Better engine ({'Series S' if console == 's' else 'Series X'}).{note}{imported}")
 
 
 def launch_game(console: object = "x", cheats: bool | None = None, mod: str = "") -> tuple[bool, str]:
@@ -7637,7 +7681,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.5.2"
+    server_version = "Bease/0.5.3"
 
     def log_message(self, fmt, *args):  # silencio
         return

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.3",
+    "date": "2026-12-22",
+    "title": "Hotfix: Larp More Better imports your saves",
+    "changes": [
+      "Hotfix: when you press Play with Larp More Better and its data folder has no saves, Bease brings saves and storage from your VODKA (LocalAppData and the known folders) before starting the engine. It never overwrites existing saves."
+    ]
+  },
+  {
     "version": "0.5.2",
     "date": "2026-12-22",
     "title": "Larp More Better: direct engine",

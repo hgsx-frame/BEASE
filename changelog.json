@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.3",
+    "date": "2026-12-22",
+    "title": "Hotfix: Larp More Better importa tus partidas",
+    "changes": [
+      "Hotfix: al pulsar Jugar con Larp More Better, si su carpeta data no tiene partidas, Bease trae saves y storage de tu VODKA (LocalAppData y las carpetas conocidas) antes de arrancar el motor. Nunca pisa partidas que ya existan."
+    ]
+  },
+  {
     "version": "0.5.2",
     "date": "2026-12-22",
     "title": "Larp More Better: motor directo",
