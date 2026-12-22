@@ -5791,7 +5791,8 @@ def _injectables() -> list[str]:
 
     for folder in {os.path.normcase(os.path.join(base_dir(), "mods")): os.path.join(base_dir(), "mods"),
                    os.path.normcase(mods_dir()): mods_dir()}.values():
-        scan(folder, lambda n: n.endswith((".dll", ".asi")) and n != MENYOO_DLL.lower())
+        scan(folder, lambda n: n.endswith((".dll", ".asi")) and n != MENYOO_DLL.lower()
+             and n not in ("americasm.asi", "americasm.dll"))  # el que instala su propio launcher
     for folder in (base_dir(), gta_dir()):
         scan(folder, lambda n: n in _PROXY_DLLS)
     scan(os.path.join(menyoo_stuff_dir(), "plugins"), lambda n: n.endswith((".dll", ".asi")))
@@ -5863,7 +5864,7 @@ LAUNCH_CHEATS: bool | None = None
 _SESSION_WATCH = 0
 
 
-def watch_session(wait_start: float = 180.0, every: float = 5.0) -> threading.Thread:
+def watch_session(wait_start: float = 180.0, every: float = 5.0, alive=None) -> threading.Thread:
     """Espera a que se cierre el juego y devuelve lo apartado."""
     global _SESSION_WATCH
     _SESSION_WATCH += 1
@@ -5874,7 +5875,7 @@ def watch_session(wait_start: float = 180.0, every: float = 5.0) -> threading.Th
         deadline = time.monotonic() + wait_start
         seen, gone = False, 0
         while mine == _SESSION_WATCH:
-            if game_running():
+            if game_running() or (alive is not None and alive()):
                 seen, gone = True, 0
             elif seen or time.monotonic() > deadline:
                 gone += 1
@@ -5890,14 +5891,88 @@ def watch_session(wait_start: float = 180.0, every: float = 5.0) -> threading.Th
     return thread
 
 
-def americasm_install() -> tuple[bool, str]:
-    if game_running():
-        return False, _t("Cierra el juego antes de instalar.", "Close the game before installing.")
+def _am_run(cmd: list[str], env: dict) -> subprocess.CompletedProcess:
     try:
-        version = bease_americasm.install(DATA_DIR)
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=base_dir(), env=env,
+                              creationflags=CREATE_NO_WINDOW, errors="replace", stdin=subprocess.DEVNULL)
+    except Exception as exc:  # noqa: BLE001
+        return subprocess.CompletedProcess(cmd, 1, "", str(exc))
+
+
+def _am_hub_running() -> bool:
+    return "americasm.exe" in (_process_names() or set())
+
+
+def americasm_installed() -> str:
+    """Versión instalada: el instalador oficial bajado y su launcher puesto junto al host."""
+    if not os.path.isfile(bease_americasm.launcher_exe(base_dir())):
+        return ""
+    return bease_americasm.setup_version(DATA_DIR)
+
+
+def americasm_install(force: bool = False) -> tuple[bool, str]:
+    """Descarga el instalador oficial y lo ejecuta sobre la carpeta de VODKA (`--target`)."""
+    if game_running() or _am_hub_running():
+        return False, _t("Cierra el juego y el panel de AmericasM antes de instalar.",
+                         "Close the game and the AmericasM panel before installing.")
+    target = base_dir()
+    if not os.path.isfile(os.path.join(target, "vodka.exe")) and not _launcher_details(target, read_config()).get("found"):
+        return False, _t(f"No se encontró el launcher en {target}.", f"The launcher was not found in {target}.")
+    try:
+        version = bease_americasm.download_setup(DATA_DIR)
     except Exception as exc:  # noqa: BLE001
         return False, _t(f"No se pudo descargar AmericasM: {exc}", f"Could not download AmericasM: {exc}")
+    try:
+        gta = gta_dir()
+        if gta and os.path.isfile(os.path.join(gta, GTA_EXE)):
+            bease_americasm.write_game_dir(target, gta)
+    except OSError:
+        pass
+    ok, tail = bease_americasm.run_setup(DATA_DIR, target, force, _am_run)
+    if not ok:
+        return False, _t(f"AmericasM {version} se descargó pero su instalador no terminó bien: {tail or 'sin mensaje'}",
+                         f"AmericasM {version} was downloaded but its installer did not finish: {tail or 'no message'}")
     return True, _t(f"AmericasM {version} instalado.", f"AmericasM {version} installed.")
+
+
+def americasm_play() -> tuple[bool, str]:
+    """Abre el launcher oficial de AmericasM (su panel de servidores); él lanza el juego."""
+    if game_running() or _am_hub_running():
+        return False, _t("Cierra el juego y el panel de AmericasM antes de volver a abrirlo.",
+                         "Close the game and the AmericasM panel before opening it again.")
+    summary = online_summary()
+    if summary.get("room") or summary.get("pending_join"):
+        return False, _t("Sal de la sala de Menyoo antes de jugar con AmericasM.",
+                         "Leave the Menyoo room before playing AmericasM.")
+    if not americasm_installed():
+        ok, msg = americasm_install()
+        if not ok:
+            return False, msg
+    ok, msg = bease_launchers.ensure_runtimes(sys.modules[__name__])
+    if not ok:
+        return False, msg
+    target = base_dir()
+    if "%" in target:
+        return False, _t("Las rutas con '%' no son compatibles; usa carpetas sin '%'.",
+                         "Paths containing '%' are not supported; use folders without '%'.")
+    # Menyoo y el resto de mods inyectables se apartan mientras dure la sesión.
+    ok, msg = cheat_lock(True, extra=[menyoo_dll_path()])
+    if not ok:
+        return False, msg
+    global LAUNCH_CHEATS
+    LAUNCH_CHEATS = "americasm"
+    try:
+        subprocess.Popen([bease_americasm.launcher_exe(target), "--hub", "--target", target], cwd=target,
+                         env={**os.environ, **bease_americasm.QUIET_ENV},
+                         creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL)
+    except Exception as exc:  # noqa: BLE001
+        cheat_lock(False)
+        LAUNCH_CHEATS = None
+        return False, _t(f"No se pudo abrir AmericasM: {exc}", f"Could not open AmericasM: {exc}")
+    watch_session(wait_start=3600.0, alive=_am_hub_running)
+    return True, _t("Abriendo el panel de AmericasM. Elige un servidor y pulsa Join.",
+                    "Opening the AmericasM panel. Pick a server and press Join.")
 
 
 MENYOO_CAP_KEYS = ("npc_sync_cap", "veh_sync_cap")
@@ -7477,7 +7552,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.5.0"
+    server_version = "Bease/0.5.1"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -7654,7 +7729,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, mods_info())
                 return
             if path == "/api/americasm":
-                self._json(200, {"version": bease_americasm.installed_version(DATA_DIR)})
+                self._json(200, {"version": americasm_installed()})
                 return
             if path == "/api/launchers":
                 self._json(200, bease_launchers.catalog(sys.modules[__name__]))
@@ -7733,18 +7808,15 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "game_running": game_running()})
             elif path == "/api/americasm":
                 action = data.get("action")
-                if action == "install":
+                if action in ("install", "update"):
                     ok, msg = americasm_install()
+                elif action == "reinstall":
+                    ok, msg = americasm_install(force=True)
                 elif action == "play":
-                    ok, msg = True, ""
-                    if not bease_americasm.installed_version(DATA_DIR):
-                        ok, msg = americasm_install()
-                    if ok:
-                        ok, msg = launch_game(read_config().get("console") or "x", mod="americasm")
+                    ok, msg = americasm_play()
                 else:
                     ok, msg = False, _t("Acción no válida.", "Invalid action.")
-                self._json(200, {"ok": ok, "message": msg,
-                                 "version": bease_americasm.installed_version(DATA_DIR)})
+                self._json(200, {"ok": ok, "message": msg, "version": americasm_installed()})
             elif path == "/api/stop":
                 ok, msg = stop_game()
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "game_running": game_running()})

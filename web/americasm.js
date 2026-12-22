@@ -22,12 +22,9 @@
     const ver = $('#amVersion');
     if (ver) { ver.textContent = installed ? info.version : ''; ver.hidden = !installed; }
     const install = $('#amInstall');
-    if (install) {
-      install.textContent = installed ? 'Actualizar AmericasM' : 'Instalar AmericasM';
-      install.disabled = busy;
-      install.classList.toggle('btn-primary', !installed);
-      install.classList.toggle('btn-ghost', !!installed);
-    }
+    if (install) { install.textContent = installed ? 'Actualizar AmericasM' : 'Instalar AmericasM'; install.disabled = busy; }
+    const reinstall = $('#amReinstall');
+    if (reinstall) reinstall.disabled = busy;
     const play = $('#amPlay');
     if (play) {
       play.disabled = busy;
@@ -69,7 +66,8 @@
   document.addEventListener('click', (ev) => {
     const t = ev.target instanceof Element ? ev.target : null;
     if (!t) return;
-    if (t.closest('#amInstall')) act('install');
+    if (t.closest('#amInstall')) act(info && info.version ? 'update' : 'install');
+    else if (t.closest('#amReinstall')) act('reinstall');
     else if (t.closest('#amPlay')) act('play');
     else if (t.closest('#amCopy')) copyCommand();
     else if (t.closest('#btnFriendsAmericasm')) {

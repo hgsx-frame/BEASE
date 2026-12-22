@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.5.1",
+    "date": "2026-12-22",
+    "title": "AmericasM: opens its panel",
+    "changes": [
+      "AmericasM: \"Play\" now installs the official AmericasM launcher next to VODKA (downloaded from its GitHub with SHA-256) and opens its server panel, where you pick a server and join. New Update and Reinstall buttons. Menyoo is set aside while you play with AmericasM. Not tested in game."
+    ]
+  },
+  {
     "version": "0.5.0",
     "date": "2026-12-22",
     "title": "Bease 0.5",

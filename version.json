@@ -1,9 +1,17 @@
 {
-  "version": "0.5.0",
+  "version": "0.5.1",
   "date": "2026-12-22",
-  "notes": "Bease 0.5.",
+  "notes": "AmericasM: abre su panel.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.5.1",
+      "date": "2026-12-22",
+      "title": "AmericasM: abre su panel",
+      "changes": [
+        "AmericasM: «Jugar» ahora instala el launcher oficial de AmericasM junto a VODKA (descargado de su GitHub con SHA-256) y abre su panel de servidores, desde donde eliges servidor y entras. Nuevos botones Actualizar y Reinstalar. Menyoo se aparta mientras juegas con AmericasM. Sin probar en juego."
+      ]
+    },
     {
       "version": "0.5.0",
       "date": "2026-12-22",
@@ -382,6 +390,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.5.1",
+      "date": "2026-12-22",
+      "title": "AmericasM: opens its panel",
+      "changes": [
+        "AmericasM: \"Play\" now installs the official AmericasM launcher next to VODKA (downloaded from its GitHub with SHA-256) and opens its server panel, where you pick a server and join. New Update and Reinstall buttons. Menyoo is set aside while you play with AmericasM. Not tested in game."
+      ]
+    },
     {
       "version": "0.5.0",
       "date": "2026-12-22",
