@@ -2706,29 +2706,45 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
 
 
 def stop_game() -> tuple[bool, str]:
+    """Cierra el launcher y el juego: primero con educacion, y lo que siga vivo se termina a la fuerza."""
     det = _launcher_details(None, read_config())
     names = _launcher_process_names(det)
     if not names:
         return True, _t("No había ningún juego abierto.", "The game was not running.")
     display = str(det.get("name") or "Launcher")
+    if det.get("kind") != "bogdy":
+        names.append(os.path.splitext(GTA_EXE)[0])  # el juego es un proceso aparte del launcher
+    safe_names = []
     for stem in names:
         safe = re.sub(r"[^A-Za-z0-9_.-]", "", stem) or stem
-        quoted = safe.replace("'", "''")
-        ps = (
-            f"$p = Get-Process -Name '{quoted}' -ErrorAction SilentlyContinue; "
-            "if($p){ $p.CloseMainWindow() | Out-Null; "
-            "if($p.WaitForExit(12000)){ 'closed' } else { 'timeout' } } else { 'notrunning' }"
-        )
-        r = _run(["powershell", "-NoProfile", "-Command", ps], timeout=25)
-        res = (r.stdout or "").strip().lower()
-        if res == "closed":
-            return True, _t(f"{display} se está cerrando.", f"{display} is closing.")
-        if res == "timeout":
-            return False, _t(f"{display} no respondió al cierre; ciérralo manualmente.",
-                             f"{display} did not respond to the close request; close it manually.")
-        if res != "notrunning":
-            return False, _t("No se pudo cerrar el juego.", "Could not close the game.")
-    return True, _t(f"{display} no estaba abierto.", f"{display} was not running.")
+        if safe.casefold() not in [n.casefold() for n in safe_names]:
+            safe_names.append(safe)
+    arr = ",".join("'" + n.replace("'", "''") + "'" for n in safe_names)
+    ps = (
+        f"$n = @({arr}); "
+        "$p = @(Get-Process -Name $n -ErrorAction SilentlyContinue); "
+        "if(-not $p){ 'notrunning'; exit } "
+        "$p | ForEach-Object { try { $_.CloseMainWindow() | Out-Null } catch {} }; "
+        "$end = (Get-Date).AddSeconds(4); "
+        "while((Get-Date) -lt $end -and (Get-Process -Name $n -ErrorAction SilentlyContinue)){ Start-Sleep -Milliseconds 200 }; "
+        "$left = @(Get-Process -Name $n -ErrorAction SilentlyContinue); "
+        "if(-not $left){ 'closed'; exit } "
+        "$left | ForEach-Object { try { Stop-Process -Id $_.Id -Force -ErrorAction Stop } catch {} }; "
+        "Start-Sleep -Milliseconds 700; "
+        "if(Get-Process -Name $n -ErrorAction SilentlyContinue){ 'failed' } else { 'killed' }"
+    )
+    r = _run(["powershell", "-NoProfile", "-Command", ps], timeout=30)
+    res = (r.stdout or "").strip().lower().splitlines()[-1:] or [""]
+    res = res[0]
+    if res == "closed":
+        return True, _t(f"{display} se ha cerrado.", f"{display} was closed.")
+    if res == "killed":
+        return True, _t(f"{display} no respondía y se ha terminado el proceso.",
+                        f"{display} was not responding and its process was terminated.")
+    if res == "notrunning":
+        return True, _t(f"{display} no estaba abierto.", f"{display} was not running.")
+    return False, _t("No se pudo detener el juego (puede que necesite permisos de administrador).",
+                     "Could not stop the game (it may need administrator rights).")
 
 
 # ----------------------------------------------------------------------------- log parser
@@ -5362,6 +5378,14 @@ def _write_saves(d: str, targets: list, source: str, skipped: int = 0) -> dict:
     en_msg = f"{len(targets)} files imported into the saves folder."
     es_msg += f" Carpeta: {d}."
     en_msg += f" Folder: {d}."
+    try:
+        if _launcher_details(None, read_config()).get("kind") != "bogdy":
+            want = os.path.join(vodka_dirs(base_dir())[0], "7952987A", "saves")
+            if os.path.normcase(os.path.realpath(d)) != os.path.normcase(os.path.realpath(want)):
+                es_msg += f" OJO: el juego lee las partidas de {want}, no de esta carpeta."
+                en_msg += f" WARNING: the game reads saves from {want}, not from this folder."
+    except Exception:  # noqa: BLE001
+        pass
     if backup_path:
         es_msg += " Se guardo una copia de las partidas anteriores."
         en_msg += " A copy of the previous saves was kept."
@@ -7166,7 +7190,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.13"
+    server_version = "Bease/0.4.14"
 
     def log_message(self, fmt, *args):  # silencio
         return

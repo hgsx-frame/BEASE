@@ -1,9 +1,18 @@
 {
-  "version": "0.4.13",
+  "version": "0.4.14",
   "date": "2026-12-22",
-  "notes": "Hotfix: partidas importadas que no cargaban.",
+  "notes": "Hotfix: Detener juego termina el proceso.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.14",
+      "date": "2026-12-22",
+      "title": "Hotfix: Detener juego termina el proceso",
+      "changes": [
+        "Detener juego ahora cierra el launcher y el propio juego y, si no responden en unos segundos, termina el proceso a la fuerza.",
+        "Al importar partidas, Bease avisa si la carpeta donde las copia no es la que lee el juego."
+      ]
+    },
     {
       "version": "0.4.13",
       "date": "2026-12-22",
@@ -227,6 +236,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.14",
+      "date": "2026-12-22",
+      "title": "Hotfix: Stop game ends the process",
+      "changes": [
+        "Stop game now closes the launcher and the game itself and, if they do not respond within a few seconds, force-terminates the process.",
+        "When importing saves, Bease warns if the folder it copies them to is not the one the game reads."
+      ]
+    },
     {
       "version": "0.4.13",
       "date": "2026-12-22",
