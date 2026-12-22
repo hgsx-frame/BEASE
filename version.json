@@ -1,9 +1,18 @@
 {
-  "version": "0.4.20",
+  "version": "0.4.21",
   "date": "2026-12-22",
-  "notes": "Hotfix: Menyoo vuelve a la versión original.",
+  "notes": "Hotfix: Menyoo vuelve a la revisión con protección anti-crash.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.21",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo vuelve a la revisión con protección anti-crash",
+      "changes": [
+        "Arreglado: el juego se cerraba (y a tu amigo también, por la sesión compartida) al matar a un ped ya muerto o sin componente de daño, desde Menyoo. Vuelve la revisión de Menyoo que protege ese caso.",
+        "Bease cambia el DLL solo al jugar, o al pulsar «Actualizar Menyoo» en Mods (con VODKA cerrado)."
+      ]
+    },
     {
       "version": "0.4.20",
       "date": "2026-12-22",
@@ -290,6 +299,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.21",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo back to the crash-protected revision",
+      "changes": [
+        "Fixed: the game closed (and your friend’s too, through the shared session) when Menyoo tried to kill an already dead ped or one without a damage component. The Menyoo revision that guards this case is back.",
+        "Bease swaps the DLL automatically when you play, or when you press «Update Menyoo» in Mods (with VODKA closed)."
+      ]
+    },
     {
       "version": "0.4.20",
       "date": "2026-12-22",

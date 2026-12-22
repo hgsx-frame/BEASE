@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.21",
+    "date": "2026-12-22",
+    "title": "Hotfix: Menyoo back to the crash-protected revision",
+    "changes": [
+      "Fixed: the game closed (and your friend’s too, through the shared session) when Menyoo tried to kill an already dead ped or one without a damage component. The Menyoo revision that guards this case is back.",
+      "Bease swaps the DLL automatically when you play, or when you press «Update Menyoo» in Mods (with VODKA closed)."
+    ]
+  },
+  {
     "version": "0.4.20",
     "date": "2026-12-22",
     "title": "Hotfix: Menyoo goes back to the original version",

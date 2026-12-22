@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.21",
+    "date": "2026-12-22",
+    "title": "Hotfix: Menyoo vuelve a la revisión con protección anti-crash",
+    "changes": [
+      "Arreglado: el juego se cerraba (y a tu amigo también, por la sesión compartida) al matar a un ped ya muerto o sin componente de daño, desde Menyoo. Vuelve la revisión de Menyoo que protege ese caso.",
+      "Bease cambia el DLL solo al jugar, o al pulsar «Actualizar Menyoo» en Mods (con VODKA cerrado)."
+    ]
+  },
+  {
     "version": "0.4.20",
     "date": "2026-12-22",
     "title": "Hotfix: Menyoo vuelve a la versión original",
