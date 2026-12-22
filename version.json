@@ -1,9 +1,17 @@
 {
-  "version": "0.4.26",
+  "version": "0.4.27",
   "date": "2026-12-22",
-  "notes": "Hotfix: botón Actualizar Menyoo.",
+  "notes": "Animación al bajarse del coche.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.27",
+      "date": "2026-12-22",
+      "title": "Animación al bajarse del coche",
+      "changes": [
+        "Menyoo (revisión 8): cuando tu amigo se baja de un coche compartido, ahora ves la animación de abrir la puerta y salir en vez de verlo desaparecer de golpe. Solo con el coche parado o casi; en marcha sigue saliendo como antes. Pendiente de confirmar en el juego."
+      ]
+    },
     {
       "version": "0.4.26",
       "date": "2026-12-22",
@@ -342,6 +350,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.27",
+      "date": "2026-12-22",
+      "title": "Exit-car animation",
+      "changes": [
+        "Menyoo (revision 8): when your friend gets out of a shared car you now see the open-door and climb-out animation instead of them vanishing. Only with the car stopped or nearly so; while moving it works as before. To be confirmed in game."
+      ]
+    },
     {
       "version": "0.4.26",
       "date": "2026-12-22",

@@ -44,7 +44,7 @@ ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.4.26"
+APP_TITLE = "Bease · VODKA Control 0.4.27"
 
 
 def theme_accent(theme) -> str:

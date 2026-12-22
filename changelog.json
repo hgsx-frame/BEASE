@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.27",
+    "date": "2026-12-22",
+    "title": "Animación al bajarse del coche",
+    "changes": [
+      "Menyoo (revisión 8): cuando tu amigo se baja de un coche compartido, ahora ves la animación de abrir la puerta y salir en vez de verlo desaparecer de golpe. Solo con el coche parado o casi; en marcha sigue saliendo como antes. Pendiente de confirmar en el juego."
+    ]
+  },
+  {
     "version": "0.4.26",
     "date": "2026-12-22",
     "title": "Hotfix: botón Actualizar Menyoo",

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.27",
+    "date": "2026-12-22",
+    "title": "Exit-car animation",
+    "changes": [
+      "Menyoo (revision 8): when your friend gets out of a shared car you now see the open-door and climb-out animation instead of them vanishing. Only with the car stopped or nearly so; while moving it works as before. To be confirmed in game."
+    ]
+  },
+  {
     "version": "0.4.26",
     "date": "2026-12-22",
     "title": "Hotfix: Update Menyoo button",
