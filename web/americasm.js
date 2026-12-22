@@ -22,9 +22,17 @@
     const ver = $('#amVersion');
     if (ver) { ver.textContent = installed ? info.version : ''; ver.hidden = !installed; }
     const install = $('#amInstall');
-    if (install) { install.textContent = installed ? 'Actualizar AmericasM' : 'Instalar AmericasM'; install.disabled = busy; }
+    if (install) {
+      install.textContent = installed ? 'Actualizar AmericasM' : 'Instalar AmericasM';
+      install.disabled = busy;
+      install.classList.toggle('btn-primary', !installed);
+      install.classList.toggle('btn-ghost', !!installed);
+    }
     const play = $('#amPlay');
-    if (play) play.disabled = busy || !installed;
+    if (play) {
+      play.disabled = busy;
+      play.textContent = installed ? 'Jugar con AmericasM' : 'Instalar y jugar con AmericasM';
+    }
     const msg = $('#amMessage');
     if (msg && message !== undefined) msg.textContent = message;
   }

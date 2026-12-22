@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.29",
+    "date": "2026-12-22",
+    "title": "Hotfix: AmericasM sin instalar",
+    "changes": [
+      "Hotfix: «Jugar con AmericasM» ya no se queda apagado si AmericasM no está instalado: ahora lo descarga solo y entra. El botón de instalar se ve destacado hasta que esté instalado."
+    ]
+  },
+  {
     "version": "0.4.28",
     "date": "2026-12-22",
     "title": "Hotfix: diagnóstico del pasajero",

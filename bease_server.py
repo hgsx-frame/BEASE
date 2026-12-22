@@ -7477,7 +7477,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.28"
+    server_version = "Bease/0.4.29"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -7736,7 +7736,11 @@ class Handler(BaseHTTPRequestHandler):
                 if action == "install":
                     ok, msg = americasm_install()
                 elif action == "play":
-                    ok, msg = launch_game(read_config().get("console") or "x", mod="americasm")
+                    ok, msg = True, ""
+                    if not bease_americasm.installed_version(DATA_DIR):
+                        ok, msg = americasm_install()
+                    if ok:
+                        ok, msg = launch_game(read_config().get("console") or "x", mod="americasm")
                 else:
                     ok, msg = False, _t("Acción no válida.", "Invalid action.")
                 self._json(200, {"ok": ok, "message": msg,
