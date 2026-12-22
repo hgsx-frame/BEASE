@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.4.18",
+    "date": "2026-12-22",
+    "title": "Menyoo: sync and stability fixes",
+    "changes": [
+      "Menyoo updates itself: Bease downloads the new revision (cheats and locked builds), checks its SHA-256 and applies it when you play. You do nothing.",
+      "Better co-op sync: the other player's weapon no longer ends up wrong, aiming is released properly, the remote player stops «walking in place» and boarding a car now walks to it instead of teleporting.",
+      "Fewer game crashes: network damage on an already dead or data-less character is skipped and, if it fails, applied safely. If the main room region fails, other regions are tried before falling back to the local network.",
+      "Invitations from the launcher are no longer lost if the game is still connecting."
+    ]
+  },
+  {
     "version": "0.4.17",
     "date": "2026-12-22",
     "title": "Optimization assistant and more visual errors",

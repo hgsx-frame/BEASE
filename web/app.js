@@ -302,7 +302,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.17';
+      const v = (state && state.version) ? state.version : '0.4.18';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1030,7 +1030,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.17' : 'Bease · VODKA Control 0.4.17';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.18' : 'Bease · VODKA Control 0.4.18';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -2461,7 +2461,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.17';
+    const curB = (state && state.version) || (check && check.current) || '0.4.18';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;

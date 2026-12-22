@@ -4219,6 +4219,7 @@ def register_launch() -> dict:
         data["launches"] += 1
         write_feedback(data)
     threading.Thread(target=_startup_counter, daemon=True).start()
+    threading.Thread(target=_hotpatch_background, daemon=True).start()
     return data
 
 
@@ -5532,6 +5533,98 @@ def menyoo_stuff_dir() -> str:
 
 _MENYOO_HASH_CACHE: dict = {}
 
+# Revision del Menyoo (arreglos de sincronizacion): los DLL no viajan en la actualizacion de Bease
+# (el repo no lleva .dll), asi que se bajan de una Release de GitHub y se comprueban por SHA-256.
+HOTPATCH_FILE = os.path.join(MENYOO_DIR, "hotpatch.json")
+HOTPATCH_DIR = os.path.join(DATA_DIR, "menyoo-hotpatch")
+_HOTPATCH_URL_PREFIX = "https://github.com/hgsx-frame/BEASE/releases/download/"
+_HOTPATCH_MAX_BYTES = 64 * 1024 * 1024
+_HOTPATCH_LOCK = threading.Lock()
+
+
+def _hotpatch_manifest() -> dict | None:
+    """hotpatch.json validado: {"locked": {...}, "cheats": {...}} o None si falta o no es valido."""
+    try:
+        hp = _read_json(HOTPATCH_FILE)
+        if not isinstance(hp, dict) or str(hp.get("base_version")) != MENYOO_VERSION:
+            return None
+        files = hp.get("files")
+        out: dict = {}
+        for kind in ("locked", "cheats"):
+            e = files.get(kind) if isinstance(files, dict) else None
+            if not isinstance(e, dict):
+                return None
+            sha = str(e.get("sha256") or "").lower()
+            size = int(e.get("size") or 0)
+            url = str(e.get("url") or "")
+            if (not re.fullmatch(r"[0-9a-f]{64}", sha) or not 0 < size <= _HOTPATCH_MAX_BYTES
+                    or not url.startswith(_HOTPATCH_URL_PREFIX) or not re.fullmatch(r"https://[\w./%+-]+", url)):
+                return None
+            out[kind] = {"sha256": sha, "size": size, "url": url}
+        return out
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _hotpatch_path(entry: dict) -> str:
+    return os.path.join(HOTPATCH_DIR, entry["sha256"] + ".dll")
+
+
+def _hotpatch_ready(entry: dict) -> str | None:
+    """Ruta del DLL ya bajado si existe y coincide con tamano y SHA-256; si no, None."""
+    path = _hotpatch_path(entry)
+    try:
+        if os.path.isfile(path) and os.path.getsize(path) == entry["size"] and _file_sha256(path) == entry["sha256"]:
+            return path
+    except OSError:
+        pass
+    return None
+
+
+def menyoo_hotpatch_sync(timeout: float = 60.0) -> bool:
+    """Baja los DLL de la revision que falten. True si los dos quedan listos y verificados."""
+    hp = _hotpatch_manifest()
+    if not hp:
+        return False
+    with _HOTPATCH_LOCK:
+        for entry in hp.values():
+            if _hotpatch_ready(entry):
+                continue
+            part = _hotpatch_path(entry) + ".part"
+            try:
+                os.makedirs(HOTPATCH_DIR, exist_ok=True)
+                req = urllib.request.Request(entry["url"], headers={"User-Agent": "Bease"})
+                digest = hashlib.sha256()
+                got = 0
+                with urllib.request.urlopen(req, timeout=timeout) as resp, open(part, "wb") as fh:
+                    while True:
+                        chunk = resp.read(1 << 20)
+                        if not chunk:
+                            break
+                        got += len(chunk)
+                        if got > entry["size"]:
+                            raise ValueError("size")
+                        digest.update(chunk)
+                        fh.write(chunk)
+                if got != entry["size"] or digest.hexdigest() != entry["sha256"]:
+                    raise ValueError("hash")
+                os.replace(part, _hotpatch_path(entry))
+            except Exception:  # noqa: BLE001
+                try:
+                    os.remove(part)
+                except OSError:
+                    pass
+                return False
+    return True
+
+
+def _hotpatch_background() -> None:
+    try:
+        if os.path.isfile(menyoo_dll_path()):
+            menyoo_hotpatch_sync(60.0)
+    except Exception:  # noqa: BLE001
+        pass
+
 
 def _menyoo_is_bease(path: str) -> bool:
     """True si el DLL es el de Bease (sin trucos), no otro Menyoo."""
@@ -5541,8 +5634,11 @@ def _menyoo_is_bease(path: str) -> bool:
         if key not in _MENYOO_HASH_CACHE:
             _MENYOO_HASH_CACHE[key] = _file_sha256(path)
         manifest = _read_json(MENYOO_MANIFEST)
-        return _MENYOO_HASH_CACHE[key] in {str(manifest.get(k) or "").lower()
-                                           for k in ("dll_sha256", "cheats_dll_sha256")} - {""}
+        known = {str(manifest.get(k) or "").lower() for k in ("dll_sha256", "cheats_dll_sha256")}
+        hp = _hotpatch_manifest()
+        if hp:
+            known |= {e["sha256"] for e in hp.values()}
+        return _MENYOO_HASH_CACHE[key] in known - {""}
     except Exception:  # noqa: BLE001
         return False
 
@@ -5559,6 +5655,23 @@ def menyoo_enforce(cheats: bool = False) -> tuple[bool, str]:
         res = install_menyoo()
         if not res.get("ok"):
             return False, str(res.get("message") or res.get("error"))
+    hp = _hotpatch_manifest()
+    if hp:
+        entry = hp["cheats" if cheats else "locked"]
+        path = _hotpatch_ready(entry) or (menyoo_hotpatch_sync(40.0) and _hotpatch_ready(entry))
+        if path:
+            try:
+                if _file_sha256(dll) == entry["sha256"]:
+                    return True, ""
+                with open(path, "rb") as fh:
+                    data = fh.read()
+                if hashlib.sha256(data).hexdigest() == entry["sha256"]:
+                    with open(dll + ".tmp", "wb") as fh:
+                        fh.write(data)
+                    os.replace(dll + ".tmp", dll)
+                    return True, ""
+            except OSError:
+                pass  # si falla, sigue con el DLL incluido en Bease
     try:
         manifest = _read_json(MENYOO_MANIFEST)
         want = str(manifest.get("cheats_dll_sha256" if cheats else "dll_sha256") or "").lower()
@@ -7236,7 +7349,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.17"
+    server_version = "Bease/0.4.18"
 
     def log_message(self, fmt, *args):  # silencio
         return

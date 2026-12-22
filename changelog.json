@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.4.18",
+    "date": "2026-12-22",
+    "title": "Menyoo: arreglos de sincronización y estabilidad",
+    "changes": [
+      "Menyoo se actualiza solo: Bease descarga la revisión nueva (versión con trucos y versión bloqueada), comprueba su huella SHA-256 y la aplica al jugar. No tienes que hacer nada.",
+      "Mejor sincronización en cooperativo: el arma del otro jugador ya no se queda mal puesta, se suelta bien la puntería, el jugador remoto deja de «andar en el sitio» y al subir a un coche se camina hasta él en vez de teletransportarse.",
+      "Menos cierres del juego: el daño de red sobre un personaje ya muerto o sin datos se salta y, si falla, se aplica de forma segura. Si la región de sala principal falla, prueba otras antes de usar la red local.",
+      "Las invitaciones desde el launcher ya no se pierden si el juego todavía está conectando."
+    ]
+  },
+  {
     "version": "0.4.17",
     "date": "2026-12-22",
     "title": "Asistente de optimización y más errores visuales",
