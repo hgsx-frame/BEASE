@@ -4764,18 +4764,18 @@ X_ULTRA_SETTINGS: dict[str, str] = {
     "rain_fix": "on",
 }
 
-# Perfil Ultra rendimiento: DLSS Performance + FG 3x, todo lo visual en low/minimo y
-# texturas 2 niveles menos. Pensado para 16 GB de RAM / 6 GB de VRAM (stream budget 3200).
+# Perfil Ultra rendimiento: config basica del usuario (DLSS Performance + FG 3x, todo en low/minimo,
+# GI en high) con recorte extra de VRAM: texturas 2 niveles menos, mips agresivos y stream budget 2000.
 PERF_SETTINGS: dict[str, str] = {
-    "frame_rate": "60",
+    "frame_rate": "30",
     "upscaler": "dlss",
     "upscaler_mode": "performance",
     "upscaler_sharpener": "rcas",
-    "upscaler_sharpening": "0.2",
+    "upscaler_sharpening": "0.8",
     "frame_generator": "dlss",
     "frame_generation": "3x",
-    "reflex": "on",
-    "frame_warp": "off",
+    "reflex": "boost",
+    "frame_warp": "on",
     "ray_reconstruction": "off",
     "neural_rendering": "off",
     "motion_blur": "off",
@@ -4790,9 +4790,9 @@ PERF_SETTINGS: dict[str, str] = {
     "decal_quality": "low",
     "imposter_quality": "low",
     "vehicle_hd_count": "0",
-    "damage_models_enabled": "off",
+    "damage_models_enabled": "on",
     "decoration_resolution_shift": "3",
-    "global_illumination_quality": "low",
+    "global_illumination_quality": "high",
     "reflection_quality": "low",
     "mirror_quality": "low",
     "water_reflection_ssr": "off",
@@ -4830,9 +4830,9 @@ PERF_SETTINGS: dict[str, str] = {
     "alpha_transmission": "low",
     "grass_lod": "0.25",
     "lod_scale": "0.5",
-    "draw_scale": "50%",
-    "crowd_density": "25%",
-    "traffic_density": "25%",
+    "draw_scale": "20%",
+    "crowd_density": "40%",
+    "traffic_density": "40%",
     "fur_display_quality": "low",
     "hair_gpu_memory_budget": "low",
     "hair_simulation_quality": "low",
@@ -4847,6 +4847,28 @@ PERF_SETTINGS: dict[str, str] = {
     "vrs_enabled": "on",
     "perf_alerts": "off",
     "rain_fix": "on",
+    "vignette": "off",
+    "aim_vignette": "off",
+    "heat_haze": "off",
+    "dark_edges": "off",
+    "lens_flares_screen_res_div_exponent": "4",
+    "tex_lod_scale_global": "1",
+    "tex_lod_scale_mat_high": "0.125",
+    "tex_lod_scale_mat_med": "0.125",
+    "max_tex_upgrades_per_frame": "1",
+    "desired_fps": "60",
+    "tex_lod_scale_mat_low": "0.25",
+    "tex_lod_scale_buildings": "0.25",
+    "tex_lod_scale_objects": "0.25",
+    "tex_lod_scale_hd": "0.25",
+    "tex_lod_scale_orphan_hd": "0.25",
+    "tex_lod_scale_lod": "1",
+    "tex_lod_scale_slod1": "1",
+    "tex_lod_scale_slod2": "2",
+    "tex_lod_scale_slod3": "4",
+    "tex_lod_scale_slod4": "8",
+    "manual_mip_bias": "1",
+    "sharpen_intensity": "0.5",
 }
 
 
@@ -4892,8 +4914,8 @@ PRESETS: dict[str, dict] = {
     },
     "perf": {
         "id": "perf", "name": "Ultra rendimiento", "badge": "Ultra rendimiento", "family": "s",
-        "console": "series-s", "stream_budget": 3200,
-        "summary": "Ultra rendimiento: DLSS Performance, FG 3x, GI/reflejos/agua/sombras al mínimo y texturas 2 niveles menos. Para PCs con 16 GB de RAM y 6 GB de VRAM.",
+        "console": "series-s", "stream_budget": 2000,
+        "summary": "Ultra rendimiento: DLSS Performance, FG 3x, todo al mínimo menos la GI (alta), texturas comprimidas al máximo y stream budget 2000 para usar mucha menos VRAM. Para PCs con 16 GB de RAM y 6 GB de VRAM.",
         "hint": "16 GB de RAM y 6 GB de VRAM; DLSS Performance y calidades al mínimo.",
         "stock": False,
         "settings": _preset_settings(PERF_SETTINGS),
@@ -4934,7 +4956,7 @@ _PRESETS_EN: dict[str, dict[str, str]] = {
     },
     "perf": {
         "name": "Ultra performance", "badge": "Ultra performance",
-        "summary": "Ultra performance: DLSS Performance, FG 3x, GI/reflections/water/shadows at minimum and textures 2 levels down. For PCs with 16 GB RAM and 6 GB VRAM.",
+        "summary": "Ultra performance: DLSS Performance, FG 3x, everything at minimum except GI (high), textures compressed to the maximum and stream budget 2000 for much lower VRAM use. For PCs with 16 GB RAM and 6 GB VRAM.",
         "hint": "16 GB RAM and 6 GB VRAM; DLSS Performance and quality at minimum.",
     },
     "s_stock": {
@@ -7455,7 +7477,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.22"
+    server_version = "Bease/0.4.23"
 
     def log_message(self, fmt, *args):  # silencio
         return

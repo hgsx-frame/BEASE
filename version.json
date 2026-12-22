@@ -1,9 +1,18 @@
 {
-  "version": "0.4.22",
+  "version": "0.4.23",
   "date": "2026-12-22",
-  "notes": "VODKA 0.9 oficial.",
+  "notes": "Ultra rendimiento con menos VRAM y arreglo de crash.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.23",
+      "date": "2026-12-22",
+      "title": "Ultra rendimiento con menos VRAM y arreglo de crash",
+      "changes": [
+        "Ultra rendimiento ahora parte de tu configuración: DLSS Performance, FG 3x, todo al mínimo menos la iluminación global (alta), con recortes extra de texturas (mips más agresivos, menos mejoras de textura por frame, vehículos y decoración al mínimo) y stream budget 2000 para bajar mucho el uso de VRAM (objetivo orientativo ~4,1 GB en 6 GB; hay que medirlo en el juego).",
+        "Menyoo (revisión 6): arreglado un crash al sincronizar objetos del mundo como anfitrión (llamada con dueño nulo a la función que resuelve el arma de un hueco, visto tras «Summoned all» y tras migrar de host)."
+      ]
+    },
     {
       "version": "0.4.22",
       "date": "2026-12-22",
@@ -309,6 +318,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.23",
+      "date": "2026-12-22",
+      "title": "Ultra performance with less VRAM and a crash fix",
+      "changes": [
+        "Ultra performance now starts from your config: DLSS Performance, FG 3x, everything at minimum except global illumination (high), with extra texture cuts (more aggressive mips, fewer texture upgrades per frame, vehicles and decoration at minimum) and stream budget 2000 to cut VRAM use a lot (rough target ~4.1 GB on 6 GB; it has to be measured in game).",
+        "Menyoo (revision 6): fixed a crash when syncing world objects as host (a call with a null owner to the function that resolves a slot weapon, seen after «Summoned all» and after host migration)."
+      ]
+    },
     {
       "version": "0.4.22",
       "date": "2026-12-22",

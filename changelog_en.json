@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.23",
+    "date": "2026-12-22",
+    "title": "Ultra performance with less VRAM and a crash fix",
+    "changes": [
+      "Ultra performance now starts from your config: DLSS Performance, FG 3x, everything at minimum except global illumination (high), with extra texture cuts (more aggressive mips, fewer texture upgrades per frame, vehicles and decoration at minimum) and stream budget 2000 to cut VRAM use a lot (rough target ~4.1 GB on 6 GB; it has to be measured in game).",
+      "Menyoo (revision 6): fixed a crash when syncing world objects as host (a call with a null owner to the function that resolves a slot weapon, seen after «Summoned all» and after host migration)."
+    ]
+  },
+  {
     "version": "0.4.22",
     "date": "2026-12-22",
     "title": "Official VODKA 0.9",
