@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.30",
+    "date": "2026-12-22",
+    "title": "Larp More Better en los launchers",
+    "changes": [
+      "Nuevo launcher: Larp More Better (v0.8.1) para NVIDIA y AMD. Bease lo descarga de su GitHub oficial comprobando el SHA-256 (unos 230 MB), lo instala en su carpeta y lo puedes elegir en Launchers. Abre su propio launcher para elegir perfil y jugar."
+    ]
+  },
+  {
     "version": "0.4.29",
     "date": "2026-12-22",
     "title": "Hotfix: AmericasM sin instalar",

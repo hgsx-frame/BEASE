@@ -29,6 +29,13 @@ CATALOG = {
         "name": "Tequila", "repo": "recompdev/tequila", "asset": "tequila-win64.zip", "exe": "tequila.exe",
         "gpus": ["NVIDIA", "AMD"], "note": "NVIDIA RTX o AMD Radeon RX 6000 o superior, según su autor.",
     },
+    # El ZIP lleva la version en el nombre (LarpMoreBetter-0.8.1.zip); "asset" solo da el nombre local.
+    "larp-mb": {
+        "name": "Larp More Better", "repo": "larp-more-better/larp-more-better", "asset": "LarpMoreBetter.zip",
+        "asset_re": r"LarpMoreBetter-\d+(?:\.\d+)+\.zip", "exe": "larp-launcher.exe",
+        "gpus": ["NVIDIA", "AMD"],
+        "note": "Runtime Larp con su propio launcher (perfiles PS5 Pro, Series X y S). NVIDIA y AMD; pide una CPU con AVX2. Descarga de unos 230 MB.",
+    },
     # GitHub retiro el repositorio (HTTP 451); el autor publica en su propio servidor Gitea.
     "bogdy": {
         "name": "VIctory Bogdy", "repo": "victory-bogdy/victory-bogdy", "host": "https://git.victorybogdy.com",
@@ -165,7 +172,8 @@ def _release_asset(srv, c: dict) -> dict:
     if channel:
         rel = _newest(rel, channel)
     for a in rel.get("assets") or []:
-        if a.get("name") == c["asset"]:
+        name = str(a.get("name") or "")
+        if name == c["asset"] or (c.get("asset_re") and re.fullmatch(c["asset_re"], name)):
             url = str(a.get("browser_download_url") or "")
             digest = str(a.get("digest") or "")
             if not url.startswith("https://github.com/%s/releases/download/" % c["repo"]):
