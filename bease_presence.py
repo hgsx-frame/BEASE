@@ -13,7 +13,7 @@ import time
 import urllib.request
 
 # Se rellena con la URL del Worker desplegado. Vacía = función apagada.
-DEFAULT_URL = ""
+DEFAULT_URL = "https://bease-presence.bease-hgsx-2026.workers.dev"
 STATUSES = ("launcher", "story", "online")
 INTERVAL = 60.0
 FRESH_SECS = 180.0

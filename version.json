@@ -1,9 +1,18 @@
 {
-  "version": "0.4.15",
+  "version": "0.4.16",
   "date": "2026-12-22",
-  "notes": "Hotfix: partidas que ya estaban en la carpeta.",
+  "notes": "Amigos: se ve qué está haciendo cada uno.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.16",
+      "date": "2026-12-22",
+      "title": "Amigos: se ve qué está haciendo cada uno",
+      "changes": [
+        "La tarjeta de cada amigo muestra ahora si está en el launcher, en modo historia u online (con el nombre de la sala), o desconectado. Solo se comparte ese estado, nada más.",
+        "Solo se envía el estado si tienes al menos un amigo añadido."
+      ]
+    },
     {
       "version": "0.4.15",
       "date": "2026-12-22",
@@ -244,6 +253,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.16",
+      "date": "2026-12-22",
+      "title": "Friends: see what each one is doing",
+      "changes": [
+        "Each friend card now shows whether they are in the launcher, in story mode or online (with the room name), or offline. Only that status is shared, nothing else.",
+        "The status is only sent if you have at least one friend added."
+      ]
+    },
     {
       "version": "0.4.15",
       "date": "2026-12-22",

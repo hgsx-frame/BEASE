@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.4.16",
+    "date": "2026-12-22",
+    "title": "Friends: see what each one is doing",
+    "changes": [
+      "Each friend card now shows whether they are in the launcher, in story mode or online (with the room name), or offline. Only that status is shared, nothing else.",
+      "The status is only sent if you have at least one friend added."
+    ]
+  },
+  {
     "version": "0.4.15",
     "date": "2026-12-22",
     "title": "Hotfix: saves already inside the folder",
