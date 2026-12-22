@@ -1,9 +1,17 @@
 {
-  "version": "0.5.1",
+  "version": "0.5.2",
   "date": "2026-12-22",
-  "notes": "AmericasM: abre su panel.",
+  "notes": "Larp More Better: motor directo.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.5.2",
+      "date": "2026-12-22",
+      "title": "Larp More Better: motor directo",
+      "changes": [
+        "Larp More Better: «Jugar» arranca el motor (bin\\larp.exe) directamente, sin abrir larp-launcher.exe, con el lmb.toml y la carpeta data de su carpeta. Al instalarlo copia tus partidas (saves y storage) de VODKA si no hay ninguna. Sin probar en juego."
+      ]
+    },
     {
       "version": "0.5.1",
       "date": "2026-12-22",
@@ -390,6 +398,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.5.2",
+      "date": "2026-12-22",
+      "title": "Larp More Better: direct engine",
+      "changes": [
+        "Larp More Better: \"Play\" starts the engine (bin\\larp.exe) directly, without opening larp-launcher.exe, using the lmb.toml and data folder next to it. On install it copies your saves (saves and storage) from VODKA when there are none. Not tested in game."
+      ]
+    },
     {
       "version": "0.5.1",
       "date": "2026-12-22",

@@ -2562,10 +2562,95 @@ def _build_launch_env(det: dict, console: str, base: str, gta: str) -> dict:
     return env
 
 
+def _read_lmb_toml(root: str) -> dict:
+    """lmb.toml de Larp More Better ({} si falta o no se lee)."""
+    try:
+        import tomllib
+        with open(os.path.join(root, "lmb.toml"), "rb") as fh:
+            obj = tomllib.load(fh)
+        return obj if isinstance(obj, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _launch_larp_direct(console: str) -> tuple[bool, str]:
+    """Larp More Better: arranca el motor (bin/larp.exe) sin abrir larp-launcher.exe, con su lmb.toml y su data/.
+
+    Argumentos y variables copiados de launch.rs (args_v07) y frontier.rs (v07_env) de larp-more-better v0.8.1.
+    """
+    root = base_dir()
+    if game_running():
+        return False, _t("Larp More Better ya está abierto.", "Larp More Better is already running.")
+    engine = os.path.join(root, "bin", "larp.exe")
+    gta = gta_dir()
+    title = os.path.join(gta, GTA_EXE) if gta else ""
+    if not os.path.isfile(engine):
+        return False, _t(f"No se encontró bin\\larp.exe en {root}.", f"bin\\larp.exe was not found in {root}.")
+    if not os.path.isfile(title):
+        return False, _t(f"No se encontró {GTA_EXE} en {gta}. Revisa la carpeta de GTA en Ajustes.",
+                         f"{GTA_EXE} was not found in {gta}. Check the GTA folder in Settings.")
+    cfg_path = os.path.join(root, "lmb.toml")
+    toml = _read_lmb_toml(root)
+    graphics = toml.get("graphics") if isinstance(toml.get("graphics"), dict) else {}
+    meta = toml.get("meta") if isinstance(toml.get("meta"), dict) else {}
+    overrides = toml.get("overrides") if isinstance(toml.get("overrides"), dict) else {}
+    args = [engine, "run", title, "--execute", "--console", "series-s" if console == "s" else "series-x"]
+    if os.path.isfile(cfg_path):
+        os.makedirs(os.path.join(root, "logs"), exist_ok=True)
+        args += ["--config", cfg_path, "--progress-file", os.path.join(root, "logs", "prewarm-progress.json")]
+    for flag, key in (("--stream-budget", "stream_budget"), ("--card-budget", "card_budget")):
+        value = graphics.get(key)
+        if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+            args += [flag, str(value)]
+    args.append("--")
+    env = {k: v for k, v in os.environ.items()
+           if not k.upper().startswith("LARP_") and k.upper() not in ("VISE_XINPUT_NO_BOOTSTRAP", "VISE_DISABLE_BOOTSTRAP")}
+    cache = str(meta.get("cache_dir") or "").strip()
+    local = os.environ.get("LOCALAPPDATA") or ""
+    if not cache and local:
+        cache = os.path.join(local, "larp-more-better", "cache-v07")
+    if cache:
+        env["LARP_CACHE_DIR"] = cache
+    env["LARP_DATA_DIR"] = os.path.join(root, "data")
+    for key, value in overrides.items():
+        name = str(key).strip().upper()
+        if not name:
+            continue
+        if str(value) == "":
+            env.pop(name, None)
+        else:
+            env[name] = str(value)
+    try:
+        logs = os.path.join(root, "logs")
+        os.makedirs(logs, exist_ok=True)
+        out = open(os.path.join(logs, "play.log"), "ab")
+    except OSError:
+        out = subprocess.DEVNULL
+    try:
+        subprocess.Popen(args, cwd=root, env=env, creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
+                         stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+    except Exception as exc:  # noqa: BLE001
+        return False, _t(f"No se pudo lanzar: {exc}", f"Could not launch: {exc}")
+    finally:
+        if out is not subprocess.DEVNULL:
+            out.close()
+    note = "" if os.path.isfile(cfg_path) else _t(
+        " Aún no hay lmb.toml: arranca con los ajustes del motor por defecto.",
+        " There is no lmb.toml yet: it starts with the engine's default settings.")
+    return True, _t(f"Lanzando el motor de Larp More Better ({'Series S' if console == 's' else 'Series X'}).{note}",
+                    f"Launching the Larp More Better engine ({'Series S' if console == 's' else 'Series X'}).{note}")
+
+
 def launch_game(console: object = "x", cheats: bool | None = None, mod: str = "") -> tuple[bool, str]:
     console = str(console if console is not None and str(console).strip() else "x").strip().lower()
     if console not in ("x", "s", "ps5"):
         return False, _t("Perfil no válido.", "Invalid profile.")
+    if mod != "americasm" and bease_launchers._identify(base_dir()) == "larp-mb":
+        if not game_running():
+            ok, msg = cheat_lock(False)
+            if not ok:
+                return False, msg
+        return _launch_larp_direct(console)
     # El vigilante tarda unos segundos en restaurar: antes de decidir nada se devuelve lo apartado.
     if not game_running():
         ok, msg = cheat_lock(False)
@@ -7552,7 +7637,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.5.1"
+    server_version = "Bease/0.5.2"
 
     def log_message(self, fmt, *args):  # silencio
         return

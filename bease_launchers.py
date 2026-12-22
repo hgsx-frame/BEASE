@@ -348,7 +348,7 @@ def ensure_runtimes(srv) -> tuple[bool, str]:
     return (True, "") if ok else (False, "Faltan librerías de %s: %s" % (name, msg))
 
 
-def _adopt_saves(srv, sources: list[str], dest: str) -> None:
+def _adopt_saves(srv, sources: list[str], dest: str, storage: bool = False) -> None:
     """Lleva partidas y settings.ini a la carpeta de datos de `dest` si alli no hay. Nunca pisa nada."""
     dst = os.path.join(srv.vodka_dirs(dest)[0], "7952987A")
     for data in sources:
@@ -359,6 +359,9 @@ def _adopt_saves(srv, sources: list[str], dest: str) -> None:
             have = any(files for _d, _n, files in os.walk(os.path.join(dst, "saves")))
             if not have and any(files for _d, _n, files in os.walk(os.path.join(src, "saves"))):
                 shutil.copytree(os.path.join(src, "saves"), os.path.join(dst, "saves"), dirs_exist_ok=True)
+                # Larp guarda el perfil en saves y storage a la vez: con uno solo lo toma por vacío
+                if storage and os.path.isdir(os.path.join(src, "storage")) and not os.path.exists(os.path.join(dst, "storage")):
+                    shutil.copytree(os.path.join(src, "storage"), os.path.join(dst, "storage"))
             ini = os.path.join(src, "settings.ini")
             if os.path.isfile(ini) and not os.path.exists(os.path.join(dst, "settings.ini")):
                 os.makedirs(dst, exist_ok=True)
@@ -495,6 +498,8 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
             if roaming:  # su propio launcher guarda aqui
                 sources.append(os.path.join(roaming, "app.vglalala.vodka-rdna", "data"))
             _adopt_saves(srv, sources, dest)
+        if lid == "larp-mb":
+            _adopt_saves(srv, [srv.vodka_dirs(srv.base_dir())[0]], dest, storage=True)
         ok, msg = _activate(srv, dest)
         if not ok:
             return False, "Se descargó, pero no se pudo seleccionar: " + str(msg)
@@ -510,6 +515,10 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
                 return False, "%s instalado, pero %s Se reintentará al pulsar Jugar." % (c["name"], libs_msg)
             return True, ("%s %s instalado con sus librerías, con una copia de tus partidas y ajustes. "
                           "Lo que juegues en la 0.9 no pasa a la 0.8.1." % (c["name"], asset["tag"]))
+        if lid == "larp-mb":
+            return True, ("%s %s instalado. Jugar desde Bease arranca su motor directo, sin abrir su launcher, con el lmb.toml y la "
+                          "carpeta data de esa carpeta. Si tienes otra instalación de Larp, copia su lmb.toml y su data a la nueva. "
+                          "Abre larp-launcher.exe una sola vez si quieres que cree el lmb.toml y aplique el arreglo de shaders de NVIDIA." % (c["name"], asset["tag"]))
         return True, "%s %s instalado. Abre su launcher una vez para bajar runtimes y shaders." % (c["name"], asset["tag"])
     except Exception as exc:  # noqa: BLE001
         return False, "No se pudo instalar %s: %s" % (c["name"], exc)
