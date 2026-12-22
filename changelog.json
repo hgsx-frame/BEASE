@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.28",
+    "date": "2026-12-22",
+    "title": "Hotfix: diagnóstico del pasajero",
+    "changes": [
+      "Hotfix: Menyoo (revisión 9) anota en menyoo_proxy.log si el pasajero remoto se engancha a tu coche, a qué distancia lo ve y a qué velocidad va. No cambia el comportamiento; sirve para arreglar que el pasajero se quede sentado."
+    ]
+  },
+  {
     "version": "0.4.27",
     "date": "2026-12-22",
     "title": "Animación al bajarse del coche",
