@@ -1436,6 +1436,25 @@
   "Importar ZIP": "Import ZIP",
   "Solo AMD Radeon. Abre su propio launcher, donde eliges la versión y le das a jugar.": "AMD Radeon only. Opens its own launcher, where you pick the version and press play.",
   "Reescalador de AMD. Usa FSR 4 si tu Radeon y su driver lo admiten; si no, FSR 3.1.": "AMD upscaler. Uses FSR 4 if your Radeon and its driver support it; otherwise FSR 3.1.",
+  "Online con Menyoo: límites sincronizados": "Menyoo online: synced limits",
+  "Se guardan en menyooConfig.ini con el juego cerrado. Evita cambiarlos desde el menú del juego: ahí ha cerrado el juego.": "They are saved to menyooConfig.ini while the game is closed. Avoid changing them from the in-game menu: that has crashed the game.",
+  "Peds sincronizados": "Synced peds",
+  "Vehículos sincronizados": "Synced vehicles",
+  "Máximo de 0 a 64.": "From 0 to 64.",
+  "Guardar límites": "Save limits",
+  "Cierra el juego para poder cambiarlos.": "Close the game to change them.",
+  "Se aplican al abrir el juego.": "They apply when the game opens.",
+  "Menyoo aún no ha creado su archivo; se creará al guardar.": "Menyoo has not created its file yet; it will be created on save.",
+  "No se pudo leer menyooConfig.ini.": "Could not read menyooConfig.ini.",
+  "Pon un número entero entre 0 y 64.": "Enter a whole number from 0 to 64.",
+  "Límites guardados.": "Limits saved.",
+  "No se pudieron guardar los límites.": "Could not save the limits.",
+  "Buscar automáticamente": "Find automatically",
+  "Parar": "Stop",
+  "Ya en uso": "Already in use",
+  "Usar este": "Use this one",
+  "No se pudo iniciar la búsqueda.": "Could not start the search.",
+  "Ese archivo no parece un settings.ini de VODKA (puede ser de otro juego o programa). Usa «Buscar automáticamente».": "That file does not look like a VODKA settings.ini (it may belong to another game or program). Use “Find automatically”.",
   "Conexión directa de SixM": "SixM direct connect",
     "Fallos conocidos": "Known issues",
     "Online con Menyoo: el juego se cierra al bajar los límites de peds y vehículos": "Menyoo online: the game closes when lowering the ped and vehicle limits",
@@ -1830,7 +1849,7 @@
     [new RegExp("^Sala de (.+)$"), "$1's room"],
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.4.11', en: 'Bease · VODKA Control 0.4.11' };
+  var TITLES = { es: 'Bease · VODKA Control 0.4.12', en: 'Bease · VODKA Control 0.4.12' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

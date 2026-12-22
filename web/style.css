@@ -2719,3 +2719,16 @@ body.font-terminal .tab { font-size: 12px; }
 #wizThemeGrid.theme-wiz-grid .wiz-choice { display: flex; justify-content: center; padding: 16px 10px; }
 #wizThemeGrid.theme-wiz-grid .swatch { margin: 0; gap: 0; border-radius: 14px; overflow: hidden; width: 100%; max-width: 190px; }
 #wizThemeGrid.theme-wiz-grid .swatch i { flex: 1 1 0; width: auto; height: 56px; border-radius: 0; }
+
+.menyoo-cap-input { width: 84px; padding: 7px 10px; text-align: center; color: inherit; background: rgba(var(--accent-rgb), 0.08); border: 1px solid rgba(var(--accent-rgb), 0.25); border-radius: 10px; font: inherit; }
+.menyoo-cap-input:focus { outline: none; border-color: rgba(var(--accent-rgb), 0.7); }
+.menyoo-cap-input:disabled { opacity: 0.5; }
+
+.ini-find { margin-top: 10px; padding: 10px 12px; border: 1px solid rgba(var(--accent-rgb), 0.22); border-radius: 12px; background: rgba(var(--accent-rgb), 0.05); }
+.ini-find-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 0.86rem; }
+.ini-find-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 190px; overflow: auto; }
+.ini-find-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 4px; border-top: 1px solid rgba(var(--accent-rgb), 0.12); }
+.ini-find-info { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ini-find-info code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; }
+.ini-find-info small { opacity: 0.7; }
+.ini-find.hidden, .ini-find .hidden { display: none !important; }

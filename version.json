@@ -1,9 +1,20 @@
 {
-  "version": "0.4.11",
-  "date": "2026-12-21",
-  "notes": "Fallo conocido del online y actualizador.",
+  "version": "0.4.12",
+  "date": "2026-12-22",
+  "notes": "Buscar el settings.ini automáticamente y límites de Menyoo.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.12",
+      "date": "2026-12-22",
+      "title": "Buscar el settings.ini automáticamente y límites de Menyoo",
+      "changes": [
+        "En el asistente, junto a «Cargar settings.ini», hay un botón «Buscar automáticamente»: rastrea todo el PC, solo acepta archivos que de verdad son de VODKA (ignora los de otros juegos o programas) y te deja elegir cuál cargar.",
+        "Al cargar un settings.ini a mano, Bease ahora avisa si el archivo no parece de VODKA en lugar de importarlo.",
+        "En Ajustes hay una tarjeta para fijar los límites de peds y vehículos sincronizados de Menyoo con el juego cerrado, sin tocarlos desde el menú del juego.",
+        "AmericasM: Bease guarda su clave de identidad fuera de la carpeta de datos de la historia, que es lo que provocaba el error «SP isolation violation» al conectar (pendiente de confirmar en el juego)."
+      ]
+    },
     {
       "version": "0.4.11",
       "date": "2026-12-21",
@@ -207,6 +218,17 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.12",
+      "date": "2026-12-22",
+      "title": "Find settings.ini automatically and Menyoo limits",
+      "changes": [
+        "In the wizard, next to “Load settings.ini”, there is a “Find automatically” button: it searches the whole PC, only accepts files that really belong to VODKA (ignoring other games or programs) and lets you choose which one to load.",
+        "When you load a settings.ini by hand, Bease now warns you if the file does not look like a VODKA one instead of importing it.",
+        "Settings has a card to set Menyoo’s synced ped and vehicle limits while the game is closed, without changing them from the in-game menu.",
+        "AmericasM: Bease stores its identity key outside the story data folder, which caused the “SP isolation violation” error when connecting (still to be confirmed in game)."
+      ]
+    },
     {
       "version": "0.4.11",
       "date": "2026-12-21",

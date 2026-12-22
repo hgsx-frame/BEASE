@@ -1754,6 +1754,164 @@ def save_raw_settings(text: object, create: bool = False) -> dict:
     return {"ok": True, "message": _t(es_msg, en_msg), "warnings": warnings, "text": "\n".join(lines) + "\n"}
 
 
+# ----------------------------------------------------------------------------- buscador de settings.ini
+_FIND_LOCK = threading.Lock()
+_FIND_JOB: dict = {"id": 0, "running": False, "stop": False, "found": [], "scanned": 0, "phase": "",
+                   "elapsed": 0.0, "truncated": False}
+FIND_BUDGET_S = 75.0
+_FIND_SKIP_DIRS = {"windows", "$recycle.bin", "system volume information", "node_modules", ".git", "windowsapps",
+                   "winsxs", "$windows.~bt", "$windows.~ws", "recovery", "msocache", "config.msi", "$sysreset",
+                   "programdata\\microsoft", "temp", "tmp", "inetcache", "packages"}
+
+
+def settings_look_like_vodka(text: str) -> tuple[bool, int, int]:
+    """(¿parece de VODKA?, claves conocidas, claves totales). Compara con las opciones del menú F10."""
+    keys = list(_parse_settings_text(text))
+    known = sum(1 for k in keys if k in ALLOWED)
+    return (known >= 2 and known * 2 >= len(keys)), known, len(keys)
+
+
+def _inspect_settings_candidate(path: str) -> dict | None:
+    try:
+        st = os.stat(path)
+        if st.st_size < 20 or st.st_size > MIGRATE_MAX_BYTES:
+            return None
+        with open(path, "rb") as fh:
+            text = fh.read(MIGRATE_MAX_BYTES + 1).decode("utf-8-sig", errors="strict")
+    except (OSError, UnicodeDecodeError):
+        return None
+    ok, known, total = settings_look_like_vodka(text)
+    if not ok:
+        return None
+    vals = _parse_settings_text(text)
+    return {"path": path, "folder": os.path.dirname(path), "name": os.path.basename(path),
+            "mtime": st.st_mtime, "bytes": int(st.st_size), "known": known, "total": total,
+            "upscaler": vals.get("upscaler") or vals.get("upscaler_mode") or "",
+            "frame_generator": vals.get("frame_generator") or vals.get("frame_generation") or "",
+            "current": _same_path(path, SETTINGS)}
+
+
+def _find_roots() -> tuple[list[str], list[str]]:
+    """(carpetas probables, unidades fijas)."""
+    home = os.path.expanduser("~")
+    local = os.environ.get("LOCALAPPDATA", "")
+    roots = []
+    try:
+        base = base_dir()
+        roots += [base, os.path.join(base, "data"), vodka_dirs(base)[0]]
+    except Exception:  # noqa: BLE001
+        pass
+    roots += [_local_larp("data"), os.path.join(local, "Programs"), os.path.join(os.environ.get("APPDATA", ""), "MioLauncherVI"),
+              DATA_DIR, os.path.join(home, "Downloads"), os.path.join(home, "Desktop"), os.path.join(home, "Documents"), r"C:\GAMES"]
+    seen, out = set(), []
+    for r in roots:
+        if r and os.path.isdir(r) and os.path.normcase(os.path.abspath(r)) not in seen:
+            seen.add(os.path.normcase(os.path.abspath(r)))
+            out.append(os.path.abspath(r))
+    drives = []
+    try:
+        import ctypes
+        mask = ctypes.windll.kernel32.GetLogicalDrives()
+        for i in range(26):
+            letter = chr(65 + i) + ":\\"
+            if mask & (1 << i) and ctypes.windll.kernel32.GetDriveTypeW(letter) == 3:
+                drives.append(letter)
+    except Exception:  # noqa: BLE001
+        drives = [os.path.abspath(os.sep)]
+    return out, drives
+
+
+def _find_walk(root: str, max_depth: int, job_id: int, visited: set, deadline: float) -> None:
+    stack = [(root, 0)]
+    while stack:
+        cur, depth = stack.pop()
+        with _FIND_LOCK:
+            if _FIND_JOB["id"] != job_id or _FIND_JOB["stop"]:
+                return
+        if time.time() > deadline:
+            with _FIND_LOCK:
+                _FIND_JOB["truncated"] = True
+            return
+        key = os.path.normcase(cur)
+        if key in visited:
+            continue
+        visited.add(key)
+        try:
+            entries = list(os.scandir(cur))
+        except OSError:
+            continue
+        with _FIND_LOCK:
+            _FIND_JOB["scanned"] += 1
+        for e in entries:
+            try:
+                if e.is_symlink():
+                    continue
+                if e.is_dir(follow_symlinks=False):
+                    low = e.name.lower()
+                    if depth + 1 <= max_depth and low not in _FIND_SKIP_DIRS and not (e.stat(follow_symlinks=False).st_file_attributes & 0x400):
+                        stack.append((e.path, depth + 1))
+                elif e.is_file(follow_symlinks=False) and _is_settings_name(e.name):
+                    item = _inspect_settings_candidate(e.path)
+                    if item is not None:
+                        with _FIND_LOCK:
+                            if _FIND_JOB["id"] == job_id and not any(_same_path(item["path"], f["path"]) for f in _FIND_JOB["found"]):
+                                _FIND_JOB["found"].append(item)
+            except (OSError, AttributeError):
+                continue
+
+
+def _find_worker(job_id: int) -> None:
+    start = time.time()
+    deadline = start + FIND_BUDGET_S
+    visited: set = set()
+    try:
+        roots, drives = _find_roots()
+        with _FIND_LOCK:
+            _FIND_JOB["phase"] = "quick"
+        for r in roots:
+            _find_walk(r, 7, job_id, visited, deadline)
+        with _FIND_LOCK:
+            _FIND_JOB["phase"] = "system"
+        for d in drives:
+            _find_walk(d, 9, job_id, visited, deadline)
+    except Exception:  # noqa: BLE001
+        pass
+    finally:
+        with _FIND_LOCK:
+            if _FIND_JOB["id"] == job_id:
+                _FIND_JOB["running"] = False
+                _FIND_JOB["phase"] = "done"
+                _FIND_JOB["elapsed"] = round(time.time() - start, 1)
+
+
+def find_settings_start() -> dict:
+    with _FIND_LOCK:
+        if _FIND_JOB["running"]:
+            return {"ok": True, **_find_snapshot_locked()}
+        _FIND_JOB.update(id=_FIND_JOB["id"] + 1, running=True, stop=False, found=[], scanned=0, phase="quick",
+                         elapsed=0.0, truncated=False)
+        jid = _FIND_JOB["id"]
+    threading.Thread(target=_find_worker, args=(jid,), name="bease-find-settings", daemon=True).start()
+    return find_settings_status()
+
+
+def _find_snapshot_locked() -> dict:
+    found = sorted(_FIND_JOB["found"], key=lambda f: (f["current"], -f["mtime"]))
+    return {"running": _FIND_JOB["running"], "phase": _FIND_JOB["phase"], "scanned": _FIND_JOB["scanned"],
+            "truncated": _FIND_JOB["truncated"], "elapsed": _FIND_JOB["elapsed"], "found": [dict(f) for f in found]}
+
+
+def find_settings_status() -> dict:
+    with _FIND_LOCK:
+        return {"ok": True, **_find_snapshot_locked()}
+
+
+def find_settings_stop() -> dict:
+    with _FIND_LOCK:
+        _FIND_JOB["stop"] = True
+    return {"ok": True}
+
+
 def import_settings_file(path: object) -> dict:
     """Carga un settings.ini elegido por el usuario (con las mismas comprobaciones que el editor)."""
     src = _clean_dir(path)
@@ -1770,6 +1928,11 @@ def import_settings_file(path: object) -> dict:
         return {"ok": False, "error": _t("El archivo no es texto UTF-8.", "The file is not UTF-8 text.")}
     except OSError as exc:
         return {"ok": False, "error": _t(f"No se pudo leer el archivo: {exc}", f"Could not read the file: {exc}")}
+    looks, known, total = settings_look_like_vodka(text)
+    if not looks:
+        return {"ok": False, "error": _t(
+            "Ese archivo no parece un settings.ini de VODKA (puede ser de otro juego o programa). Usa «Buscar automáticamente».",
+            "That file does not look like a VODKA settings.ini (it may belong to another game or program). Use “Find automatically”.")}
     return save_raw_settings(text, create=True)
 
 
@@ -2459,6 +2622,8 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
         env.pop("LARP_MODS_DIR", None)
     for gate in bease_americasm.ENV_GATES:
         env.pop(gate, None)
+    for key in ("AMERICASM_IDENTITY_KEY", "LARP_MP_IDENTITY_KEY"):
+        env.pop(key, None)
     # Con AmericasM también se aparta Menyoo: dos multijugadores a la vez no están probados juntos.
     ok, msg = cheat_lock(cheats is False, extra=[menyoo_dll_path(), *(os.path.join(mods_dir(), n) for n in bease_americasm.FILES)]
                          if americasm else [])
@@ -2471,6 +2636,14 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
             cheat_lock(False)
             return False, _t(f"No se pudo copiar AmericasM: {exc}", f"Could not copy AmericasM: {exc}")
         env["AMERICASM_MP"] = "1"
+        # El mod se niega a escribir en la carpeta de datos de la historia (aislamiento SP): su clave
+        # de identidad va en una carpeta propia de Bease. Variable tomada del propio americasm.asi.
+        try:
+            store = bease_americasm._store(DATA_DIR)
+            os.makedirs(store, exist_ok=True)
+            env["AMERICASM_IDENTITY_KEY"] = os.path.join(store, "identity.key")
+        except OSError:
+            pass
     try:
         hw = detect_hardware()
     except Exception:  # noqa: BLE001
@@ -5441,6 +5614,93 @@ def americasm_install() -> tuple[bool, str]:
     return True, _t(f"AmericasM {version} instalado.", f"AmericasM {version} installed.")
 
 
+MENYOO_CAP_KEYS = ("npc_sync_cap", "veh_sync_cap")
+MENYOO_CAP_MAX = 64  # rango 0..64 según la documentación de Menyoo Online
+
+
+def _menyoo_ini_path() -> str:
+    return os.path.join(menyoo_stuff_dir(), "menyooConfig.ini")
+
+
+def menyoo_caps_get() -> dict:
+    """Límites de peds y vehículos sincronizados de [coop] en menyooConfig.ini (None = sin definir)."""
+    caps = {k: None for k in MENYOO_CAP_KEYS}
+    try:
+        with open(_menyoo_ini_path(), "rb") as fh:
+            text = fh.read().decode("utf-8", "replace")
+    except OSError:
+        return {"ok": True, "exists": False, "running": game_running(), "max": MENYOO_CAP_MAX, **caps}
+    section = ""
+    for line in text.splitlines():
+        st = line.lstrip("\ufeff").strip()
+        if st.startswith("["):
+            section = st.strip("[]").lower()
+        elif section == "coop" and "=" in st:
+            key, _, val = st.partition("=")
+            key = key.strip().lower()
+            if key in caps and val.strip().isdigit():
+                caps[key] = min(int(val.strip()), MENYOO_CAP_MAX)
+    return {"ok": True, "exists": True, "running": game_running(), "max": MENYOO_CAP_MAX, **caps}
+
+
+def menyoo_caps_set(data: dict) -> tuple[int, dict]:
+    new = {}
+    for key in MENYOO_CAP_KEYS:
+        val = data.get(key)
+        if isinstance(val, bool) or not isinstance(val, int) or not 0 <= val <= MENYOO_CAP_MAX:
+            return 400, {"ok": False, "error": "bad_value", "message": _t(
+                f"Pon un número entero entre 0 y {MENYOO_CAP_MAX}.", f"Enter a whole number from 0 to {MENYOO_CAP_MAX}.")}
+        new[key] = val
+    if game_running():
+        return 409, {"ok": False, "error": "game_running", "message": _t(
+            "Cierra el juego antes de cambiar los límites: Menyoo reescribe su archivo al cerrarse.",
+            "Close the game before changing the limits: Menyoo rewrites its file on exit.")}
+    path = _menyoo_ini_path()
+    if not os.path.isdir(os.path.dirname(path)):
+        return 404, {"ok": False, "error": "menyoo_missing", "message": _t(
+            "No se encuentra la carpeta de Menyoo. Instálalo primero.", "Menyoo folder not found. Install it first.")}
+    try:
+        with open(path, "rb") as fh:
+            text = fh.read().decode("utf-8")
+    except FileNotFoundError:
+        text = ""
+    except (OSError, UnicodeError) as exc:
+        return 500, {"ok": False, "error": "read_failed", "message": str(exc)}
+    nl = "\r\n" if "\r\n" in text else "\n"
+    lines = text.split(nl) if text else []
+    section, at, done = "", None, set()
+    for i, line in enumerate(lines):
+        st = line.lstrip("\ufeff").strip()
+        if st.startswith("["):
+            section = st.strip("[]").lower()
+            if section == "coop":
+                at = i + 1
+        elif section == "coop" and "=" in st:
+            key = st.split("=")[0].strip().lower()
+            if key in new:
+                lines[i] = f"{key} = {new[key]}"
+                done.add(key)
+    missing = [f"{k} = {new[k]}" for k in MENYOO_CAP_KEYS if k not in done]
+    if missing:
+        if at is None:
+            lines += ["[coop]"] + missing
+        else:
+            lines[at:at] = missing
+    if os.path.isfile(path):
+        try:
+            shutil.copy2(path, path + ".bease-bak")
+        except OSError:
+            pass
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "wb") as fh:
+            fh.write(nl.join(lines).encode("utf-8"))
+        os.replace(tmp, path)
+    except OSError as exc:
+        return 500, {"ok": False, "error": "write_failed", "message": str(exc)}
+    return 200, {**menyoo_caps_get(), "message": _t("Límites guardados.", "Limits saved.")}
+
+
 def menyoo_status() -> dict:
     try:
         md = mods_dir()
@@ -6876,7 +7136,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.4.11"
+    server_version = "Bease/0.4.12"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -6980,6 +7240,12 @@ class Handler(BaseHTTPRequestHandler):
         refresh_data_dirs()
         path = urlparse(self.path).path
         try:
+            if path == "/api/menyoo/caps":
+                self._json(200, menyoo_caps_get())
+                return
+            if path == "/api/settings/find":
+                self._json(200, find_settings_status())
+                return
             if path.startswith("/api/online/"):
                 code, obj = online_dispatch("GET", path)
                 self._json(code, obj)
@@ -7156,6 +7422,10 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/settings/raw":
                 res = save_raw_settings(data.get("text"))
                 self._json(200 if res.get("ok") else 400, res)
+            elif path == "/api/settings/find/start":
+                self._json(200, find_settings_start())
+            elif path == "/api/settings/find/stop":
+                self._json(200, find_settings_stop())
             elif path == "/api/settings/import":
                 res = import_settings_file(data.get("path"))
                 self._json(200 if res.get("ok") else 400, res)
@@ -7189,6 +7459,9 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/export_logs":
                 res = export_logs()
                 self._json(200 if res.get("ok") else 500, res)
+            elif path == "/api/menyoo/caps":
+                code, res = menyoo_caps_set(data)
+                self._json(code, res)
             elif path == "/api/config/export":
                 res = export_config()
                 self._json(200 if res.get("ok") else 500, res)

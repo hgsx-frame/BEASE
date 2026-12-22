@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.4.11</title>
+  <title>Bease · VODKA Control 0.4.12</title>
   <link rel="icon" type="image/png" href="assets/bease.png">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -112,7 +112,7 @@
         <span class="gold-text intro-edition">SNOW EDITION</span>
         <i class="gold-line"></i>
       </div>
-      <div class="intro-sub">VODKA CONTROL · 0.4.11</div>
+      <div class="intro-sub">VODKA CONTROL · 0.4.12</div>
       <div class="intro-bar"><i></i></div>
       <div class="intro-hint">clic para entrar</div>
     </div>
@@ -173,7 +173,7 @@
             <circle cx="12" cy="3.2" r="1.7" fill="#ffd45c"/>
           </svg>
         </span>
-        <span class="tb-ver" id="tbVer">v0.4.11 · Launcher —</span>
+        <span class="tb-ver" id="tbVer">v0.4.12 · Launcher —</span>
       </div>
       <div class="tb-drag" id="tbDrag" title="Arrastra la ventana"></div>
       <div class="tb-controls no-drag">
@@ -211,7 +211,7 @@
         </div>
         <div class="brand-text">
           <h1>BEASE</h1>
-          <span>VODKA CONTROL · v0.4.11</span>
+          <span>VODKA CONTROL · v0.4.12</span>
         </div>
       </div>
 
@@ -917,6 +917,25 @@
           </div>
         </div>
 
+        <div class="card glass ds-card" id="menyooCapsCard">
+          <div class="ds-card-info">
+            <strong>Online con Menyoo: límites sincronizados</strong>
+            <span>Se guardan en menyooConfig.ini con el juego cerrado. Evita cambiarlos desde el menú del juego: ahí ha cerrado el juego.</span>
+          </div>
+          <div class="pop-row">
+            <div class="pop-info"><strong>Peds sincronizados</strong><span>Máximo de 0 a 64.</span></div>
+            <input id="inMenyooNpcCap" class="menyoo-cap-input" type="number" min="0" max="64" step="1" inputmode="numeric" aria-label="Peds sincronizados">
+          </div>
+          <div class="pop-row">
+            <div class="pop-info"><strong>Vehículos sincronizados</strong><span>Máximo de 0 a 64.</span></div>
+            <input id="inMenyooVehCap" class="menyoo-cap-input" type="number" min="0" max="64" step="1" inputmode="numeric" aria-label="Vehículos sincronizados">
+          </div>
+          <div class="pop-row">
+            <div class="pop-info"><span id="menyooCapsNote">Cargando…</span></div>
+            <button class="btn btn-primary btn-mini" id="btnMenyooCaps" type="button" data-sfx="click">Guardar límites</button>
+          </div>
+        </div>
+
         <div id="settingsGroups"></div>
 
         <div class="dirty-note" id="dirtyNote">Cambios sin guardar</div>
@@ -1231,7 +1250,7 @@
       <span class="foot-brand">BEASE</span>
       <span class="foot-gold gold-text">VODKA CONTROL</span>
       <span class="dot-sep"></span>
-      <span id="footVersion">v0.4.11</span>
+      <span id="footVersion">v0.4.12</span>
       <span class="dot-sep"></span>
       <span id="footVodka">Launcher —</span>
       <span class="dot-sep"></span>
@@ -1450,8 +1469,13 @@
             <div class="wiz-input-row">
               <input class="wiz-input" id="wizSettingsFile" type="text" spellcheck="false" autocomplete="off" placeholder="Ruta de un settings.ini para cargar tus ajustes">
               <button class="btn btn-ghost btn-mini" id="btnWizSettings" type="button" data-sfx="click">Cargar settings.ini</button>
+              <button class="btn btn-primary btn-mini" id="btnWizSettingsFind" type="button" data-sfx="click">Buscar automáticamente</button>
             </div>
             <div class="wiz-hint" id="wizSettingsHint" role="status">Se guarda una copia de tus ajustes actuales antes de cargarlo.</div>
+            <div class="ini-find hidden" id="wizSettingsFound" aria-live="polite">
+              <div class="ini-find-head"><span id="iniFindStatus">—</span><button class="btn btn-ghost btn-mini hidden" id="btnIniFindStop" type="button" data-sfx="click">Parar</button></div>
+              <div class="ini-find-list" id="iniFindList"></div>
+            </div>
             <details class="wiz-ini-help">
               <summary>¿Dónde encuentro mi settings.ini?</summary>
               <ul>

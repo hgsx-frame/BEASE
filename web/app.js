@@ -302,7 +302,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.11';
+      const v = (state && state.version) ? state.version : '0.4.12';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1030,7 +1030,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.11' : 'Bease · VODKA Control 0.4.11';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.12' : 'Bease · VODKA Control 0.4.12';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -1659,6 +1659,7 @@
     });
     $$('main .panel').forEach(p => p.classList.toggle('active', p === panel));
     panel.scrollTop = 0;
+    if (name === 'settings') loadMenyooCaps();
     positionIndicator();
     if (name === 'home') { if (!hwReport) loadHardware(false); if (!presetsLoaded) loadPresets(); }
     if (name === 'mods') loadMods();
@@ -2436,7 +2437,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.11';
+    const curB = (state && state.version) || (check && check.current) || '0.4.12';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -2906,6 +2907,34 @@
   }
 
   // ------------------------------------------------------------------ exportar configuración
+  let menyooCapsWired = false;
+  async function loadMenyooCaps() {
+    const npc = $('#inMenyooNpcCap'), veh = $('#inMenyooVehCap'), btn = $('#btnMenyooCaps'), note = $('#menyooCapsNote');
+    if (!npc || !veh || !btn || !note) return;
+    if (!menyooCapsWired) {
+      menyooCapsWired = true;
+      btn.addEventListener('click', async () => {
+        const n = Number(npc.value), v = Number(veh.value);
+        if (npc.value === '' || veh.value === '' || !Number.isInteger(n) || !Number.isInteger(v) || n < 0 || v < 0 || n > 64 || v > 64) {
+          toast('Pon un número entero entre 0 y 64.', 'bad'); sfx('error'); return;
+        }
+        btn.disabled = true;
+        const r = await api('/api/menyoo/caps', 'POST', { npc_sync_cap: n, veh_sync_cap: v });
+        btn.disabled = false;
+        if (!r || !r.ok) { toast((r && (r.message || r.error)) || 'No se pudieron guardar los límites.', 'bad'); sfx('error'); return; }
+        toast(r.message || 'Límites guardados.', 'good');
+        loadMenyooCaps();
+      });
+    }
+    const r = await api('/api/menyoo/caps');
+    if (!r || !r.ok) { note.textContent = 'No se pudo leer menyooConfig.ini.'; return; }
+    if (document.activeElement !== npc) npc.value = r.npc_sync_cap == null ? '' : r.npc_sync_cap;
+    if (document.activeElement !== veh) veh.value = r.veh_sync_cap == null ? '' : r.veh_sync_cap;
+    npc.disabled = veh.disabled = btn.disabled = !!r.running;
+    note.textContent = r.running ? 'Cierra el juego para poder cambiarlos.'
+      : (r.exists ? 'Se aplican al abrir el juego.' : 'Menyoo aún no ha creado su archivo; se creará al guardar.');
+  }
+
   async function exportConfig() {
     const btn = $('#btnConfigExport');
     if (btn) { btn.disabled = true; btn.classList.add('busy'); btn.innerHTML = '<span class="spin"></span> Exportando…'; }
@@ -6270,6 +6299,54 @@
     if (got) confirmImportSaves(got, $(folder ? '#btnWizSavesImport' : '#btnWizSavesImportZip'));
   }
 
+  let iniFindTimer = null;
+  function iniFindStop(call) {
+    if (iniFindTimer) { clearTimeout(iniFindTimer); iniFindTimer = null; }
+    if (call) api('/api/settings/find/stop', 'POST', {});
+  }
+  function renderIniFind(r) {
+    const box = $('#wizSettingsFound'), st = $('#iniFindStatus'), list = $('#iniFindList'), stop = $('#btnIniFindStop'), btn = $('#btnWizSettingsFind');
+    if (!box || !st || !list) return;
+    box.classList.toggle('hidden', false);
+    const found = (r && r.found) || [];
+    if (stop) stop.classList.toggle('hidden', !(r && r.running));
+    if (btn) btn.disabled = !!(r && r.running);
+    const en = LANG === 'en';
+    if (r && r.running) st.textContent = en ? ('Searching the whole PC… ' + r.scanned + ' folders checked · ' + found.length + ' found')
+      : ('Buscando en todo el PC… ' + r.scanned + ' carpetas revisadas · ' + found.length + ' encontrados');
+    else if (found.length) st.textContent = en ? ('Found ' + found.length + ' VODKA settings.ini file(s). Choose which one to load.' + (r.truncated ? ' (The search stopped at the time limit.)' : ''))
+      : ('Encontrados ' + found.length + ' settings.ini de VODKA. Elige cuál cargar.' + (r.truncated ? ' (La búsqueda se cortó por tiempo.)' : ''));
+    else st.textContent = en ? ('No VODKA settings.ini found on this PC.' + (r && r.truncated ? ' (The search stopped at the time limit.)' : '') + ' If you have one, press Load settings.ini and pick it by hand.')
+      : ('No he encontrado ningún settings.ini de VODKA en este PC.' + (r && r.truncated ? ' (La búsqueda se cortó por tiempo.)' : '') + ' Si lo tienes, pulsa Cargar settings.ini y elígelo a mano.');
+    list.innerHTML = found.map((f, i) => {
+      const when = f.mtime ? new Date(f.mtime * 1000).toLocaleString() : '';
+      const detail = [f.upscaler, f.frame_generator].filter(Boolean).join(' · ');
+      return '<div class="ini-find-row"><div class="ini-find-info"><code title="' + escapeHtml(f.path) + '">' + escapeHtml(f.path) + '</code><small>' +
+        escapeHtml(when + (detail ? ' · ' + detail : '') + ' · ' + f.known + (LANG === 'en' ? ' VODKA settings' : ' ajustes de VODKA')) + '</small></div>' +
+        (f.current ? '<span class="otag">Ya en uso</span>' : '<button class="btn btn-primary btn-mini" type="button" data-ini-use="' + i + '" data-sfx="click">Usar este</button>') + '</div>';
+    }).join('');
+    $$('#iniFindList [data-ini-use]').forEach(b => b.addEventListener('click', () => {
+      const f = found[Number(b.dataset.iniUse)]; const inp = $('#wizSettingsFile');
+      if (!f || !inp) return;
+      iniFindStop(true);
+      inp.value = f.path; delete inp.dataset.done;
+      loadSettingsFromWizard(true);
+    }));
+  }
+  async function iniFindPoll() {
+    const r = await api('/api/settings/find');
+    if (!r || !r.ok) { iniFindTimer = null; return; }
+    renderIniFind(r);
+    iniFindTimer = r.running ? setTimeout(iniFindPoll, 700) : null;
+  }
+  async function iniFindStart() {
+    iniFindStop(false);
+    const r = await api('/api/settings/find/start', 'POST', {});
+    if (!r || !r.ok) { toast('No se pudo iniciar la búsqueda.', 'bad'); sfx('error'); return; }
+    renderIniFind(r);
+    iniFindTimer = r.running ? setTimeout(iniFindPoll, 700) : null;
+  }
+
   async function loadSettingsFromWizard(typed) {
     const inp = $('#wizSettingsFile'), hint = $('#wizSettingsHint'), btn = $('#btnWizSettings');
     if (!inp || !btn || btn.disabled) return;
@@ -6302,6 +6379,8 @@
     const w = $('#wizard');
     if (!w) return;
     const next = $('#wizNext'); if (next) next.addEventListener('click', wizNext);
+    const wfind = $('#btnWizSettingsFind'); if (wfind) wfind.addEventListener('click', iniFindStart);
+    const wfstop = $('#btnIniFindStop'); if (wfstop) wfstop.addEventListener('click', () => { iniFindStop(true); setTimeout(iniFindPoll, 300); });
     const wini = $('#btnWizSettings'); if (wini) {
       // sin esto, el primer clic tras escribir lo pierde el 'change' del campo, que desactiva el boton
       wini.addEventListener('mousedown', e => e.preventDefault());
