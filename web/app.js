@@ -302,7 +302,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.4.25';
+      const v = (state && state.version) ? state.version : '0.4.26';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1030,7 +1030,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.25' : 'Bease · VODKA Control 0.4.25';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.4.26' : 'Bease · VODKA Control 0.4.26';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     document.body.classList.toggle('christmas-on', !!prefs.christmas);
     document.body.classList.toggle('snow-off', !prefs.snow);
@@ -2461,7 +2461,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.4.25';
+    const curB = (state && state.version) || (check && check.current) || '0.4.26';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -6591,7 +6591,7 @@
     else label = mode === 'mods' ? (m && m.installed ? 'Reinstalar Menyoo' : 'Instalar Menyoo en mods') : 'Instalar Menyoo DX12';
     const title = budgetTitle(m, busy, payloadMissing, gameRunning);
     const upd = mode === 'mods'
-      ? ' <button class="btn btn-ghost btn-mini" type="button" data-menyoo-update data-sfx="click" title="Descarga la última revisión de Menyoo y la deja instalada"' +
+      ? ' <button class="btn btn-primary btn-mini" type="button" data-menyoo-update data-sfx="click" title="Descarga la última revisión de Menyoo y la deja instalada"' +
         ((disabled || menyooUpdating) ? ' disabled' : '') + '>' +
         (menyooUpdating ? '<span class="spin" aria-hidden="true"></span> Actualizando Menyoo…' : 'Actualizar Menyoo') + '</button>'
       : '';

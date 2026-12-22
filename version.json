@@ -1,9 +1,17 @@
 {
-  "version": "0.4.25",
+  "version": "0.4.26",
   "date": "2026-12-22",
   "notes": "Hotfix: botón Actualizar Menyoo.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.26",
+      "date": "2026-12-22",
+      "title": "Hotfix: botón Actualizar Menyoo",
+      "changes": [
+        "Hotfix: el botón «Actualizar Menyoo» sigue el mismo estilo verde que «Reinstalar Menyoo»; antes se veía blanco en algunos temas."
+      ]
+    },
     {
       "version": "0.4.25",
       "date": "2026-12-22",
@@ -334,6 +342,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.26",
+      "date": "2026-12-22",
+      "title": "Hotfix: Update Menyoo button",
+      "changes": [
+        "Hotfix: the «Update Menyoo» button now uses the same green style as «Reinstall Menyoo»; it looked white in some themes."
+      ]
+    },
     {
       "version": "0.4.25",
       "date": "2026-12-22",

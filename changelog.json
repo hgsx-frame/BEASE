@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.26",
+    "date": "2026-12-22",
+    "title": "Hotfix: botón Actualizar Menyoo",
+    "changes": [
+      "Hotfix: el botón «Actualizar Menyoo» sigue el mismo estilo verde que «Reinstalar Menyoo»; antes se veía blanco en algunos temas."
+    ]
+  },
+  {
     "version": "0.4.25",
     "date": "2026-12-22",
     "title": "Hotfix: botón Actualizar Menyoo",
