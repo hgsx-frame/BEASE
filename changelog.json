@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.4.20",
+    "date": "2026-12-22",
+    "title": "Hotfix: Menyoo vuelve a la versión original",
+    "changes": [
+      "Menyoo vuelve a la versión original 4.3.2 de Bease: la revisión anterior de sincronización causaba tirones y bajada de FPS sin una mejora clara. Bease la cambia solo al jugar, o al pulsar «Actualizar Menyoo» en Mods (con VODKA cerrado)."
+    ]
+  },
+  {
     "version": "0.4.19",
     "date": "2026-12-22",
     "title": "Hotfix: Menyoo no se actualizaba",

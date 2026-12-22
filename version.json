@@ -1,9 +1,17 @@
 {
-  "version": "0.4.19",
+  "version": "0.4.20",
   "date": "2026-12-22",
-  "notes": "Hotfix: Menyoo no se actualizaba.",
+  "notes": "Hotfix: Menyoo vuelve a la versión original.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.4.20",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo vuelve a la versión original",
+      "changes": [
+        "Menyoo vuelve a la versión original 4.3.2 de Bease: la revisión anterior de sincronización causaba tirones y bajada de FPS sin una mejora clara. Bease la cambia solo al jugar, o al pulsar «Actualizar Menyoo» en Mods (con VODKA cerrado)."
+      ]
+    },
     {
       "version": "0.4.19",
       "date": "2026-12-22",
@@ -282,6 +290,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.4.20",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo goes back to the original version",
+      "changes": [
+        "Menyoo goes back to the original Bease 4.3.2: the previous sync revision caused stutters and FPS drops without a clear improvement. Bease switches it automatically when you play, or when you press «Update Menyoo» in Mods (with VODKA closed)."
+      ]
+    },
     {
       "version": "0.4.19",
       "date": "2026-12-22",
