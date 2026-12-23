@@ -1,9 +1,17 @@
 {
-  "version": "0.6.24",
+  "version": "0.6.25",
   "date": "2026-12-23",
-  "notes": "Hotfix: Cheats y perfil se recuerdan, y fallos de la interfaz.",
+  "notes": "Hotfix: el icono de la barra de tareas toma tu color.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.25",
+      "date": "2026-12-23",
+      "title": "Hotfix: el icono de la barra de tareas toma tu color",
+      "changes": [
+        "El icono de la ventana en la barra de tareas y en Alt+Tab se tiñe ahora con tu color personalizado."
+      ]
+    },
     {
       "version": "0.6.24",
       "date": "2026-12-23",
@@ -651,6 +659,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.25",
+      "date": "2026-12-23",
+      "title": "Hotfix: the taskbar icon follows your colour",
+      "changes": [
+        "The window icon in the taskbar and Alt+Tab is now tinted with your custom colour."
+      ]
+    },
     {
       "version": "0.6.24",
       "date": "2026-12-23",

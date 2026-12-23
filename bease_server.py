@@ -7,6 +7,7 @@ compatibilidad AMD experimental y actualizaciones de Bease y VODKA.
 """
 from __future__ import annotations
 
+import struct
 import colorsys
 import bease_americasm
 import ctypes
@@ -1743,6 +1744,53 @@ def themed_icon(family: str, colour: str) -> bytes:
 
     head = width.to_bytes(4, "big") + height.to_bytes(4, "big") + b"\x08\x06\x00\x00\x00"
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b"")
+
+
+def _shrink(pixels: bytes, width: int, height: int, size: int) -> list:
+    """Reduce por promedio de área (con alfa premultiplicado) a size x size; filas RGBA de arriba abajo."""
+    rows = []
+    for y in range(size):
+        y0, y1 = y * height // size, max((y + 1) * height // size, y * height // size + 1)
+        row = bytearray()
+        for x in range(size):
+            x0, x1 = x * width // size, max((x + 1) * width // size, x * width // size + 1)
+            red = green = blue = alpha = 0
+            for sy in range(y0, y1):
+                for i in range((sy * width + x0) * 4, (sy * width + x1) * 4, 4):
+                    a = pixels[i + 3]
+                    red, green, blue, alpha = red + pixels[i] * a, green + pixels[i + 1] * a, blue + pixels[i + 2] * a, alpha + a
+            count = (y1 - y0) * (x1 - x0)
+            row += bytes((red // alpha, green // alpha, blue // alpha, alpha // count)) if alpha else b"\x00\x00\x00\x00"
+        rows.append(bytes(row))
+    return rows
+
+
+def themed_ico(family: str, colour: str) -> str:
+    """ICO (entradas BMP) del icono teñido, para la barra de tareas; devuelve su ruta en DATA_DIR."""
+    path = os.path.join(DATA_DIR, "icons", f"{family}-{colour[1:]}.ico")
+    if os.path.isfile(path):
+        return path
+    width, height, pixels = _png_rgba(themed_icon(family, colour))
+    images = []
+    for size in (16, 20, 24, 32, 40, 48, 64):
+        bgra = bytearray()
+        for row in reversed(_shrink(pixels, width, height, size)):
+            line = bytearray(row)
+            line[0::4], line[2::4] = row[2::4], row[0::4]
+            bgra += line
+        head = struct.pack("<IiiHHIIiiII", 40, size, size * 2, 1, 32, 0, 0, 0, 0, 0, 0)
+        images.append((size, head + bytes(bgra) + bytes((size + 31) // 32 * 4 * size)))  # máscara AND vacía
+    offset = 6 + 16 * len(images)
+    out = struct.pack("<HHH", 0, 1, len(images))
+    for size, blob in images:
+        out += struct.pack("<BBBBHHII", size, size, 0, 0, 1, 32, len(blob), offset)
+        offset += len(blob)
+    out += b"".join(blob for _size, blob in images)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + ".tmp", "wb") as fh:
+        fh.write(out)
+    os.replace(path + ".tmp", path)
+    return path
 
 
 def inject_boot_html(html: bytes) -> bytes:
@@ -8200,7 +8248,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.24"
+    server_version = "Bease/0.6.25"
 
     def log_message(self, fmt, *args):  # silencio
         return

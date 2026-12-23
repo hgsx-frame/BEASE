@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.25",
+    "date": "2026-12-23",
+    "title": "Hotfix: the taskbar icon follows your colour",
+    "changes": [
+      "The window icon in the taskbar and Alt+Tab is now tinted with your custom colour."
+    ]
+  },
+  {
     "version": "0.6.24",
     "date": "2026-12-23",
     "title": "Hotfix: Cheats and profile are remembered, plus interface fixes",

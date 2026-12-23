@@ -5,6 +5,7 @@ desde los bordes se resuelven con la API nativa de Win32 a traves de pywebview.
 """
 from __future__ import annotations
 
+import re
 import ctypes
 from ctypes import wintypes
 import datetime as _dt
@@ -50,7 +51,7 @@ SOLID_ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.6.24"
+APP_TITLE = "Bease · VODKA Control 0.6.25"
 
 
 def theme_accent(theme) -> str:
@@ -66,7 +67,7 @@ def theme_accent(theme) -> str:
 def icon_accent(value) -> str:
     """Normaliza un acento o un tema al acento de ICON_FILES (desconocido -> blue)."""
     name = str(value or "").strip().lower()
-    if name in ICON_FILES:
+    if name in ICON_FILES or re.fullmatch(r"#[0-9a-f]{6}", name):  # #rrggbb: color propio
         return name
     return theme_accent(name)
 
@@ -85,8 +86,16 @@ def window_background() -> str:
 
 def icon_path_for(accent) -> str:
     """Ruta del ICO del acento según el diseño (copo o yunque); si el archivo falta, cae a assets\\bease.ico."""
-    files = SOLID_ICON_FILES if solid_design() else ICON_FILES
-    path = files.get(icon_accent(accent), "")
+    solid = solid_design()
+    accent = icon_accent(accent)
+    if accent.startswith("#"):
+        try:
+            return srv.themed_ico("anvil" if solid else "bease", accent)
+        except Exception as exc:  # noqa: BLE001
+            log("icono con color propio: " + repr(exc))
+            accent = theme_accent(srv.read_prefs().get("theme", "light-blue"))
+    files = SOLID_ICON_FILES if solid else ICON_FILES
+    path = files.get(accent, "")
     if path and os.path.isfile(path):
         return path
     return ICON_FILE
@@ -576,7 +585,8 @@ def run_native(port: int) -> None:
             from System import Action
             from System.Windows.Forms import Screen
             form = win.native
-            accent = theme_accent(srv.read_prefs().get("theme", "light-blue"))
+            prefs = srv.read_prefs()
+            accent = prefs.get("accent") or theme_accent(prefs.get("theme", "light-blue"))
 
             def go():
                 # La ventana sin marco debe maximizarse al area de trabajo (no tapar la barra de tareas)

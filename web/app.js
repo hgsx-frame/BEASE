@@ -333,7 +333,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.24';
+      const v = (state && state.version) ? state.version : '0.6.25';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1093,7 +1093,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.24' : 'Bease · VODKA Control 0.6.24';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.25' : 'Bease · VODKA Control 0.6.25';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -1156,7 +1156,7 @@
     const pick = $('#accentPicker'); if (pick && own) pick.value = own;
     const logo = logoSrc();  // se calcula ya: en la vista previa del selector prefs.accent vuelve atrás enseguida
     clearTimeout(logoTimer);
-    logoTimer = setTimeout(() => paintLogos(logo), 90);  // al arrastrar el selector no se pide un icono por píxel
+    logoTimer = setTimeout(() => { paintLogos(logo); syncWindowIcon(); }, 90);  // al arrastrar el selector no se pide un icono por píxel
     // la palabra «Actualizar» tambien es «Refrescar» en otros botones: esta se traduce aparte
     $$('[data-updates-label]').forEach(el => { el.textContent = LANG === 'en' ? 'Update' : 'Actualizar'; });
   }
@@ -1343,7 +1343,7 @@
     root.style.setProperty('--sy', spot.y + 'px');
     root.style.setProperty('--swap-bg', spot.bg);
     root.classList.add('design-swap', 'design-swap-in', 'fx-paused');   // para la nieve: el circulo va fluido
-    try { hostApi('set_theme_icon', themeAccent(prefs.theme)); } catch (_) { /* noop */ }
+    try { hostApi('set_theme_icon', windowIconAccent()); } catch (_) { /* noop */ }
     setTimeout(() => location.reload(), 380);
   }
 
@@ -2180,8 +2180,11 @@
   }
 
   let lastWindowIconAccent = '';
+  function windowIconAccent() {
+    return /^#[0-9a-f]{6}$/.test(prefs.accent || '') ? prefs.accent : themeAccent(prefs.theme);
+  }
   function syncWindowIcon(force) {
-    const accent = themeAccent(prefs.theme);
+    const accent = windowIconAccent();
     if (!force && accent === lastWindowIconAccent) return;
     const p = hostApi('set_theme_icon', accent);
     if (p === null || p === undefined) return;
@@ -2891,7 +2894,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.24';
+    const curB = (state && state.version) || (check && check.current) || '0.6.25';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');

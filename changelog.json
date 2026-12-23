@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.25",
+    "date": "2026-12-23",
+    "title": "Hotfix: el icono de la barra de tareas toma tu color",
+    "changes": [
+      "El icono de la ventana en la barra de tareas y en Alt+Tab se tiñe ahora con tu color personalizado."
+    ]
+  },
+  {
     "version": "0.6.24",
     "date": "2026-12-23",
     "title": "Hotfix: Cheats y perfil se recuerdan, y fallos de la interfaz",
