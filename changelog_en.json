@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.8",
+    "date": "2026-12-23",
+    "title": "Hotfix: VIctory Bogdy finds the engine you already have",
+    "changes": [
+      "Hotfix: if you already had a VIctory Bogdy version in another folder, Bease now finds it and points its launcher to it, so it does not try to download it again and time out."
+    ]
+  },
+  {
     "version": "0.6.7",
     "date": "2026-12-23",
     "title": "Hotfix: overlay notice removed",

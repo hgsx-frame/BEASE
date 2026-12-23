@@ -1,9 +1,17 @@
 {
-  "version": "0.6.7",
+  "version": "0.6.8",
   "date": "2026-12-23",
-  "notes": "Hotfix: fuera el aviso del overlay.",
+  "notes": "Hotfix: VIctory Bogdy encuentra el motor que ya tienes.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.8",
+      "date": "2026-12-23",
+      "title": "Hotfix: VIctory Bogdy encuentra el motor que ya tienes",
+      "changes": [
+        "Hotfix: si ya tenías descargada una versión de VIctory Bogdy en otra carpeta, Bease la busca y se la apunta a su launcher, para que no intente bajarla otra vez y dé «tiempo de espera agotado»."
+      ]
+    },
     {
       "version": "0.6.7",
       "date": "2026-12-23",
@@ -487,6 +495,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.8",
+      "date": "2026-12-23",
+      "title": "Hotfix: VIctory Bogdy finds the engine you already have",
+      "changes": [
+        "Hotfix: if you already had a VIctory Bogdy version in another folder, Bease now finds it and points its launcher to it, so it does not try to download it again and time out."
+      ]
+    },
     {
       "version": "0.6.7",
       "date": "2026-12-23",

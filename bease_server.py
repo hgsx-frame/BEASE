@@ -2815,6 +2815,8 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
     profile = "series-s" if console == "s" else "series-x"
     budget = 3200 if console == "s" else 2600
     exe_path = det["exe_path"]
+    if det.get("kind") == "bogdy":  # si su launcher no ve el motor, intenta descargarlo y agota la espera
+        bease_launchers._seed_bogdy(sys.modules[__name__])
     if det.get("mode") == "cli":
         cmd = [exe_path, "run", game_exe, "--execute", "--console", profile,
                "--stream-budget", str(budget)]
@@ -7749,7 +7751,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.7"
+    server_version = "Bease/0.6.8"
 
     def log_message(self, fmt, *args):  # silencio
         return

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.8",
+    "date": "2026-12-23",
+    "title": "Hotfix: VIctory Bogdy encuentra el motor que ya tienes",
+    "changes": [
+      "Hotfix: si ya tenías descargada una versión de VIctory Bogdy en otra carpeta, Bease la busca y se la apunta a su launcher, para que no intente bajarla otra vez y dé «tiempo de espera agotado»."
+    ]
+  },
+  {
     "version": "0.6.7",
     "date": "2026-12-23",
     "title": "Hotfix: fuera el aviso del overlay",

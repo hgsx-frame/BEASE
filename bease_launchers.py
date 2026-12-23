@@ -234,23 +234,118 @@ def _gitea_asset(srv, c: dict) -> dict:
     raise ValueError("la release no publica un SHA256; no se descarga")
 
 
+# El launcher de Bogdy solo ve <raiz>\\<version>\\victory-amd.exe en su carpeta o en su «install_dir».
+BOGDY_ENGINE = "victory-amd.exe"
+_BOGDY_TAG = re.compile(r"v(\d+)\.(\d+)\.(\d+)(-[A-Za-z0-9.]{1,32})?$")
+_BOGDY_SKIP = {"windows", "appdata", "programdata", "$recycle.bin", "system volume information", "node_modules", ".git"}
+
+
+def _bogdy_versions(root: str) -> dict[tuple, str]:
+    """Versiones con motor dentro de root: {clave de orden: nombre de la carpeta}."""
+    out = {}
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return out
+    for name in names:
+        m = _BOGDY_TAG.match(name)
+        if m and os.path.isfile(os.path.join(root, name, BOGDY_ENGINE)):
+            pre = m[4][1:] if m[4] else ""
+            word = re.match(r"[A-Za-z]*", pre)[0].lower()
+            rank = 0 if word in ("alpha", "a") else 2 if word in ("rc", "candidate") else 1
+            order = (not pre, rank, tuple(int(n) for n in re.findall(r"\d+", pre)))
+            out[(int(m[1]), int(m[2]), int(m[3]), *order)] = name
+    return out
+
+
+def _bogdy_search_roots(srv) -> list[tuple[str, int]]:
+    """(carpeta, niveles) donde suele acabar el motor, de lo mas probable a lo menos."""
+    home, local = os.path.expanduser("~"), os.environ.get("LOCALAPPDATA", "")
+    roots = [(srv.base_dir(), 4), (os.path.join(local, "Bease", "launchers", "bogdy"), 4)]
+    for base in (home, os.path.join(home, "OneDrive")):
+        for name in ("Downloads", "Desktop", "Documents", "Descargas", "Escritorio", "Documentos"):
+            roots.append((os.path.join(base, name), 5))
+    gta = srv.gta_dir()
+    if gta:
+        roots.append((os.path.dirname(os.path.abspath(gta)), 4))
+    try:
+        import ctypes
+        for letter in "CDEFGHIJKLMNOPQRSTUVWXYZ":
+            if ctypes.windll.kernel32.GetDriveTypeW(letter + ":\\") == 3:  # solo discos fijos
+                roots.append((letter + ":\\", 5))
+    except (AttributeError, OSError):
+        pass
+    return roots
+
+
+def _find_bogdy_root(srv, seconds: float = 6.0) -> str:
+    """La carpeta que contiene la version mas nueva encontrada, o ""."""
+    end, best, best_key, seen = time.monotonic() + seconds, "", None, set()
+    levels: list[list] = [[] for _ in range(8)]
+    for top, depth in _bogdy_search_roots(srv):
+        levels[0].append((top, depth - 1))
+    for level, queue in enumerate(levels[:-1]):
+        for path, left in queue:
+            if time.monotonic() >= end:
+                return best
+            key = os.path.normcase(os.path.abspath(path))
+            if key in seen:
+                continue
+            seen.add(key)
+            found = _bogdy_versions(path)
+            if found and (best_key is None or max(found) > best_key):
+                best, best_key = os.path.abspath(path), max(found)
+            if left <= 0:
+                continue
+            try:
+                with os.scandir(path) as entries:
+                    levels[level + 1].extend((e.path, left - 1) for e in entries
+                                             if e.is_dir(follow_symlinks=False) and e.name.lower() not in _BOGDY_SKIP)
+            except OSError:
+                pass
+    return best
+
+
 def _seed_bogdy(srv) -> None:
-    """Le deja puesta la carpeta del juego para no tener que elegirla otra vez. No pisa la suya."""
-    local, gta = os.environ.get("LOCALAPPDATA"), srv.gta_dir()
-    if not local or not gta or not os.path.isfile(os.path.join(gta, "game_scarlett_master.exe")):
+    """Le deja puestos el juego y el motor que ya tengas, para que no los pida ni descargue. No pisa lo tuyo."""
+    local = os.environ.get("LOCALAPPDATA")
+    if not local:
         return
-    path = os.path.join(local, "VIctoryBogdy", "launcher", "config.json")
+    home = os.path.join(local, "VIctoryBogdy", "launcher")
+    path = os.path.join(home, "config.json")
     try:
         data = {}
         if os.path.isfile(path):
             with open(path, encoding="utf-8") as fh:
                 data = json.load(fh)
-        if not isinstance(data, dict) or data.get("game_dir"):
+        if not isinstance(data, dict):
             return
-        data["game_dir"] = gta
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as fh:
+        fresh = not os.path.isfile(path)
+        changed = False
+        gta = srv.gta_dir()
+        if not data.get("game_dir") and gta and os.path.isfile(os.path.join(gta, "game_scarlett_master.exe")):
+            data["game_dir"], changed = gta, True
+        chosen = str(data.get("install_dir") or "").strip()
+        visible = _bogdy_versions(os.path.join(home, "versions"))
+        if chosen and os.path.isabs(chosen):
+            visible.update(_bogdy_versions(chosen))
+        # tu carpeta se respeta: vacia recien elegida, o en un disco que ahora no esta
+        moved = not chosen or (os.path.isdir(os.path.splitdrive(chosen)[0] + os.sep) and not os.path.isdir(chosen))
+        if not visible and moved:
+            found = _find_bogdy_root(srv)
+            if found:
+                versions = _bogdy_versions(found)
+                data["install_dir"], changed = found, True
+                if data.get("selected") not in versions.values():
+                    data["selected"] = versions[max(versions)]
+        if not changed:
+            return
+        if fresh and str(srv.detect_hardware().get("gpu_vendor") or "").upper() == "AMD":
+            data.update(ray_tracing=True, own_picture="1080p-fsr", frame_generator="fsr")
+        os.makedirs(home, exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8") as fh:
             json.dump(data, fh, indent=2)
+        os.replace(path + ".tmp", path)
     except (OSError, ValueError):
         pass
 
