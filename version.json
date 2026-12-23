@@ -1,9 +1,18 @@
 {
-  "version": "0.6.10",
+  "version": "0.6.11",
   "date": "2026-12-23",
-  "notes": "Hotfix: exportar logs lo recoge todo.",
+  "notes": "Hotfix: botón Limpiar caché de Bogdy.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.11",
+      "date": "2026-12-23",
+      "title": "Hotfix: botón Limpiar caché de Bogdy",
+      "changes": [
+        "Hotfix: si VIctory Bogdy se cierra al cargar los pipelines, prueba «Limpiar caché de Bogdy» (en Monitor o Rendimiento, junto a «Exportar logs»).",
+        "La caché se aparta como copia y el juego crea otra, así que el próximo arranque tarda más."
+      ]
+    },
     {
       "version": "0.6.10",
       "date": "2026-12-23",
@@ -511,6 +520,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.11",
+      "date": "2026-12-23",
+      "title": "Hotfix: Clean Bogdy cache button",
+      "changes": [
+        "Hotfix: if VIctory Bogdy closes while loading pipelines, try “Clean Bogdy cache” (next to “Export logs”).",
+        "The cache is set aside as a copy and the game builds a new one, so the next start takes longer."
+      ]
+    },
     {
       "version": "0.6.10",
       "date": "2026-12-23",

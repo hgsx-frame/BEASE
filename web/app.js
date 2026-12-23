@@ -323,7 +323,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.10';
+      const v = (state && state.version) ? state.version : '0.6.11';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1085,7 +1085,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.10' : 'Bease · VODKA Control 0.6.10';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.11' : 'Bease · VODKA Control 0.6.11';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -2669,7 +2669,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.10';
+    const curB = (state && state.version) || (check && check.current) || '0.6.11';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -3111,7 +3111,26 @@
     });
   }
 
+  function syncBogdyCacheButton() {
+    const b = $('#btnBogdyCache');
+    if (b) b.style.display = state && state.launcher && state.launcher.kind === 'bogdy' ? '' : 'none';
+  }
+
+  function clearBogdyCache() {
+    openModal({
+      title: 'Limpiar caché de Bogdy',
+      text: 'Prueba esto si el juego se cierra al cargar los pipelines. La caché se aparta y el juego crea otra, así que el próximo arranque tardará más y puede haber tirones en las primeras partidas.',
+      confirm: 'Limpiar', cancel: 'Cancelar',
+      onConfirm: async () => {
+        const r = await api('/api/bogdy/clear_cache', 'POST', {});
+        if (!r || !r.ok) { toast((r && r.error) || 'No se pudo limpiar la caché.', 'bad'); sfx('error'); return; }
+        toast(r.message, 'good'); sfx('save');
+      },
+    });
+  }
+
   function initExportEvents() {
+    const bc = $('#btnBogdyCache'); if (bc) bc.addEventListener('click', clearBogdyCache);
     const b = $('#btnExportLogs'); if (b) b.addEventListener('click', exportLogs);
     const r = $('#btnRefreshMonitor');
     if (r) r.addEventListener('click', async () => {
@@ -3730,6 +3749,7 @@
   }
 
   function renderMonitor(log) {
+    syncBogdyCacheButton();
     if (!state) return;
     log = log || state.log || {};
     const has = !!log.exists;

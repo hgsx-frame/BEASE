@@ -402,6 +402,10 @@
  "CONFIG LIBRE · ESTILO F10": "FREE CONFIG · F10 STYLE",
  "Modificados": "Modified",
  "Exportar logs": "Export logs",
+    "Limpiar caché de Bogdy": "Clean Bogdy cache",
+    "Prueba esto si el juego se cierra al cargar los pipelines. La caché se aparta y el juego crea otra, así que el próximo arranque tardará más y puede haber tirones en las primeras partidas.": "Try this if the game closes while loading pipelines. The cache is set aside and the game builds a new one, so the next start takes longer and the first sessions may stutter.",
+    "Limpiar": "Clean",
+    "No se pudo limpiar la caché.": "Could not clean the cache.",
  "Rendimiento base": "Base performance",
  "ACTUALIZACIONES E HISTORIAL": "UPDATES AND CHANGELOG",
  "Instalar VODKA incluido": "Install bundled VODKA",
@@ -2004,7 +2008,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.10', en: 'Bease · VODKA Control 0.6.10' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.11', en: 'Bease · VODKA Control 0.6.11' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

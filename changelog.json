@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.11",
+    "date": "2026-12-23",
+    "title": "Hotfix: botón Limpiar caché de Bogdy",
+    "changes": [
+      "Hotfix: si VIctory Bogdy se cierra al cargar los pipelines, prueba «Limpiar caché de Bogdy» (en Monitor o Rendimiento, junto a «Exportar logs»).",
+      "La caché se aparta como copia y el juego crea otra, así que el próximo arranque tarda más."
+    ]
+  },
+  {
     "version": "0.6.10",
     "date": "2026-12-23",
     "title": "Hotfix: exportar logs lo recoge todo",

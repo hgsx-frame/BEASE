@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.11",
+    "date": "2026-12-23",
+    "title": "Hotfix: Clean Bogdy cache button",
+    "changes": [
+      "Hotfix: if VIctory Bogdy closes while loading pipelines, try “Clean Bogdy cache” (next to “Export logs”).",
+      "The cache is set aside as a copy and the game builds a new one, so the next start takes longer."
+    ]
+  },
+  {
     "version": "0.6.10",
     "date": "2026-12-23",
     "title": "Hotfix: log export collects everything",

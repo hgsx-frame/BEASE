@@ -3768,6 +3768,99 @@ def _windows_crashes() -> str:
     return (_run(["powershell", "-NoProfile", "-Command", ps], timeout=40).stdout or "").strip()
 
 
+_BOGDY_CACHE_LOCK = threading.Lock()
+_PIPELINE_LIST = os.path.join("pipelines", "created-pipelines.bin")
+
+
+def _bogdy_cache_dir(private: str) -> str:
+    """La cache que usa Bogdy, con la misma regla que su launcher (cachesize.rs)."""
+    try:
+        with open(os.path.join(private, "launcher-cache-dir.txt"), encoding="utf-8") as fh:
+            own = fh.read().strip()
+    except (OSError, UnicodeDecodeError):
+        own = ""
+    if os.path.isabs(own) and os.path.basename(own) == "bogdy-cache" and os.path.isdir(os.path.dirname(own)):
+        return own
+    current, earlier = os.path.join(private, "bogdy-cache"), os.path.join(private, "larp-cache")
+    return earlier if not os.path.isdir(current) and os.path.isdir(earlier) else current
+
+
+def _is_link(path: str) -> bool:
+    try:
+        return bool(os.lstat(path).st_file_attributes & 0x400)
+    except OSError:
+        return False
+
+
+def _size(path: str) -> int:
+    try:
+        return os.path.getsize(path)
+    except OSError:
+        return 0
+
+
+def _drop_old_cache(path: str, keep: str) -> None:
+    """Quita una copia anterior. Antes salva en keep la lista de pipelines si la suya es mayor."""
+    try:
+        if _is_link(path):  # enlace o union: se quita sin entrar
+            os.rmdir(path)
+            return
+        mine, kept = os.path.join(path, _PIPELINE_LIST), os.path.join(keep, _PIPELINE_LIST)
+        if _size(mine) > _size(kept):
+            os.makedirs(os.path.dirname(kept), exist_ok=True)
+            os.replace(mine, kept)
+        shutil.rmtree(path, ignore_errors=True)
+    except OSError:
+        pass  # queda para la proxima limpieza
+
+
+def clear_bogdy_cache() -> dict:
+    """Aparta la cache de pipelines de VIctory Bogdy; el juego crea otra al arrancar. Guarda solo la ultima copia."""
+    local = os.environ.get("LOCALAPPDATA", "")
+    nothing = {"ok": True, "cleared": False,
+               "message": _t("No hay caché de Bogdy que limpiar.", "There is no Bogdy cache to clean.")}
+    if not local:
+        return nothing
+    with _BOGDY_CACHE_LOCK:
+        cache = _bogdy_cache_dir(os.path.join(local, "VIctoryBogdy"))
+        if not os.path.isdir(cache):
+            return nothing
+        if any(name == bease_console.ENGINE for _pid, _ppid, name in bease_console.processes()):
+            return {"ok": False, "error": _t("Cierra VIctory Bogdy antes de limpiar la caché.",
+                                             "Close VIctory Bogdy before cleaning the cache.")}
+        linked = _is_link(cache)
+        if linked:  # llevada a otro disco con un enlace: se aparta lo de dentro y el enlace sigue valiendo
+            cache = os.path.realpath(cache)
+        old = cache + "-vieja"
+        trash = f"{old}-{time.time_ns()}"
+        try:
+            if os.path.lexists(old):
+                os.rename(old, trash)
+            os.rename(cache, old)
+        except OSError:
+            if os.path.lexists(trash) and not os.path.lexists(old):
+                os.rename(trash, old)
+            return {"ok": False, "error": _t(
+                "No se pudo apartar la caché. Cierra el juego y el launcher de Bogdy y prueba otra vez.",
+                "Could not move the cache. Close the game and the Bogdy launcher and try again.")}
+        if linked:
+            try:
+                os.mkdir(cache)
+            except OSError:
+                pass
+        parent, prefix = os.path.dirname(old), os.path.basename(old) + "-"
+        try:
+            leftovers = [e.path for e in os.scandir(parent)
+                         if e.name.startswith(prefix) and e.name[len(prefix):].isdigit()]
+        except OSError:
+            leftovers = []
+        for path in leftovers:
+            _drop_old_cache(path, old)
+    return {"ok": True, "cleared": True, "message": _t(
+        "Caché de Bogdy limpiada. El próximo arranque tardará más.",
+        "Bogdy cache cleaned. The next start will take longer.")}
+
+
 def export_logs() -> dict:
     """Empaqueta logs y configuracion en un ZIP dentro de Documentos\\Bease exportaciones."""
     try:
@@ -7843,7 +7936,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.10"
+    server_version = "Bease/0.6.11"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -8166,6 +8259,9 @@ class Handler(BaseHTTPRequestHandler):
                     cfg["manifest_url"] = url
                     write_update_config(cfg)
                     self._json(200, {"ok": True, "config": cfg})
+            elif path == "/api/bogdy/clear_cache":
+                res = clear_bogdy_cache()
+                self._json(200 if res.get("ok") else 409, res)
             elif path == "/api/export_logs":
                 res = export_logs()
                 self._json(200 if res.get("ok") else 500, res)
