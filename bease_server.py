@@ -1769,8 +1769,10 @@ def inject_boot_html(html: bytes) -> bytes:
         attrs = ""
         if _ACCENT_RE.fullmatch(look["accent"] or ""):
             attrs = ' style="' + _accent_css(look["accent"], theme.startswith("dark"), solid) + '"'
-        boot = json.dumps(dict(look, theme=theme), separators=(",", ":"))  # solo valores ya validados por read_prefs
-        body = ('<body class="' + classes + '"' + attrs + " data-boot-look='" + boot + "'>").encode("utf-8")
+        boot = json.dumps(dict(look, theme=theme), separators=(",", ":"))
+        kept = json.dumps(ui_store(), separators=(",", ":"))  # texto libre: se escapa para el atributo
+        stored = kept.replace("&", "&amp;").replace("'", "&#39;").replace("<", "&lt;")
+        body = ('<body class="' + classes + '"' + attrs + " data-boot-look='" + boot + "' data-ui-store='" + stored + "'>").encode("utf-8")
         out = html.replace(marker, body)
         root_attrs = f' data-anim-style="{look["anim_style"]}" data-win-fx="{look["win_fx"]}"'
         if look["anim"] != "full":
@@ -2301,6 +2303,37 @@ def save_cursor_prefs(data: object) -> bool:
         return False
     with _STATE_LOCK:
         _write_json(os.path.join(DATA_DIR, "cursor.json"), data)
+    return True
+
+
+# copia en disco del localStorage de la interfaz (web/store.js)
+def ui_store() -> dict:
+    try:
+        data = _read_json(os.path.join(DATA_DIR, "ui_store.json"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {k: v for k, v in data.items() if isinstance(v, str)}
+
+
+def save_ui_store(changes: object) -> bool:
+    if not isinstance(changes, dict):
+        return False
+    with _STATE_LOCK:
+        data = ui_store()
+        for key, value in changes.items():
+            if not key.startswith("bease") or len(key) > 80:
+                return False
+            if value is None:
+                data.pop(key, None)
+            elif isinstance(value, str) and len(value) <= 4_000:
+                data[key] = value
+            else:
+                return False
+        if len(data) > 60 or len(json.dumps(data)) > 32_000:
+            return False
+        _write_json(os.path.join(DATA_DIR, "ui_store.json"), data)
     return True
 
 
@@ -8167,7 +8200,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.23"
+    server_version = "Bease/0.6.24"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -8470,6 +8503,9 @@ class Handler(BaseHTTPRequestHandler):
                     if lw_msg:
                         msg = f"{msg} {lw_msg}"
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "changed": changed, "settings": read_settings()})
+            elif path == "/api/uistore":
+                ok = save_ui_store(data.get("changes") if isinstance(data, dict) else None)
+                self._json(200 if ok else 400, {"ok": ok})
             elif path == "/api/cursor":
                 ok = save_cursor_prefs(data.get("cursor") if isinstance(data, dict) else None)
                 self._json(200 if ok else 400, {"ok": ok})

@@ -272,7 +272,7 @@ body.btn-shape-pill .bease-code-block { border-radius: 24px; }
 body.btn-shape-pill .vram-numbers > div { border-radius: 24px; }
 body.btn-shape-pill .issue { border-radius: 24px; }
 body.btn-shape-pill .issue-chip { border-radius: 999px; }
-body.btn-shape-pill .hw-chip { border-radius: 999px; }
+body.btn-shape-pill .hw-chip { border-radius: 24px; }
 body.btn-shape-pill .amd-home { border-radius: 24px; }
 body.btn-shape-pill .amd-badge { border-radius: 999px; }
 body.btn-shape-pill .pf-verdict { border-radius: 24px; }
@@ -387,3 +387,5 @@ body.btn-shape-pill .cpick input[type="range"].cp-hue::-webkit-slider-thumb { bo
 body.btn-shape-pill .cpick .cp-field input { border-radius: 999px; }
 body.btn-shape-pill .cp-dot { border-radius: 50%; }
 body.btn-shape-pill .cp-solid .cp-dot { border-radius: 999px; }
+body.btn-shape-pill.btn-shape-pill .seg-btn.seg-btn:has(> small) { border-radius: 22px !important; }
+body.btn-shape-pill.btn-shape-pill .segmented.profile-seg { border-radius: 28px !important; }

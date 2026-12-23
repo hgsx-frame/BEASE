@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.24",
+    "date": "2026-12-23",
+    "title": "Hotfix: Cheats and profile are remembered, plus interface fixes",
+    "changes": [
+      "Cheats ON/OFF, the profile (Series X, Series S or PS5 Pro) and recent colours are kept after closing Bease.",
+      "With pill shape, Performance boxes and the profile picker are no longer ovals.",
+      "Fixed Rearrange (Launchers and Saves grid, hidden widgets, Escape with search), keyboard in the cursor window, the colour picker on scroll and mouse side buttons while a wizard is open."
+    ]
+  },
+  {
     "version": "0.6.23",
     "date": "2026-12-23",
     "title": "Hotfix: the icon follows your colour",

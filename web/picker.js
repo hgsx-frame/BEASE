@@ -235,6 +235,14 @@
     if (!anchor.getClientRects().length) { close(); return; }
     const r = anchor.getBoundingClientRect();
     const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    // el botón se ha ido de la vista (scroll de la página o de su panel): el selector no se queda suelto
+    let box = { top: 0, bottom: vh };
+    for (let el = anchor.parentElement; el && el !== document.body; el = el.parentElement) {
+      if (!/(auto|scroll|hidden)/.test(getComputedStyle(el).overflowY)) continue;
+      const c = el.getBoundingClientRect();
+      box = { top: Math.max(box.top, c.top), bottom: Math.min(box.bottom, c.bottom) };
+    }
+    if (r.bottom <= box.top || r.top >= box.bottom) { close(); return; }
     pop.style.maxHeight = (vh - GAP * 2) + 'px';
     const w = pop.offsetWidth, h = pop.offsetHeight;
     let top = r.bottom + GAP, above = false;

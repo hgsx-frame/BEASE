@@ -333,7 +333,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.23';
+      const v = (state && state.version) ? state.version : '0.6.24';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1093,7 +1093,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.23' : 'Bease · VODKA Control 0.6.23';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.24' : 'Bease · VODKA Control 0.6.24';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -2056,7 +2056,7 @@
 
   function navigateHistory(step) {
     if ($('#modal')?.classList.contains('show')) { if (step < 0) closeModal(); return; }
-    if ($('.modal.show')) return;  // con un diálogo abierto no se cambia la página de detrás
+    if ($('.modal.show, .wizard.show, .curdlg:not([hidden]), #launchVeil.show')) return;  // con un diálogo abierto no se cambia la página de detrás
     const from = step < 0 ? navBack : navForward, to = step < 0 ? navForward : navBack;
     if (!from.length) return;
     const view = from.pop();
@@ -2891,7 +2891,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.23';
+    const curB = (state && state.version) || (check && check.current) || '0.6.24';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');

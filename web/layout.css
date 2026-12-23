@@ -53,6 +53,8 @@ html.lay-dragging, html.lay-dragging * { cursor: grabbing !important; }
 #panel-launchers[data-lay-custom] > :not(.page-head),
 #panel-backups[data-lay-custom] > :not(.page-head) { grid-column: auto; grid-row: auto; }
 #panel-launchers[data-lay-custom].active { grid-template-rows: none; }
+#panel-backups[data-lay-custom] > #configToolsCard,
+#panel-backups[data-lay-custom] > #savesTips { grid-column: 1 / -1; }
 
 /* ---- widgets ---- */
 #layWidgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; margin-bottom: 14px; }

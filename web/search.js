@@ -226,7 +226,7 @@
   document.addEventListener('pointerdown', ev => { if (!box.contains(ev.target) && (SOLID || !tabs.contains(ev.target))) close(); });
   tabs.addEventListener('click', close);
   document.addEventListener('keydown', ev => {
-    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k' && !document.querySelector('.modal.show')) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k' && !document.querySelector('.modal.show, .curdlg:not([hidden])')) {
       ev.preventDefault();
       open();
     }

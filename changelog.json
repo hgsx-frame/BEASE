@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.24",
+    "date": "2026-12-23",
+    "title": "Hotfix: Cheats y perfil se recuerdan, y fallos de la interfaz",
+    "changes": [
+      "Cheats ON/OFF, el perfil (Series X, Series S o PS5 Pro) y los colores recientes se conservan al cerrar y abrir Bease.",
+      "En píldora ya no salen cajas ovaladas en Rendimiento ni el perfil como un huevo.",
+      "Arreglado Reorganizar (rejilla de Launchers y Partidas, widgets ocultos, Escape con el buscador), el teclado en la ventana del cursor, el selector de color al hacer scroll y los botones laterales del ratón con un asistente abierto."
+    ]
+  },
+  {
     "version": "0.6.23",
     "date": "2026-12-23",
     "title": "Hotfix: el icono toma tu color",

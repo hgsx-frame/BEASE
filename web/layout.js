@@ -22,7 +22,7 @@
     '.settings-col,script,style,template';
   // Títulos sueltos que viajan con el bloque que les sigue.
   const HEADS = '.section-title,.changelog-head-row,.friends-discord-head,.field-label,#modsSummary,#updNote';
-  const KEEP = '#btnLaunch,#btnSave';   // lo imprescindible se mueve pero no se oculta
+  const KEEP = '#btnLaunch,#btnSave,#layWidgets';   // lo imprescindible se mueve pero no se oculta
   const STATE_CLASS = /^(active|hidden|collapsed|open|tilt|good|bad|warn|busy|bump|lay-.*)$/;
 
   const WIDGETS = {
@@ -190,7 +190,7 @@
       let units = unitsOf(c);
       const order = desired(units, saved);
       place(units, order);
-      if (saved && ((saved.order || []).length || (saved.hidden || []).length)) custom = true;
+      if (saved && (saved.order || []).length) custom = true;
       for (const u of order) {
         u.container = c;
         u.off = !!(saved && (saved.hidden || []).includes(u.key)) && !u.el.matches(KEEP) && !u.el.querySelector(KEEP);
@@ -198,7 +198,7 @@
         all.push(u);
       }
     }
-    panel.toggleAttribute('data-lay-custom', custom || editing);
+    panel.toggleAttribute('data-lay-custom', custom);
     return all;
   }
 
@@ -529,13 +529,14 @@
 
   window.addEventListener('keydown', ev => {
     if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && !ev.shiftKey && String(ev.key).toLowerCase() === 'e') {
-      if ($('.modal.show, .wizard.show')) return;
+      if ($('.modal.show, .wizard.show, .curdlg:not([hidden])')) return;
       ev.preventDefault();
       if (!ev.repeat) setEditing(!editing);
       return;
     }
     if (!editing || $('.modal.show')) return;
     if (ev.key === 'Escape') {
+      if (ev.target instanceof Element && ev.target.closest('#search')) return;  // cierra antes el buscador
       ev.preventDefault(); ev.stopImmediatePropagation();
       if (!addMenu.hidden) openAddMenu(false); else setEditing(false);
     } else if (ev.altKey && /^Arrow/.test(ev.key) && ev.target instanceof Element && ev.target.matches('#tabs > .tab')) {
@@ -548,10 +549,12 @@
   // El buscador puede llevar a un bloque oculto: se enseña un momento.
   document.addEventListener('bease:search-go', ev => {
     sync();  // una pestaña aún sin visitar no tiene todavía marcados sus bloques ocultos
-    const off = ev.detail && ev.detail.closest ? ev.detail.closest('.lay-off') : null;
-    if (!off) return;
-    off.classList.add('lay-reveal');
-    setTimeout(() => off.classList.remove('lay-reveal'), 9000);
+    for (let el = ev.detail; el && el.classList; el = el.parentElement) {  // también bloques ocultos anidados
+      if (!el.classList.contains('lay-off')) continue;
+      const off = el;
+      off.classList.add('lay-reveal');
+      setTimeout(() => off.classList.remove('lay-reveal'), 9000);
+    }
   });
 
   // ------------------------------------------------------------------ widgets

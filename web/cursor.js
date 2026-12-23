@@ -962,6 +962,7 @@
     // el panel de Ambiente se cierra solo con un clic fuera: mejor cerrarlo ya
     const amb = document.getElementById('ambClose');
     if (amb) amb.click();
+    ui.back = document.activeElement;
     ui.open = true;
     ui.overlay.hidden = false;
     syncUi();
@@ -974,6 +975,7 @@
     ui.overlay.hidden = true;
     if (demo) endDemo();
     saveNow(false);
+    if (ui.back && ui.back.isConnected && ui.back.focus) ui.back.focus({ preventScroll: true });
   }
 
   function insertRow() {
@@ -1008,6 +1010,16 @@
     window.addEventListener('pagehide', () => saveNow(true));
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Tab' && ui && ui.open) {  // el teclado no sale del diálogo
+        const items = Array.from(ui.overlay.querySelectorAll('button,input')).filter(n => !n.disabled && n.getClientRects().length);
+        const first = items[0], last = items[items.length - 1];
+        const inside = ui.overlay.contains(document.activeElement);
+        if (items.length && (!inside || document.activeElement === (ev.shiftKey ? first : last))) {
+          ev.preventDefault();
+          (ev.shiftKey ? last : first).focus();
+        }
+        return;
+      }
       if (ev.key !== 'Escape' || !ui || !ui.open) return;
       if (ui.color.getAttribute('aria-expanded') === 'true') return;  // primero se cierra el selector de color
       ev.preventDefault();
