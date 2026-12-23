@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.20",
+    "date": "2026-12-23",
+    "title": "Hotfix: botones laterales del ratón",
+    "changes": [
+      "Los botones laterales del ratón van atrás y adelante entre pestañas y subpestañas, como en un navegador."
+    ]
+  },
+  {
     "version": "0.6.19",
     "date": "2026-12-23",
     "title": "Hotfix: accesos rápidos y animación Píxel",

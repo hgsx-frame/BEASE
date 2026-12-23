@@ -324,7 +324,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.19';
+      const v = (state && state.version) ? state.version : '0.6.20';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1084,7 +1084,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.19' : 'Bease · VODKA Control 0.6.19';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.20' : 'Bease · VODKA Control 0.6.20';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -2006,6 +2006,68 @@
     if (name === 'monitor') { if (SOLID && !hwReport) loadHardware(false); renderMonitor(state && state.log); }
     if (name === 'online' || name === 'friends') loadOnline(true);
     if (name === 'online' && onlineSubMode === 'sixm') loadSixm(true);
+    recordView();
+  }
+
+  // ------------------------------------------------------------------ atrás y adelante (botones laterales del ratón)
+  const NAV_MAX = 50;
+  const navBack = [], navForward = [];
+  let navHere = null, navMoving = false;
+
+  function currentView() {
+    let sub = '';
+    if (activeTab === 'online') sub = onlineSubMode;
+    else if (activeTab === 'mods') sub = $('#modsSegExplore')?.getAttribute('aria-pressed') === 'true' ? 'explore' : 'local';
+    return { tab: activeTab, sub };
+  }
+
+  function recordView() {
+    if (navMoving) return;
+    const view = currentView();
+    if (navHere && navHere.tab === view.tab && navHere.sub === view.sub) return;
+    if (navHere) {
+      navBack.push(navHere);
+      if (navBack.length > NAV_MAX) navBack.shift();
+      navForward.length = 0;
+    }
+    navHere = view;
+  }
+
+  function showView(view) {
+    navMoving = true;
+    try {
+      switchTab(view.tab);
+      if (view.tab === 'online') $('.online-subtab[data-online-mode="' + view.sub + '"]')?.click();
+      if (view.tab === 'mods') $(view.sub === 'explore' ? '#modsSegExplore' : '#modsSegLocal')?.click();
+    } finally { navMoving = false; }
+  }
+
+  function navigateHistory(step) {
+    if ($('#modal')?.classList.contains('show')) { if (step < 0) closeModal(); return; }
+    if ($('.modal.show')) return;  // con un diálogo abierto no se cambia la página de detrás
+    const from = step < 0 ? navBack : navForward, to = step < 0 ? navForward : navBack;
+    if (!from.length) return;
+    const view = from.pop();
+    to.push(navHere);
+    navHere = view;
+    showView(view);
+  }
+
+  function initHistoryNav() {
+    navHere = currentView();
+    // 3 = atrás, 4 = adelante; se anulan los tres eventos para que WebView2 no navegue por su cuenta
+    for (const type of ['mousedown', 'mouseup', 'auxclick']) {
+      window.addEventListener(type, (ev) => {
+        if (ev.button !== 3 && ev.button !== 4) return;
+        ev.preventDefault();
+        if (type === 'mouseup') navigateHistory(ev.button === 3 ? -1 : 1);
+      }, true);
+    }
+    window.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'BrowserBack' && ev.key !== 'BrowserForward') return;
+      ev.preventDefault();
+      navigateHistory(ev.key === 'BrowserBack' ? -1 : 1);
+    });
   }
 
   function initTabs() {
@@ -2817,7 +2879,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.19';
+    const curB = (state && state.version) || (check && check.current) || '0.6.20';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');
@@ -5850,8 +5912,8 @@
       if (segLocal) { segLocal.classList.toggle('active', !show); segLocal.setAttribute('aria-pressed', show ? 'false' : 'true'); }
       if (segExplore) { segExplore.classList.toggle('active', show); segExplore.setAttribute('aria-pressed', show ? 'true' : 'false'); }
     };
-    if (segLocal) segLocal.addEventListener('click', () => showWeb(false));
-    if (segExplore) segExplore.addEventListener('click', () => { showWeb(true); mwLoadCatalog({ append: false }); });
+    if (segLocal) segLocal.addEventListener('click', () => { showWeb(false); if (activeTab === 'mods') recordView(); });
+    if (segExplore) segExplore.addEventListener('click', () => { showWeb(true); mwLoadCatalog({ append: false }); if (activeTab === 'mods') recordView(); });
     const srcWrap = $('#modwebsSources');
     if (srcWrap) srcWrap.addEventListener('click', (ev) => {
       const btn = ev.target instanceof Element ? ev.target.closest('[data-mw-source]') : null;
@@ -8106,6 +8168,7 @@
     } else {
       clearTimeout(sixmPollTimer);
     }
+    if (activeTab === 'online') recordView();
   }
   function initSixmEvents() {
     $$('.online-subtab').forEach(btn => btn.addEventListener('click', () => {
@@ -9499,6 +9562,7 @@
     $('#btnOptScan')?.addEventListener('click', scanOptimize);
     initWindowControls();
     initTabs();
+    initHistoryNav();
     initSettingsEvents();
     initF10Events();
     initRawEvents();

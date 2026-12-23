@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.20",
+    "date": "2026-12-23",
+    "title": "Hotfix: mouse side buttons",
+    "changes": [
+      "The mouse side buttons now go back and forward between tabs and sub-tabs, like in a browser."
+    ]
+  },
+  {
     "version": "0.6.19",
     "date": "2026-12-23",
     "title": "Hotfix: quick links and Pixel animation",

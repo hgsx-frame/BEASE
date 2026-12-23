@@ -2121,7 +2121,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.19', en: 'Bease · VODKA Control 0.6.19' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.20', en: 'Bease · VODKA Control 0.6.20' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';
