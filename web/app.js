@@ -323,7 +323,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.3';
+      const v = (state && state.version) ? state.version : '0.6.4';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1060,7 +1060,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.3' : 'Bease · VODKA Control 0.6.3';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.4' : 'Bease · VODKA Control 0.6.4';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -2609,7 +2609,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.3';
+    const curB = (state && state.version) || (check && check.current) || '0.6.4';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -8161,7 +8161,7 @@
       if (f.room_name) tags.push('<span class="otag gold">' + escapeHtml(f.room_name) + '</span>');
       if (full) tags.push('<span class="otag bad">Lleno</span>');
     } else if (kind === 'solo') {
-      tags.push('<span class="otag violet">Jugando la historia</span>');
+      tags.push('<span class="otag violet">Modo historia</span>');
     } else if (kind === 'launcher') {
       tags.push('<span class="otag">En el launcher</span>');
     } else {
@@ -8377,13 +8377,18 @@
     const tags = [];
     if (room) {
       tags.push('<span class="otag good">Jugando en ' + escapeHtml(roomName || 'una sala de Bease') + '</span>');
+      tags.push('<span class="otag">' + (room.public ? 'Sala pública' : 'Sala privada') + '</span>');
       if (custom) tags.push('<span class="otag warn">Con contraseña</span>');
       if (full) tags.push('<span class="otag bad">Lleno</span>');
     } else if (f.status === 'story') {
-      tags.push('<span class="otag violet">Jugando la historia</span>');
+      tags.push('<span class="otag violet">Modo historia</span>');
     } else if (f.status === 'online') {
       tags.push('<span class="otag good">Jugando online</span>');
       if (f.status_room) tags.push('<span class="otag gold">' + escapeHtml(String(f.status_room)) + '</span>');
+      if (f.stats) {
+        if (f.stats.players) tags.push('<span class="otag">' + escapeHtml(playersText(f.stats.players, f.stats.max)) + '</span>');
+        tags.push('<span class="otag">' + (f.stats.public ? 'Sala pública' : 'Sala privada') + '</span>');
+      }
     } else if (f.status === 'launcher') {
       tags.push('<span class="otag">En el launcher</span>');
     }

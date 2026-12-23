@@ -34,7 +34,7 @@ import bease_portmap
 import bease_presence
 import bease_toast
 
-VERSION = "0.6.3"
+VERSION = "0.6.4"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
@@ -1448,7 +1448,7 @@ def _http_json(url, method="GET", headers=None, data=None, timeout=10.0):
 def _fetch_user_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.3"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.4"})
     if st != 200 or not isinstance(obj, dict):
         return None, err or f"http_{st}"
     uid = str(obj.get("id") or "")
@@ -1482,7 +1482,7 @@ def _refresh_oauth_token_if_needed():
     body = urllib.parse.urlencode({"client_id": cid, "grant_type": "refresh_token", "refresh_token": rt}).encode()
     st, obj, _err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.6.3"})
+        "User-Agent": "Bease/0.6.4"})
     if st == 200 and isinstance(obj, dict) and obj.get("access_token"):
         newtok = {"access_token": obj["access_token"], "refresh_token": obj.get("refresh_token") or rt,
                   "token_type": obj.get("token_type") or "Bearer",
@@ -1504,7 +1504,7 @@ def _refresh_oauth_token_if_needed():
 def _fetch_relationships_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me/relationships", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.3"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.4"})
     if st == 200 and isinstance(obj, list):
         return obj, None, False
     if st in (401, 403):
@@ -1632,7 +1632,7 @@ def _exchange_oauth_code(mgr, code):
     }).encode("utf-8")
     st, obj, err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.6.3"}, timeout=12.0)
+        "User-Agent": "Bease/0.6.4"}, timeout=12.0)
     if st != 200 or not isinstance(obj, dict) or not obj.get("access_token"):
         raise _RPCError("token_exchange_failed" + (":" + str(err)[:60] if err else ""))
     return {"access_token": str(obj["access_token"]),
@@ -2549,6 +2549,7 @@ def _friend_view_item(it, servers):
     if entry is not None:
         out["port"] = str((bease_presence.lookup(it["secret"]) or {}).get("p") or "")
         room = _friend_room_view(entry, bp)
+        room["public"] = bool(entry.get("is_public"))
         out["playing"] = True
         out["room"] = room
         out["can_join"] = not room["full"]
@@ -2561,6 +2562,7 @@ def _friend_view_item(it, servers):
         out["status"] = seen["s"]
         out["status_room"] = seen["r"]
         out["port"] = str(seen.get("p") or "")
+        out["stats"] = _parse_room_stats(seen.get("n"))
         out["playing"] = seen["s"] in ("story", "online")
     return out
 
@@ -2680,6 +2682,28 @@ def _check_friend_invites():
         return
 
 
+def _room_stats(room, pend):
+    """"3/8u" (publica) o "3/8v" (privada); 0 jugadores = no se sabe; "" = nada fiable."""
+    try:
+        if room:
+            with _LOCK:
+                counted = bool((_ROOM_INTERNAL or {}).get("db_path"))
+            src, players = room, _room_public()["players"] if counted else 0
+        else:
+            # de invitado no se ve la sala: solo vale lo que venia en la lista publica
+            src, players = pend or {}, 0
+            if not src.get("public"):
+                return ""
+        return "%d/%d%s" % (min(players, 99), min(int(src.get("max_players") or 8), 99), "u" if src.get("public") else "v")
+    except (TypeError, ValueError, KeyError):
+        return ""
+
+
+def _parse_room_stats(text):
+    m = re.fullmatch(r"(\d{1,2})/(\d{1,2})([uv])", str(text or ""))
+    return {"players": int(m[1]), "max": int(m[2]), "public": m[3] == "u"} if m else None
+
+
 def _sync_friend_presence():
     if not bease_presence.url():
         return
@@ -2689,13 +2713,14 @@ def _sync_friend_presence():
     _check_friend_invites()
     with _LOCK:
         room, pend = _ROOM, _PENDING
-    name = ""
+    name, stats = "", ""
     if room or pend:
         status, name = "online", str((room or {}).get("name") or (pend or {}).get("server_name") or "")
+        stats = _room_stats(room, pend)
     else:
         name = _other_online()
         status = "online" if name else ("story" if _game_running_cached() else "launcher")
-    packed = bease_presence.pack(_port_name(), name, _invite_field())
+    packed = bease_presence.pack(_port_name(), name, _invite_field(), stats)
 
     if not bease_presence.due(status, packed):
         return

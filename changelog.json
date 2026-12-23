@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.4",
+    "date": "2026-12-23",
+    "title": "Hotfix: amigos conectados y datos de su sala",
+    "changes": [
+      "Hotfix: los amigos ya no salen desconectados mientras tienen Bease abierto o están jugando.",
+      "En Amigos se ve si alguien está en modo historia o en una sala. Cuando se sabe, también salen los jugadores y si es pública o privada."
+    ]
+  },
+  {
     "version": "0.6.3",
     "date": "2026-12-23",
     "title": "Hotfix: transición de Snow a Solid",

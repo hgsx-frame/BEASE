@@ -1,9 +1,18 @@
 {
-  "version": "0.6.3",
+  "version": "0.6.4",
   "date": "2026-12-23",
-  "notes": "Hotfix: transición de Snow a Solid.",
+  "notes": "Hotfix: amigos conectados y datos de su sala.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.4",
+      "date": "2026-12-23",
+      "title": "Hotfix: amigos conectados y datos de su sala",
+      "changes": [
+        "Hotfix: los amigos ya no salen desconectados mientras tienen Bease abierto o están jugando.",
+        "En Amigos se ve si alguien está en modo historia o en una sala. Cuando se sabe, también salen los jugadores y si es pública o privada."
+      ]
+    },
     {
       "version": "0.6.3",
       "date": "2026-12-23",
@@ -452,6 +461,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.4",
+      "date": "2026-12-23",
+      "title": "Hotfix: online friends and their room details",
+      "changes": [
+        "Hotfix: friends no longer show as offline while they have Bease open or are playing.",
+        "Friends now shows whether someone is in story mode or in a room. When known, it also shows the player count and whether it is public or private."
+      ]
+    },
     {
       "version": "0.6.3",
       "date": "2026-12-23",

@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.4",
+    "date": "2026-12-23",
+    "title": "Hotfix: online friends and their room details",
+    "changes": [
+      "Hotfix: friends no longer show as offline while they have Bease open or are playing.",
+      "Friends now shows whether someone is in story mode or in a room. When known, it also shows the player count and whether it is public or private."
+    ]
+  },
+  {
     "version": "0.6.3",
     "date": "2026-12-23",
     "title": "Hotfix: Snow to Solid transition",

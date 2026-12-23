@@ -1649,6 +1649,7 @@
   "Sistema": "System",
   "Estado del juego": "Game status",
   "Elige el perfil y lanza el juego.": "Pick a profile and launch the game.",
+  "Modo historia": "Story mode",
   "Port retirado de GitHub": "Port removed from GitHub",
   "Retirado de GitHub: se usa la copia incluida": "Removed from GitHub: the bundled copy is used",
   "Cambiar diseño de interfaz": "Switch interface design",
@@ -1999,7 +2000,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.3', en: 'Bease · VODKA Control 0.6.3' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.4', en: 'Bease · VODKA Control 0.6.4' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';
