@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.22",
+    "date": "2026-12-23",
+    "title": "Nuevas formas de cursor y esquinas en toda la interfaz",
+    "changes": [
+      "Fuera los cursores de corazón, estrella, copo de nieve y yunque. Entran espada, rayo, diamante, hexágono, francotirador y objetivo.",
+      "La forma que elijas (píldora o cuadrados) ahora se aplica a toda la interfaz: bloques, tarjetas, ventanas y controles, no solo a los botones."
+    ]
+  },
+  {
     "version": "0.6.21",
     "date": "2026-12-23",
     "title": "Cursores con efectos y arranque sin cambio de color",

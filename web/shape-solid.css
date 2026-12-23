@@ -1,0 +1,389 @@
+/* GENERADO por tools/gen_shapes.py: no editar a mano. */
+body.btn-shape-square code { border-radius: 4px; }
+body.btn-shape-square .tab { border-radius: 4px; }
+body.btn-shape-square .tab::before { border-radius: 0 4px 4px 0; }
+body.btn-shape-square .status-pill { border-radius: 4px; }
+body.btn-shape-square .status-pill .dot { border-radius: 50%; }
+body.btn-shape-square .tb-btn { border-radius: 4px; }
+body.btn-shape-square .btn { border-radius: 4px; }
+body.btn-shape-square .btn.refreshing:not(:has(svg))::before { border-radius: 50%; }
+body.btn-shape-square .spin { border-radius: 50%; }
+body.btn-shape-square .btn-play { border-radius: 4px; }
+body.btn-shape-square .btn-ico { border-radius: 50%; }
+body.btn-shape-square .segmented { border-radius: 4px; }
+body.btn-shape-square .seg-btn { border-radius: 4px; }
+body.btn-shape-square .chip-btn { border-radius: 4px; }
+body.btn-shape-square .slider { border-radius: 4px; }
+body.btn-shape-square .slider::after { border-radius: 50%; }
+body.btn-shape-square input:where([type="text"], [type="number"], [type="search"], [type="password"]) { border-radius: 4px; }
+body.btn-shape-square input:where(:not([type])) { border-radius: 4px; }
+body.btn-shape-square select { border-radius: 4px; }
+body.btn-shape-square textarea { border-radius: 4px; }
+body.btn-shape-square .range { border-radius: 4px; }
+body.btn-shape-square .range::-webkit-slider-thumb { border-radius: 50%; }
+body.btn-shape-square .dropdown { border-radius: 4px; }
+body.btn-shape-square .dd-menu { border-radius: 4px; }
+body.btn-shape-square .dd-opt { border-radius: 4px; }
+body.btn-shape-square .search-btn { border-radius: 4px; }
+body.btn-shape-square .search-recent { border-radius: 4px; }
+body.btn-shape-square .search-list { border-radius: 4px; }
+body.btn-shape-square .search-list li { border-radius: 4px; }
+body.btn-shape-square .search-list li.recent-clear { border-radius: 0 0 4px 4px; }
+body.btn-shape-square .card { border-radius: 4px; }
+body.btn-shape-square .glass { border-radius: 4px; }
+body.btn-shape-square .glass-soft { border-radius: 4px; }
+body.btn-shape-square .raw-card { border-radius: 4px; }
+body.btn-shape-square .upd-box { border-radius: 4px; }
+body.btn-shape-square .banner { border-radius: 4px; }
+body.btn-shape-square .stat-chip { border-radius: 4px; }
+body.btn-shape-square .otag { border-radius: 4px; }
+body.btn-shape-square .bar { border-radius: 4px; }
+body.btn-shape-square .bar-fill { border-radius: inherit; }
+body.btn-shape-square .setting-row.modified::before { border-radius: 4px; }
+body.btn-shape-square .dirty-note { border-radius: 4px; }
+body.btn-shape-square .dirty-note::before { border-radius: 50%; }
+body.btn-shape-square .f10-link { border-radius: 4px; }
+body.btn-shape-square .f10-link-ico { border-radius: 4px; }
+body.btn-shape-square .raw-card > summary { border-radius: 4px; }
+body.btn-shape-square .raw-ico { border-radius: 4px; }
+body.btn-shape-square .backup-empty { border-radius: 4px; }
+body.btn-shape-square .mods-empty { border-radius: 4px; }
+body.btn-shape-square .mw-empty { border-radius: 4px; }
+body.btn-shape-square .f10-empty { border-radius: 4px; }
+body.btn-shape-square .online-banner { border-radius: 4px; }
+body.btn-shape-square .home-notice { border-radius: 4px; }
+body.btn-shape-square .stat-card { border-radius: 4px; }
+body.btn-shape-square .preset-card { border-radius: 4px; }
+body.btn-shape-square .pf-tag { border-radius: 4px; }
+body.btn-shape-square .custom-config-card { border-radius: 4px; }
+body.btn-shape-square .search-clear { border-radius: 4px; }
+body.btn-shape-square button.f10-group-head { border-radius: 4px; }
+body.btn-shape-square .key-chip { border-radius: 4px; }
+body.btn-shape-square .mod-row { border-radius: 4px; }
+body.btn-shape-square .mod-ico { border-radius: 4px; }
+body.btn-shape-square .badge { border-radius: 4px; }
+body.btn-shape-square .menyoo-state i { border-radius: 50%; }
+body.btn-shape-square .mw-source { border-radius: 4px; }
+body.btn-shape-square .mw-filters .mw-chip { border-radius: 4px; }
+body.btn-shape-square .mw-combobox { border-radius: 4px; }
+body.btn-shape-square .mw-combo-btn { border-radius: 4px; }
+body.btn-shape-square .mw-combo-list { border-radius: 4px; }
+body.btn-shape-square .mw-combo-option { border-radius: 4px; }
+body.btn-shape-square .mw-card { border-radius: 4px; }
+body.btn-shape-square .mw-badge { border-radius: 4px; }
+body.btn-shape-square .mw-badges .mw-chip { border-radius: 4px; }
+body.btn-shape-square .mw-detail-meta .mw-chip { border-radius: 4px; }
+body.btn-shape-square .mw-badge-vodka { border-radius: 4px; }
+body.btn-shape-square .saves-ico { border-radius: 4px; }
+body.btn-shape-square .backup-ico { border-radius: 4px; }
+body.btn-shape-square .relay-chip { border-radius: 4px; }
+body.btn-shape-square .relay-chip i { border-radius: 50%; }
+body.btn-shape-square .online-subtab { border-radius: 4px 4px 0 0; }
+body.btn-shape-square .online-gate-ico { border-radius: 50%; }
+body.btn-shape-square .menyoo-gate-ico { border-radius: 4px; }
+body.btn-shape-square .online-card-ico { border-radius: 4px; }
+body.btn-shape-square .online-room-ico { border-radius: 4px; }
+body.btn-shape-square .online-room-code code { border-radius: 4px; }
+body.btn-shape-square .online-room-actions > code { border-radius: 4px; }
+body.btn-shape-square .online-row { border-radius: 4px; }
+body.btn-shape-square .online-row-ico { border-radius: 50%; }
+body.btn-shape-square .online-row-ico.server { border-radius: 4px; }
+body.btn-shape-square .online-mini-bar { border-radius: 4px; }
+body.btn-shape-square .online-avatar { border-radius: 50%; }
+body.btn-shape-square .online-live i { border-radius: 50%; }
+body.btn-shape-square .online-step-n { border-radius: 50%; }
+body.btn-shape-square .sixm-mark { border-radius: 4px; }
+body.btn-shape-square .sixm-badge { border-radius: 4px; }
+body.btn-shape-square .sixm-badge i { border-radius: 50%; }
+body.btn-shape-square .sixm-join-spinner { border-radius: 50%; }
+body.btn-shape-square .sixm-waiting > i { border-radius: 50%; }
+body.btn-shape-square .sixm-join-progress { border-radius: 4px; }
+body.btn-shape-square .sixm-star { border-radius: 4px; }
+body.btn-shape-square .friends-login-banner { border-radius: 4px; }
+body.btn-shape-square .bease-code-block { border-radius: 4px; }
+body.btn-shape-square .vram-numbers > div { border-radius: 4px; }
+body.btn-shape-square .issue { border-radius: 4px; }
+body.btn-shape-square .issue-chip { border-radius: 4px; }
+body.btn-shape-square .hw-chip { border-radius: 4px; }
+body.btn-shape-square .amd-home { border-radius: 4px; }
+body.btn-shape-square .amd-badge { border-radius: 4px; }
+body.btn-shape-square .pf-verdict { border-radius: 4px; }
+body.btn-shape-square .solver-item { border-radius: 4px; }
+body.btn-shape-square .opt-list.scanning::before { border-radius: 4px; }
+body.btn-shape-square .opt-row { border-radius: 4px; }
+body.btn-shape-square .theme-sw { border-radius: 4px; }
+body.btn-shape-square .version-pill { border-radius: 4px; }
+body.btn-shape-square .toast { border-radius: 4px; }
+body.btn-shape-square .modal-card { border-radius: 4px; }
+body.btn-shape-square .modal-ico { border-radius: 4px; }
+body.btn-shape-square .fb-close { border-radius: 4px; }
+body.btn-shape-square .helper-option { border-radius: 4px; }
+body.btn-shape-square .mw-trust-item { border-radius: 4px; }
+body.btn-shape-square .mw-file { border-radius: 4px; }
+body.btn-shape-square .mw-preview-box { border-radius: 4px; }
+body.btn-shape-square .mw-preview-safety { border-radius: 4px; }
+body.btn-shape-square .mw-safety-flag { border-radius: 4px; }
+body.btn-shape-square .mw-preview-danger { border-radius: 4px; }
+body.btn-shape-square .mw-preview-list { border-radius: 4px; }
+body.btn-shape-square .mw-plan-tag { border-radius: 4px; }
+body.btn-shape-square .migrate-alert { border-radius: 4px; }
+body.btn-shape-square .migrate-empty { border-radius: 4px; }
+body.btn-shape-square .migrate-profile { border-radius: 4px; }
+body.btn-shape-square .mig-status { border-radius: 4px; }
+body.btn-shape-square .migrate-table-wrap { border-radius: 4px; }
+body.btn-shape-square #launchVeil .launch-card { border-radius: 4px; }
+body.btn-shape-square .launch-skip { border-radius: 4px; }
+body.btn-shape-square .spinner { border-radius: 50%; }
+body.btn-shape-square .lstep-dot { border-radius: 50%; }
+body.btn-shape-square .launch-bar { border-radius: 4px; }
+body.btn-shape-square #launchVeil .launch-card.error .launch-mark::after { border-radius: 50%; }
+body.btn-shape-square .wiz-card { border-radius: 4px; }
+body.btn-shape-square .wiz-skip { border-radius: 4px; }
+body.btn-shape-square .wiz-dot { border-radius: 50%; }
+body.btn-shape-square .wiz-choice { border-radius: 4px; }
+body.btn-shape-square .swatch { border-radius: 4px; }
+body.btn-shape-square .wiz-ini-help summary { border-radius: 4px; }
+body.btn-shape-square .sum { border-radius: 4px; }
+body.btn-shape-square .ini-find { border-radius: 4px; }
+body.btn-shape-square .ini-find-row { border-radius: 4px; }
+body.btn-shape-square .pk { border-radius: 4px; }
+body.btn-shape-square .tip { border-radius: 4px; }
+body.btn-shape-square .logo-switch { border-radius: 4px; }
+body.btn-shape-square .friend-state i { border-radius: 50%; }
+@supports (appearance: base-select) {
+  html body.btn-shape-square select:not([hidden]) { border-radius: 4px; }
+  html body.btn-shape-square select::picker(select) { border-radius: 4px; }
+  html body.btn-shape-square select option { border-radius: 4px; }
+}
+body.btn-shape-square .profile-dd-btn { border-radius: 4px; }
+body.btn-shape-square #homeProfileName em { border-radius: 4px; }
+body.btn-shape-square .profile-dd-list { border-radius: 4px; }
+body.btn-shape-square .profile-row { border-radius: 4px; }
+body.btn-shape-square .profile-row button { border-radius: 4px; }
+body.btn-shape-square .accent-dot { border-radius: 50%; }
+body.btn-shape-square.btn-shape-square .btn { border-radius: 4px !important; }
+body.btn-shape-square.btn-shape-square .chip-btn { border-radius: 4px !important; }
+body.btn-shape-square.btn-shape-square .seg-btn { border-radius: 4px !important; }
+body.btn-shape-square.btn-shape-pill .btn { border-radius: 4px !important; }
+body.btn-shape-square.btn-shape-pill .chip-btn { border-radius: 4px !important; }
+body.btn-shape-square.btn-shape-pill .seg-btn { border-radius: 4px !important; }
+body.btn-shape-pill code { border-radius: 24px; }
+body.btn-shape-pill .tab { border-radius: 999px; }
+body.btn-shape-pill .tab::before { border-radius: 0 999px 999px 0; }
+body.btn-shape-pill .status-pill { border-radius: 999px; }
+body.btn-shape-pill .status-pill .dot { border-radius: 50%; }
+body.btn-shape-pill .tb-btn { border-radius: 999px; }
+body.btn-shape-pill .btn { border-radius: 999px; }
+body.btn-shape-pill .btn.refreshing:not(:has(svg))::before { border-radius: 50%; }
+body.btn-shape-pill .spin { border-radius: 50%; }
+body.btn-shape-pill .btn-play { border-radius: 999px; }
+body.btn-shape-pill .btn-ico { border-radius: 50%; }
+body.btn-shape-pill .segmented { border-radius: 24px; }
+body.btn-shape-pill .seg-btn { border-radius: 999px; }
+body.btn-shape-pill .chip-btn { border-radius: 999px; }
+body.btn-shape-pill .slider { border-radius: 24px; }
+body.btn-shape-pill .slider::after { border-radius: 50%; }
+body.btn-shape-pill input:where([type="text"], [type="number"], [type="search"], [type="password"]) { border-radius: 999px; }
+body.btn-shape-pill input:where(:not([type])) { border-radius: 999px; }
+body.btn-shape-pill select { border-radius: 999px; }
+body.btn-shape-pill textarea { border-radius: 24px; }
+body.btn-shape-pill .range { border-radius: 999px; }
+body.btn-shape-pill .range::-webkit-slider-thumb { border-radius: 50%; }
+body.btn-shape-pill .dropdown { border-radius: 24px; }
+body.btn-shape-pill .dd-menu { border-radius: 24px; }
+body.btn-shape-pill .dd-opt { border-radius: 24px; }
+body.btn-shape-pill .search-btn { border-radius: 999px; }
+body.btn-shape-pill .search-recent { border-radius: 999px; }
+body.btn-shape-pill .search-list { border-radius: 24px; }
+body.btn-shape-pill .search-list li { border-radius: 24px; }
+body.btn-shape-pill .search-list li.recent-clear { border-radius: 0 0 24px 24px; }
+body.btn-shape-pill .card { border-radius: 24px; }
+body.btn-shape-pill .glass { border-radius: 24px; }
+body.btn-shape-pill .glass-soft { border-radius: 24px; }
+body.btn-shape-pill .raw-card { border-radius: 24px; }
+body.btn-shape-pill .upd-box { border-radius: 24px; }
+body.btn-shape-pill .banner { border-radius: 24px; }
+body.btn-shape-pill .stat-chip { border-radius: 999px; }
+body.btn-shape-pill .otag { border-radius: 999px; }
+body.btn-shape-pill .bar { border-radius: 24px; }
+body.btn-shape-pill .bar-fill { border-radius: inherit; }
+body.btn-shape-pill .setting-row.modified::before { border-radius: 24px; }
+body.btn-shape-pill .dirty-note { border-radius: 24px; }
+body.btn-shape-pill .dirty-note::before { border-radius: 50%; }
+body.btn-shape-pill .f10-link { border-radius: 24px; }
+body.btn-shape-pill .f10-link-ico { border-radius: 24px; }
+body.btn-shape-pill .raw-card > summary { border-radius: 24px; }
+body.btn-shape-pill .raw-ico { border-radius: 24px; }
+body.btn-shape-pill .backup-empty { border-radius: 24px; }
+body.btn-shape-pill .mods-empty { border-radius: 24px; }
+body.btn-shape-pill .mw-empty { border-radius: 24px; }
+body.btn-shape-pill .f10-empty { border-radius: 24px; }
+body.btn-shape-pill .online-banner { border-radius: 24px; }
+body.btn-shape-pill .home-notice { border-radius: 24px; }
+body.btn-shape-pill .stat-card { border-radius: 24px; }
+body.btn-shape-pill .preset-card { border-radius: 24px; }
+body.btn-shape-pill .pf-tag { border-radius: 999px; }
+body.btn-shape-pill .custom-config-card { border-radius: 24px; }
+body.btn-shape-pill .search-clear { border-radius: 999px; }
+body.btn-shape-pill button.f10-group-head { border-radius: 999px; }
+body.btn-shape-pill .key-chip { border-radius: 999px; }
+body.btn-shape-pill .mod-row { border-radius: 24px; }
+body.btn-shape-pill .mod-ico { border-radius: 24px; }
+body.btn-shape-pill .badge { border-radius: 999px; }
+body.btn-shape-pill .menyoo-state i { border-radius: 50%; }
+body.btn-shape-pill .mw-source { border-radius: 24px; }
+body.btn-shape-pill .mw-filters .mw-chip { border-radius: 999px; }
+body.btn-shape-pill .mw-combobox { border-radius: 24px; }
+body.btn-shape-pill .mw-combo-btn { border-radius: 999px; }
+body.btn-shape-pill .mw-combo-list { border-radius: 24px; }
+body.btn-shape-pill .mw-combo-option { border-radius: 24px; }
+body.btn-shape-pill .mw-card { border-radius: 24px; }
+body.btn-shape-pill .mw-badge { border-radius: 999px; }
+body.btn-shape-pill .mw-badges .mw-chip { border-radius: 999px; }
+body.btn-shape-pill .mw-detail-meta .mw-chip { border-radius: 999px; }
+body.btn-shape-pill .mw-badge-vodka { border-radius: 999px; }
+body.btn-shape-pill .saves-ico { border-radius: 24px; }
+body.btn-shape-pill .backup-ico { border-radius: 24px; }
+body.btn-shape-pill .relay-chip { border-radius: 999px; }
+body.btn-shape-pill .relay-chip i { border-radius: 50%; }
+body.btn-shape-pill .online-subtab { border-radius: 999px 999px 0 0; }
+body.btn-shape-pill .online-gate-ico { border-radius: 50%; }
+body.btn-shape-pill .menyoo-gate-ico { border-radius: 24px; }
+body.btn-shape-pill .online-card-ico { border-radius: 24px; }
+body.btn-shape-pill .online-room-ico { border-radius: 24px; }
+body.btn-shape-pill .online-room-code code { border-radius: 24px; }
+body.btn-shape-pill .online-room-actions > code { border-radius: 24px; }
+body.btn-shape-pill .online-row { border-radius: 24px; }
+body.btn-shape-pill .online-row-ico { border-radius: 50%; }
+body.btn-shape-pill .online-row-ico.server { border-radius: 24px; }
+body.btn-shape-pill .online-mini-bar { border-radius: 24px; }
+body.btn-shape-pill .online-avatar { border-radius: 50%; }
+body.btn-shape-pill .online-live i { border-radius: 50%; }
+body.btn-shape-pill .online-step-n { border-radius: 50%; }
+body.btn-shape-pill .sixm-mark { border-radius: 24px; }
+body.btn-shape-pill .sixm-badge { border-radius: 999px; }
+body.btn-shape-pill .sixm-badge i { border-radius: 50%; }
+body.btn-shape-pill .sixm-join-spinner { border-radius: 50%; }
+body.btn-shape-pill .sixm-waiting > i { border-radius: 50%; }
+body.btn-shape-pill .sixm-join-progress { border-radius: 999px; }
+body.btn-shape-pill .sixm-star { border-radius: 24px; }
+body.btn-shape-pill .friends-login-banner { border-radius: 24px; }
+body.btn-shape-pill .bease-code-block { border-radius: 24px; }
+body.btn-shape-pill .vram-numbers > div { border-radius: 24px; }
+body.btn-shape-pill .issue { border-radius: 24px; }
+body.btn-shape-pill .issue-chip { border-radius: 999px; }
+body.btn-shape-pill .hw-chip { border-radius: 999px; }
+body.btn-shape-pill .amd-home { border-radius: 24px; }
+body.btn-shape-pill .amd-badge { border-radius: 999px; }
+body.btn-shape-pill .pf-verdict { border-radius: 24px; }
+body.btn-shape-pill .solver-item { border-radius: 24px; }
+body.btn-shape-pill .opt-list.scanning::before { border-radius: 24px; }
+body.btn-shape-pill .opt-row { border-radius: 24px; }
+body.btn-shape-pill .theme-sw { border-radius: 24px; }
+body.btn-shape-pill .version-pill { border-radius: 999px; }
+body.btn-shape-pill .toast { border-radius: 24px; }
+body.btn-shape-pill .modal-card { border-radius: 24px; }
+body.btn-shape-pill .modal-ico { border-radius: 24px; }
+body.btn-shape-pill .fb-close { border-radius: 24px; }
+body.btn-shape-pill .helper-option { border-radius: 24px; }
+body.btn-shape-pill .mw-trust-item { border-radius: 24px; }
+body.btn-shape-pill .mw-file { border-radius: 24px; }
+body.btn-shape-pill .mw-preview-box { border-radius: 24px; }
+body.btn-shape-pill .mw-preview-safety { border-radius: 24px; }
+body.btn-shape-pill .mw-safety-flag { border-radius: 24px; }
+body.btn-shape-pill .mw-preview-danger { border-radius: 24px; }
+body.btn-shape-pill .mw-preview-list { border-radius: 24px; }
+body.btn-shape-pill .mw-plan-tag { border-radius: 999px; }
+body.btn-shape-pill .migrate-alert { border-radius: 24px; }
+body.btn-shape-pill .migrate-empty { border-radius: 24px; }
+body.btn-shape-pill .migrate-profile { border-radius: 24px; }
+body.btn-shape-pill .mig-status { border-radius: 999px; }
+body.btn-shape-pill .migrate-table-wrap { border-radius: 24px; }
+body.btn-shape-pill #launchVeil .launch-card { border-radius: 24px; }
+body.btn-shape-pill .launch-skip { border-radius: 24px; }
+body.btn-shape-pill .spinner { border-radius: 50%; }
+body.btn-shape-pill .lstep-dot { border-radius: 50%; }
+body.btn-shape-pill .launch-bar { border-radius: 24px; }
+body.btn-shape-pill #launchVeil .launch-card.error .launch-mark::after { border-radius: 50%; }
+body.btn-shape-pill .wiz-card { border-radius: 24px; }
+body.btn-shape-pill .wiz-skip { border-radius: 24px; }
+body.btn-shape-pill .wiz-dot { border-radius: 50%; }
+body.btn-shape-pill .wiz-choice { border-radius: 24px; }
+body.btn-shape-pill .swatch { border-radius: 24px; }
+body.btn-shape-pill .wiz-ini-help summary { border-radius: 24px; }
+body.btn-shape-pill .sum { border-radius: 24px; }
+body.btn-shape-pill .ini-find { border-radius: 24px; }
+body.btn-shape-pill .ini-find-row { border-radius: 24px; }
+body.btn-shape-pill .pk { border-radius: 24px; }
+body.btn-shape-pill .tip { border-radius: 24px; }
+body.btn-shape-pill .logo-switch { border-radius: 999px; }
+body.btn-shape-pill .friend-state i { border-radius: 50%; }
+@supports (appearance: base-select) {
+  html body.btn-shape-pill select:not([hidden]) { border-radius: 999px; }
+  html body.btn-shape-pill select::picker(select) { border-radius: 999px; }
+  html body.btn-shape-pill select option { border-radius: 24px; }
+}
+body.btn-shape-pill .profile-dd-btn { border-radius: 999px; }
+body.btn-shape-pill #homeProfileName em { border-radius: 24px; }
+body.btn-shape-pill .profile-dd-list { border-radius: 24px; }
+body.btn-shape-pill .profile-row { border-radius: 24px; }
+body.btn-shape-pill .profile-row button { border-radius: 999px; }
+body.btn-shape-pill .accent-dot { border-radius: 50%; }
+body.btn-shape-pill.btn-shape-square .btn { border-radius: 999px !important; }
+body.btn-shape-pill.btn-shape-square .chip-btn { border-radius: 999px !important; }
+body.btn-shape-pill.btn-shape-square .seg-btn { border-radius: 999px !important; }
+body.btn-shape-pill.btn-shape-pill .btn { border-radius: 999px !important; }
+body.btn-shape-pill.btn-shape-pill .chip-btn { border-radius: 999px !important; }
+body.btn-shape-pill.btn-shape-pill .seg-btn { border-radius: 999px !important; }
+body.btn-shape-square .lay-fab { border-radius: 4px; }
+body.btn-shape-square .lay-bar { border-radius: 4px; }
+body.btn-shape-square .lay-bar button { border-radius: 4px; }
+body.btn-shape-square .lay-menu { border-radius: 4px; }
+body.btn-shape-square .lay-tool { border-radius: 4px; }
+body.btn-shape-square .lay-tool button { border-radius: 4px; }
+body.btn-shape-square .lay-notes { border-radius: 4px; }
+body.btn-shape-pill .lay-fab { border-radius: 24px; }
+body.btn-shape-pill .lay-bar { border-radius: 24px; }
+body.btn-shape-pill .lay-bar button { border-radius: 999px; }
+body.btn-shape-pill .lay-menu { border-radius: 24px; }
+body.btn-shape-pill .lay-tool { border-radius: 24px; }
+body.btn-shape-pill .lay-tool button { border-radius: 999px; }
+body.btn-shape-pill .lay-notes { border-radius: 24px; }
+body.btn-shape-square .curdlg-card { border-radius: 4px; }
+html[data-ui="solid"] body.btn-shape-square .curdlg-card { border-radius: 4px; }
+body.btn-shape-square .curdlg-close { border-radius: 4px; }
+body.btn-shape-square .curdlg-stage { border-radius: 4px; }
+body.btn-shape-square .curdlg-dot { border-radius: 50%; }
+body.btn-shape-pill .curdlg-card { border-radius: 24px; }
+html[data-ui="solid"] body.btn-shape-pill .curdlg-card { border-radius: 24px; }
+body.btn-shape-pill .curdlg-close { border-radius: 24px; }
+body.btn-shape-pill .curdlg-stage { border-radius: 24px; }
+body.btn-shape-pill .curdlg-dot { border-radius: 50%; }
+body.btn-shape-square input[type="color"].accent-picker { border-radius: 50%; }
+body.btn-shape-square input[type="color"].accent-picker::-webkit-color-swatch { border-radius: 50%; }
+body.btn-shape-square .cpick { border-radius: 4px; }
+body.btn-shape-square .cpick.cp-solid { border-radius: 4px; }
+body.btn-shape-square .cp-sv { border-radius: 4px; }
+body.btn-shape-square .cp-solid .cp-sv { border-radius: 4px; }
+body.btn-shape-square .cp-knob { border-radius: 4px; }
+body.btn-shape-square .cp-eye { border-radius: 4px; }
+body.btn-shape-square .cp-preview { border-radius: 50%; }
+body.btn-shape-square .cpick input[type="range"].cp-hue { border-radius: 4px; }
+body.btn-shape-square .cpick input[type="range"].cp-hue::-webkit-slider-thumb { border-radius: 50%; }
+body.btn-shape-square .cpick .cp-field input { border-radius: 4px; }
+body.btn-shape-square .cp-dot { border-radius: 50%; }
+body.btn-shape-square .cp-solid .cp-dot { border-radius: 4px; }
+body.btn-shape-pill input[type="color"].accent-picker { border-radius: 50%; }
+body.btn-shape-pill input[type="color"].accent-picker::-webkit-color-swatch { border-radius: 50%; }
+body.btn-shape-pill .cpick { border-radius: 24px; }
+body.btn-shape-pill .cpick.cp-solid { border-radius: 24px; }
+body.btn-shape-pill .cp-sv { border-radius: 24px; }
+body.btn-shape-pill .cp-solid .cp-sv { border-radius: 24px; }
+body.btn-shape-pill .cp-knob { border-radius: 50%; }
+body.btn-shape-pill .cp-eye { border-radius: 24px; }
+body.btn-shape-pill .cp-preview { border-radius: 50%; }
+body.btn-shape-pill .cpick input[type="range"].cp-hue { border-radius: 999px; }
+body.btn-shape-pill .cpick input[type="range"].cp-hue::-webkit-slider-thumb { border-radius: 50%; }
+body.btn-shape-pill .cpick .cp-field input { border-radius: 999px; }
+body.btn-shape-pill .cp-dot { border-radius: 50%; }
+body.btn-shape-pill .cp-solid .cp-dot { border-radius: 999px; }

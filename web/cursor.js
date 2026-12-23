@@ -12,8 +12,9 @@
 
   const SHAPES = [
     ['system', 'Sistema'], ['arrow', 'Flecha neón'], ['dot', 'Punto'], ['ring', 'Anillo'],
-    ['cross', 'Mira'], ['dotring', 'Punto y anillo'], ['star', 'Estrella'], ['snow', 'Copo de nieve'],
-    ['heart', 'Corazón'], ['anvil', 'Yunque'], ['triangle', 'Triángulo gamer'], ['pixel', 'Pixel 8-bit'],
+    ['cross', 'Mira'], ['dotring', 'Punto y anillo'], ['triangle', 'Triángulo gamer'], ['pixel', 'Pixel 8-bit'],
+    ['sword', 'Espada'], ['bolt', 'Rayo'], ['diamond', 'Diamante'], ['hex', 'Hexágono'], ['sniper', 'Francotirador'],
+    ['brackets', 'Objetivo'],
   ];
   const TRAILS = [
     ['none', 'Ninguno'], ['line', 'Estela'], ['dust', 'Partículas'], ['flakes', 'Nieve'], ['sparks', 'Chispas'],
@@ -24,7 +25,7 @@
   ];
   const COLOR_MODES = [['theme', 'Del tema'], ['own', 'Propio'], ['rainbow', 'Arcoíris']];
   const SWATCHES = ['#ffffff', '#38bdf8', '#7cb518', '#f43f5e', '#f97316', '#eab308', '#8b5cf6', '#ec4899'];
-  const POINTERS = ['arrow', 'triangle', 'pixel'];   // la punta manda: no giran
+  const POINTERS = ['arrow', 'triangle', 'pixel', 'sword', 'bolt'];   // la punta manda: no giran
 
   const DEFAULTS = Object.freeze({
     shape: 'system', trail: 'none', click: 'none', colorMode: 'theme', color: '#38bdf8',
@@ -32,11 +33,11 @@
   });
   const RANGES = { size: [12, 64], amount: [10, 100], glow: [0, 100], spin: [0, 100], follow: [0, 100] };
   const PRESETS = [
-    ['Nieve', { shape: 'snow', trail: 'flakes', click: 'wave', colorMode: 'own', color: '#bae6fd', size: 26, amount: 55, glow: 60, spin: 30, follow: 0 }],
+    ['Nieve', { shape: 'hex', trail: 'flakes', click: 'wave', colorMode: 'own', color: '#bae6fd', size: 26, amount: 55, glow: 60, spin: 30, follow: 0 }],
     ['Neón', { shape: 'arrow', trail: 'line', click: 'rings', colorMode: 'theme', size: 24, amount: 55, glow: 85, spin: 0, follow: 0 }],
     ['Gamer', { shape: 'cross', trail: 'none', click: 'burst', colorMode: 'own', color: '#7cb518', size: 26, amount: 40, glow: 40, spin: 0, follow: 0 }],
-    ['Fiesta', { shape: 'star', trail: 'confetti', click: 'stars', colorMode: 'rainbow', size: 28, amount: 60, glow: 55, spin: 45, follow: 0 }],
-    ['Forja', { shape: 'anvil', trail: 'sparks', click: 'burst', colorMode: 'own', color: '#f97316', size: 30, amount: 60, glow: 65, spin: 0, follow: 0 }],
+    ['Fiesta', { shape: 'diamond', trail: 'confetti', click: 'stars', colorMode: 'rainbow', size: 28, amount: 60, glow: 55, spin: 45, follow: 0 }],
+    ['Forja', { shape: 'sword', trail: 'sparks', click: 'burst', colorMode: 'own', color: '#f97316', size: 30, amount: 60, glow: 65, spin: 0, follow: 0 }],
     ['Mínimo', { shape: 'dotring', trail: 'none', click: 'wave', colorMode: 'theme', size: 22, amount: 30, glow: 15, spin: 0, follow: 20 }],
   ];
 
@@ -209,13 +210,6 @@
     }
     poly(g, pts);
   }
-  function heartPath(g, r) {
-    g.beginPath();
-    g.moveTo(0, r * 0.85);
-    g.bezierCurveTo(-r * 1.5, -r * 0.15, -r * 0.7, -r * 1.25, 0, -r * 0.4);
-    g.bezierCurveTo(r * 0.7, -r * 1.25, r * 1.5, -r * 0.15, 0, r * 0.85);
-    g.closePath();
-  }
   function flake(g, r) {
     g.beginPath();
     for (let i = 0; i < 6; i++) {
@@ -286,20 +280,54 @@
       g.beginPath();
       g.arc(0, 0, Math.max(1, s / 18), 0, TAU);
       g.fill();
-    } else if (shape === 'star') {
-      starPath(g, r, 0.45, 5);
+    } else if (shape === 'sword') {  // la punta de la hoja es la que pulsa
+      poly(g, [[0, 0], [s * 0.3, s * 0.08], [s * 0.74, s * 0.6], [s * 0.6, s * 0.74], [s * 0.08, s * 0.3]]);
       outline();
-    } else if (shape === 'snow') {
-      g.lineWidth = Math.max(1.2, s / 16);
-      flake(g, r);
+      g.lineWidth = Math.max(1.6, s / 11);
+      g.strokeStyle = color;
+      g.beginPath();
+      g.moveTo(s * 0.86, s * 0.5); g.lineTo(s * 0.5, s * 0.86);
+      g.moveTo(s * 0.7, s * 0.7); g.lineTo(s * 0.98, s * 0.98);
       g.stroke();
-    } else if (shape === 'heart') {
-      heartPath(g, r);
+    } else if (shape === 'bolt') {
+      poly(g, [[0, 0], [s * 0.62, s * 0.38], [s * 0.4, s * 0.47], [s * 0.72, s * 1.05], [s * 0.1, s * 0.6], [s * 0.34, s * 0.52]]);
       outline();
-    } else if (shape === 'anvil') {
-      poly(g, [[-r, -r * 0.45], [-r * 0.45, -r * 0.55], [r, -r * 0.55], [r, -r * 0.15], [r * 0.35, 0], [r * 0.25, r * 0.3], [r * 0.6, r * 0.65],
-        [-r * 0.45, r * 0.65], [-r * 0.1, r * 0.3], [-r * 0.2, 0], [-r * 0.55, -r * 0.1]]);
+    } else if (shape === 'diamond') {
+      poly(g, [[0, -r], [r * 0.72, 0], [0, r], [-r * 0.72, 0]]);
       outline();
+      g.strokeStyle = 'rgba(255,255,255,.7)';
+      g.beginPath();
+      g.moveTo(-r * 0.72, 0); g.lineTo(r * 0.72, 0);
+      g.stroke();
+    } else if (shape === 'hex') {
+      for (const [k, fill] of [[0.95, false], [0.32, true]]) {
+        poly(g, [0, 1, 2, 3, 4, 5].map(n => [Math.cos(n * TAU / 6) * r * k, Math.sin(n * TAU / 6) * r * k]));
+        if (fill) g.fill(); else g.stroke();
+      }
+    } else if (shape === 'sniper') {
+      g.lineWidth = Math.max(1.2, s / 18);
+      g.beginPath();
+      g.arc(0, 0, r * 0.75, 0, TAU);
+      for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        g.moveTo(x * r * 0.25, y * r * 0.25);
+        g.lineTo(x * r, y * r);
+      }
+      g.stroke();
+      g.beginPath();
+      g.arc(0, 0, Math.max(1, s / 22), 0, TAU);
+      g.fill();
+    } else if (shape === 'brackets') {
+      g.lineWidth = Math.max(1.5, s / 11);
+      g.beginPath();
+      for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        g.moveTo(x * r * 0.8, y * r * 0.35);
+        g.lineTo(x * r * 0.8, y * r * 0.8);
+        g.lineTo(x * r * 0.35, y * r * 0.8);
+      }
+      g.stroke();
+      g.beginPath();
+      g.arc(0, 0, Math.max(1, s / 14), 0, TAU);
+      g.fill();
     } else if (shape === 'dotring') {
       g.beginPath();
       g.arc(0, 0, r * 0.25, 0, TAU);

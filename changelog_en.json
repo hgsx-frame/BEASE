@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.22",
+    "date": "2026-12-23",
+    "title": "New cursor shapes and corners across the whole interface",
+    "changes": [
+      "The heart, star, snowflake and anvil cursors are gone. New: sword, bolt, diamond, hexagon, sniper and target.",
+      "The shape you pick (pill or square) now applies to the whole interface: blocks, cards, windows and controls, not only buttons."
+    ]
+  },
+  {
     "version": "0.6.21",
     "date": "2026-12-23",
     "title": "Cursors with effects and no colour flash on start",

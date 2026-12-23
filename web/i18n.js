@@ -137,6 +137,12 @@
  "Velocidad de giro": "Spin speed",
  "Suavidad al seguir": "Follow smoothness",
  "Crecer sobre lo que se puede pulsar": "Grow over clickable items",
+ "Espada": "Sword",
+ "Rayo": "Bolt",
+ "Diamante": "Diamond",
+ "Hexágono": "Hexagon",
+ "Francotirador": "Sniper",
+ "Objetivo": "Target",
  "Actualizar": "Refresh",
  "Ajustes": "Settings",
  "AJUSTES · IMPORTAR DESDE VODKA O MIOLAUNCHERVI": "SETTINGS · IMPORT FROM VODKA OR MIOLAUNCHERVI",
@@ -2164,7 +2170,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.21', en: 'Bease · VODKA Control 0.6.21' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.22', en: 'Bease · VODKA Control 0.6.22' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

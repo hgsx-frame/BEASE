@@ -1,9 +1,18 @@
 {
-  "version": "0.6.21",
+  "version": "0.6.22",
   "date": "2026-12-23",
-  "notes": "Cursores con efectos y arranque sin cambio de color.",
+  "notes": "Nuevas formas de cursor y esquinas en toda la interfaz.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.22",
+      "date": "2026-12-23",
+      "title": "Nuevas formas de cursor y esquinas en toda la interfaz",
+      "changes": [
+        "Fuera los cursores de corazón, estrella, copo de nieve y yunque. Entran espada, rayo, diamante, hexágono, francotirador y objetivo.",
+        "La forma que elijas (píldora o cuadrados) ahora se aplica a toda la interfaz: bloques, tarjetas, ventanas y controles, no solo a los botones."
+      ]
+    },
     {
       "version": "0.6.21",
       "date": "2026-12-23",
@@ -624,6 +633,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.22",
+      "date": "2026-12-23",
+      "title": "New cursor shapes and corners across the whole interface",
+      "changes": [
+        "The heart, star, snowflake and anvil cursors are gone. New: sword, bolt, diamond, hexagon, sniper and target.",
+        "The shape you pick (pill or square) now applies to the whole interface: blocks, cards, windows and controls, not only buttons."
+      ]
+    },
     {
       "version": "0.6.21",
       "date": "2026-12-23",
