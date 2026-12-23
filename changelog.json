@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.19",
+    "date": "2026-12-23",
+    "title": "Hotfix: accesos rápidos y animación Píxel",
+    "changes": [
+      "Inicio de Snow tiene accesos rápidos compactos debajo de los botones de jugar.",
+      "La animación Píxel de abrir y cerrar ya no va a tirones."
+    ]
+  },
+  {
     "version": "0.6.18",
     "date": "2026-12-23",
     "title": "Organiza Bease a tu manera",

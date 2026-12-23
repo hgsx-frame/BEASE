@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.19",
+    "date": "2026-12-23",
+    "title": "Hotfix: quick links and Pixel animation",
+    "changes": [
+      "Snow Home now has compact quick links below the play buttons.",
+      "The Pixel open and close animation no longer stutters."
+    ]
+  },
+  {
     "version": "0.6.18",
     "date": "2026-12-23",
     "title": "Arrange Bease your way",

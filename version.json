@@ -1,9 +1,18 @@
 {
-  "version": "0.6.18",
+  "version": "0.6.19",
   "date": "2026-12-23",
-  "notes": "Organiza Bease a tu manera.",
+  "notes": "Hotfix: accesos rápidos y animación Píxel.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.19",
+      "date": "2026-12-23",
+      "title": "Hotfix: accesos rápidos y animación Píxel",
+      "changes": [
+        "Inicio de Snow tiene accesos rápidos compactos debajo de los botones de jugar.",
+        "La animación Píxel de abrir y cerrar ya no va a tirones."
+      ]
+    },
     {
       "version": "0.6.18",
       "date": "2026-12-23",
@@ -598,6 +607,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.19",
+      "date": "2026-12-23",
+      "title": "Hotfix: quick links and Pixel animation",
+      "changes": [
+        "Snow Home now has compact quick links below the play buttons.",
+        "The Pixel open and close animation no longer stutters."
+      ]
+    },
     {
       "version": "0.6.18",
       "date": "2026-12-23",

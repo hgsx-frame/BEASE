@@ -2,7 +2,6 @@
    'default' no toca nada. Se enlaza después de anim.css. Las clases fx-open / fx-close las ponen app.js y motion.js.
    Todo usa fill "backwards" (salvo el cierre): si una animación no corre, el contenido se ve. */
 
-@property --bm-px { syntax: "<length>"; inherits: false; initial-value: 34px; }
 
 @media (prefers-reduced-motion: no-preference) {
 
@@ -70,7 +69,7 @@
   html[data-win-fx="deslizar"] { --bm-in: bm-win-slide; --bm-out: bm-slide-out;  --bm-in-dur: .6s;  --bm-in-ease: cubic-bezier(.22, 1, .36, 1); }
   html[data-win-fx="voltear"]  { --bm-in: bm-win-flip;  --bm-out: bm-flip-out;   --bm-in-dur: .7s;  --bm-in-ease: cubic-bezier(.22, 1, .36, 1); }
   html[data-win-fx="circulo"]  { --bm-in: bm-circle;    --bm-out: bm-circle-out; --bm-in-dur: .75s; --bm-in-ease: cubic-bezier(.45, 0, .2, 1); }
-  html[data-win-fx="pixel"]    { --bm-in: bm-pixel;     --bm-out: bm-pixel-out;  --bm-in-dur: .8s;  --bm-in-ease: steps(8, end); }
+  html[data-win-fx="pixel"]    { --bm-in: bm-pixel;     --bm-out: bm-pixel-out;  --bm-in-dur: .42s;  --bm-in-ease: steps(6, end); }
 
   html[data-win-fx]:not([data-win-fx="default"]).fx-open body .app,
   html[data-win-fx]:not([data-win-fx="default"]).fx-open.bm-preview body .popover.show {
@@ -81,18 +80,11 @@
     animation: var(--bm-out) .44s cubic-bezier(.55, 0, .8, .45) forwards;
   }
   html[data-win-fx="pixel"].fx-close body .app,
-  html[data-win-fx="pixel"].fx-close.bm-preview body .popover.show { animation-timing-function: steps(7, end); }
+  html[data-win-fx="pixel"].fx-close.bm-preview body .popover.show { animation-timing-function: steps(5, end); }
   /* la prueba con "default" en Snow: el popover acompaña a la ventana */
   html.bm-preview.fx-close:not(.fx-solid):not([data-win-fx]) .popover.show,
   html.bm-preview.fx-close:not(.fx-solid)[data-win-fx="default"] .popover.show { animation: bm-zoom-out .44s ease-in forwards; }
 
-  html[data-win-fx="pixel"].fx-open .app, html[data-win-fx="pixel"].fx-close .app,
-  html[data-win-fx="pixel"].bm-preview.fx-open .popover.show, html[data-win-fx="pixel"].bm-preview.fx-close .popover.show {
-    -webkit-mask-image: linear-gradient(90deg, #000 var(--bm-px), transparent 0), linear-gradient(#000 var(--bm-px), transparent 0);
-    mask-image: linear-gradient(90deg, #000 var(--bm-px), transparent 0), linear-gradient(#000 var(--bm-px), transparent 0);
-    -webkit-mask-size: 34px 34px; mask-size: 34px 34px;
-    -webkit-mask-composite: source-in; mask-composite: intersect;
-  }
 
   html.fx-paused[data-win-fx]:not([data-win-fx="default"]).fx-open body .app { animation-duration: 0s !important; }
 }
@@ -122,8 +114,8 @@
 @keyframes bm-flip-out { to { opacity: 0; transform: perspective(1600px) rotateY(90deg); } }
 @keyframes bm-circle { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
 @keyframes bm-circle-out { from { clip-path: circle(75% at 50% 50%); } to { clip-path: circle(0% at 50% 50%); } }
-@keyframes bm-pixel { from { --bm-px: 0px; opacity: .2; } to { --bm-px: 34px; opacity: 1; } }
-@keyframes bm-pixel-out { from { --bm-px: 34px; opacity: 1; } to { --bm-px: 0px; opacity: .2; } }
+@keyframes bm-pixel { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+@keyframes bm-pixel-out { to { opacity: 0; transform: scale(.9); } }
 
 /* reinicio de una animación desde motion.js */
 .bm-reset, .bm-reset > *, .bm-reset .modal-card { animation: none !important; }
