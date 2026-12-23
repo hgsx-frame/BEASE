@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.16",
+    "date": "2026-12-23",
+    "title": "Hotfix: password when joining by IP",
+    "changes": [
+      "Joining a room by typing ip:port now sends the password you enter; it used to be ignored."
+    ]
+  },
+  {
     "version": "0.6.15",
     "date": "2026-12-23",
     "title": "Hotfix: invites, cheats in rooms and UPnP",

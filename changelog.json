@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.16",
+    "date": "2026-12-23",
+    "title": "Hotfix: contraseña al entrar por IP",
+    "changes": [
+      "Al entrar a una sala escribiendo ip:puerto ahora se envía la contraseña que pongas; antes se ignoraba."
+    ]
+  },
+  {
     "version": "0.6.15",
     "date": "2026-12-23",
     "title": "Hotfix: invitaciones, cheats en salas y UPnP",
