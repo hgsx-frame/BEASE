@@ -310,7 +310,7 @@
   // en captura y delegado: preventDefault en el clic es lo que impide el popup nativo
   document.addEventListener('click', (ev) => {
     const input = ev.target;
-    if (!(input instanceof HTMLInputElement) || input.id !== INPUT_ID) return;
+    if (!(input instanceof HTMLInputElement) || (input.id !== INPUT_ID && !input.classList.contains('curdlg-color'))) return;
     ev.preventDefault();
     if (input.disabled) return;
     if (anchor === input) close(); else open(input);

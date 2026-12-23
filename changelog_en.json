@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.21",
+    "date": "2026-12-23",
+    "title": "Cursors with effects and no colour flash on start",
+    "changes": [
+      "Custom cursors: eleven shapes besides the system one, eight trails, click effects, colour, size, glow, spin and presets. Open it in Appearance, under «Cursor · Customise».",
+      "Bease now opens with your colour, button shape and animations right away, without showing the base theme first."
+    ]
+  },
+  {
     "version": "0.6.20",
     "date": "2026-12-23",
     "title": "Hotfix: mouse side buttons",

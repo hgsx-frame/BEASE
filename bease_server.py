@@ -1655,6 +1655,30 @@ def _boot_body_class(prefs: dict, solid: bool = False) -> str:
     return " ".join(classes)
 
 
+def _accent_css(hex_colour: str, dark: bool, solid: bool) -> str:
+    """Las variables del color propio; mismo cálculo que accentVars() en web/app.js."""
+    rgb = [int(hex_colour[i:i + 2], 16) for i in (1, 3, 5)]
+
+    def mix(to: int, k: float) -> str:  # int(x + .5) redondea como Math.round
+        return "#" + "".join(f"{int(c + (to - c) * k + 0.5):02x}" for c in rgb)
+
+    triple = ", ".join(map(str, rgb))
+    if solid:
+        lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
+        pairs = (("--accent", hex_colour), ("--accent-hi", mix(255, .35) if dark else mix(0, .22)),
+                 ("--accent-ink", "#0b0d10" if lum > 135 else "#ffffff"), ("--accent-edge", mix(0, .38)),
+                 ("--accent-rgb", triple))
+    else:
+        deep = mix(255, .45) if dark else mix(0, .3)
+        soft = mix(16, .75) if dark else mix(255, .88)
+        pairs = (("--blue", hex_colour), ("--blue-bright", mix(255, .3)), ("--blue-deep", deep),
+                 ("--blue-ink", mix(255, .7) if dark else mix(0, .55)), ("--blue-soft", soft), ("--accent-rgb", triple),
+                 ("--edge-accent", mix(0, .52)), ("--gold-1", deep), ("--gold-2", hex_colour), ("--gold-3", mix(255, .3)),
+                 ("--gold-4", soft), ("--gold-grad", f"linear-gradient(100deg, {deep} 0%, {hex_colour} 28%, "
+                                                     f"{mix(255, .3)} 48%, {hex_colour} 72%, {deep} 100%)"))
+    return ";".join(f"{k}:{v}" for k, v in pairs)
+
+
 def inject_boot_html(html: bytes) -> bytes:
     """Inyecta tema/acento guardados en la respuesta de index.html o solid.html (nunca en el archivo fisico).
 
@@ -1669,8 +1693,23 @@ def inject_boot_html(html: bytes) -> bytes:
         marker = _BOOT_BODY_MARKER_SOLID if solid else _BOOT_BODY_MARKER
         if marker not in html:
             return html
-        body = ('<body class="' + _boot_body_class(prefs, solid) + '">').encode("utf-8")
+        # apariencia propia ya en el HTML: si llegara después, se vería el cambio de color al abrir
+        look = {k: prefs.get(k, DEFAULT_PREFS[k]) for k in ("accent", "btn_shape", "btn_style", "anim", "anim_style", "win_fx")}
+        classes = _boot_body_class(prefs, solid)
+        if look["btn_shape"] != "default":
+            classes += " btn-shape-" + look["btn_shape"]
+        if look["btn_style"] != "default":
+            classes += " btn-style-" + look["btn_style"]
+        attrs = ""
+        if _ACCENT_RE.fullmatch(look["accent"] or ""):
+            attrs = ' style="' + _accent_css(look["accent"], theme.startswith("dark"), solid) + '"'
+        boot = json.dumps(dict(look, theme=theme), separators=(",", ":"))  # solo valores ya validados por read_prefs
+        body = ('<body class="' + classes + '"' + attrs + " data-boot-look='" + boot + "'>").encode("utf-8")
         out = html.replace(marker, body)
+        root_attrs = f' data-anim-style="{look["anim_style"]}" data-win-fx="{look["win_fx"]}"'
+        if look["anim"] != "full":
+            root_attrs = f' class="anim-{look["anim"]}"' + root_attrs
+        out = out.replace(b'<html lang="es"', ('<html lang="es"' + root_attrs).encode("utf-8"), 1)
         default_image, family = (b"assets/anvil-green.png", "anvil") if solid else (b"assets/bease.png", "bease")
         out = out.replace(default_image, f"assets/{family}-{accent}.png".encode("utf-8"))
         return out
@@ -2176,6 +2215,23 @@ def save_ui_layout(data: object) -> bool:
         return False
     with _STATE_LOCK:
         _write_json(os.path.join(DATA_DIR, "ui_layout.json"), data)
+    return True
+
+
+# ajustes del cursor propio (web/cursor.js); en disco por lo mismo que el orden de bloques
+def cursor_prefs() -> dict:
+    try:
+        data = _read_json(os.path.join(DATA_DIR, "cursor.json"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def save_cursor_prefs(data: object) -> bool:
+    if not isinstance(data, dict) or len(json.dumps(data)) > 8_000:
+        return False
+    with _STATE_LOCK:
+        _write_json(os.path.join(DATA_DIR, "cursor.json"), data)
     return True
 
 
@@ -8042,7 +8098,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.20"
+    server_version = "Bease/0.6.21"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -8178,6 +8234,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/catalog":
                 self._json(200, {"ok": True, "settings": CATALOG, "allowed": ALLOWED})
+                return
+            if path == "/api/cursor":
+                self._json(200, {"ok": True, "cursor": cursor_prefs()})
                 return
             if path == "/api/layout":
                 self._json(200, {"ok": True, "layout": ui_layout()})
@@ -8328,6 +8387,9 @@ class Handler(BaseHTTPRequestHandler):
                     if lw_msg:
                         msg = f"{msg} {lw_msg}"
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "changed": changed, "settings": read_settings()})
+            elif path == "/api/cursor":
+                ok = save_cursor_prefs(data.get("cursor") if isinstance(data, dict) else None)
+                self._json(200 if ok else 400, {"ok": ok})
             elif path == "/api/layout":
                 ok = save_ui_layout(data.get("layout") if isinstance(data, dict) else None)
                 self._json(200 if ok else 400, {"ok": ok})

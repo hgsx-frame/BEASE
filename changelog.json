@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.21",
+    "date": "2026-12-23",
+    "title": "Cursores con efectos y arranque sin cambio de color",
+    "changes": [
+      "Cursores propios: once formas además del del sistema, ocho estelas, efectos al hacer clic, color, tamaño, brillo, giro y preajustes. Se abre en Apariencia, en «Cursor · Personalizar».",
+      "Al abrir Bease tu color, la forma de los botones y las animaciones salen desde el primer momento, sin ver antes el tema base."
+    ]
+  },
+  {
     "version": "0.6.20",
     "date": "2026-12-23",
     "title": "Hotfix: botones laterales del ratón",

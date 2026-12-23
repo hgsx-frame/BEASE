@@ -324,7 +324,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.20';
+      const v = (state && state.version) ? state.version : '0.6.21';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1084,7 +1084,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.20' : 'Bease · VODKA Control 0.6.20';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.21' : 'Bease · VODKA Control 0.6.21';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -2879,7 +2879,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.20';
+    const curB = (state && state.version) || (check && check.current) || '0.6.21';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');
@@ -9589,10 +9589,12 @@
     if (cachedPrefs && !window.__BEASE_SERVER_BOOT__) {
       prefs = cachedPrefs;
       applyPrefs();
-    } else if (cachedPrefs) {  // el servidor ya pinta el tema: la apariencia propia sale de la copia
-      for (const k of ['accent', 'btn_shape', 'btn_style', 'anim', 'anim_style', 'win_fx']) prefs[k] = cachedPrefs[k];
-      applyLook();
     }
+    // La apariencia propia llega pintada por el servidor: se copia a prefs para no borrarla antes de leer /api/prefs.
+    // (localStorage no sirve: el puerto, y con él la copia, cambia en cada arranque.)
+    try {
+      if (document.body.dataset.bootLook) { Object.assign(prefs, JSON.parse(document.body.dataset.bootLook)); applyLook(); }
+    } catch (_) { /* sin inyección */ }
 
     initIntroSkip();
 
