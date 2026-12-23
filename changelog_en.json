@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.1",
+    "date": "2026-12-23",
+    "title": "Hotfix: Solid Edition dropdowns",
+    "changes": [
+      "Hotfix: in Solid Edition, dropdowns no longer open the grey Windows list: they follow your theme colour."
+    ]
+  },
+  {
     "version": "0.6",
     "date": "2026-12-23",
     "title": "Solid Edition, invites and online friends",

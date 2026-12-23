@@ -1808,3 +1808,29 @@ html.design-swap.design-swap-out::after { animation: swap-out .48s ease-out both
 .friend-state.on { color: #22a55b; }
 .friend-state.on i { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, .8); }
 .friend-state.off { opacity: .65; }
+
+
+/* ---- desplegables: la lista tambien es de Bease, no la gris de Windows ---- */
+@supports (appearance: base-select) {
+  html body select, html body select::picker(select) { appearance: base-select; }
+  html body select:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 130px; min-height: 38px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); color: var(--text); cursor: pointer; }
+  html body select:disabled { cursor: default; opacity: .55; }
+  html body select::picker-icon { content: ""; width: 6px; height: 6px; flex: none; margin-right: 2px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg); transition: transform .15s; }
+  html body select:open::picker-icon { transform: translateY(2px) rotate(225deg); }
+  html body select:hover:not(:disabled) { border-color: var(--line-2); }
+  html body select:focus-visible, html body select:open { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), var(--glow-soft); outline: none; }
+  html body select::picker(select) {
+    min-width: anchor-size(width); max-height: min(320px, 50vh); margin: 6px 0; padding: 5px; overflow-y: auto;
+    border: 1px solid var(--line-2); border-radius: 12px; background: var(--raised); color: var(--text);
+    box-shadow: 0 14px 34px rgba(0, 0, 0, .4), var(--glow-soft);
+    scrollbar-width: thin; scrollbar-color: var(--line-2) transparent;
+    opacity: 0; transform: translateY(-4px); transition: opacity .12s, transform .12s, display .12s allow-discrete, overlay .12s allow-discrete;
+  }
+  html body select:open::picker(select) { opacity: 1; transform: none; }
+  @starting-style { html body select:open::picker(select) { opacity: 0; transform: translateY(-4px); } }
+  html body select option { display: flex; align-items: center; min-height: 32px; padding: 5px 10px; border-radius: 8px; background: transparent; color: var(--text); font-size: 14.5px; cursor: pointer; outline: none; }
+  html body select option::checkmark { display: none; }
+  html body select option:hover, html body select option:focus-visible { background: var(--hover); }
+  html body select option:checked { background: var(--accent-soft); color: var(--accent-hi); font-weight: 600; }
+  html body select option:disabled { opacity: .5; cursor: default; }
+}

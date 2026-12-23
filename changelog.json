@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.1",
+    "date": "2026-12-23",
+    "title": "Hotfix: desplegables de Solid Edition",
+    "changes": [
+      "Hotfix: en Solid Edition los desplegables ya no abren la lista gris de Windows: salen con el color de tu tema."
+    ]
+  },
+  {
     "version": "0.6",
     "date": "2026-12-23",
     "title": "Solid Edition, invitaciones y amigos conectados",

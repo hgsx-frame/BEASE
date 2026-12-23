@@ -34,16 +34,16 @@ import bease_portmap
 import bease_presence
 import bease_toast
 
-VERSION = "0.6"
+VERSION = "0.6.1"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
 DEFAULT_RELAYS = (
     ("US-West", "147.224.15.4:27019"),
-    ("EU-Central", "130.61.47.123:27019"),
+    ("EU-Central", "130.6.11.47.123:27019"),
     ("SA-East", "152.67.61.235:27019"),
 )
-OFFICIAL_MASTER_RELAYS = ("147.224.15.4:27019", "130.61.47.123:27019", "152.67.61.235:27019")
+OFFICIAL_MASTER_RELAYS = ("147.224.15.4:27019", "130.6.11.47.123:27019", "152.67.61.235:27019")
 ROOM_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 REGION_NAMES = {0: "auto", 1: "us-east", 2: "eu-central", 3: "sa", 4: "ap-east", 255: "lan"}
 FLAG_PUBLIC = 1 << 0
@@ -1448,7 +1448,7 @@ def _http_json(url, method="GET", headers=None, data=None, timeout=10.0):
 def _fetch_user_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.1"})
     if st != 200 or not isinstance(obj, dict):
         return None, err or f"http_{st}"
     uid = str(obj.get("id") or "")
@@ -1482,7 +1482,7 @@ def _refresh_oauth_token_if_needed():
     body = urllib.parse.urlencode({"client_id": cid, "grant_type": "refresh_token", "refresh_token": rt}).encode()
     st, obj, _err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.6"})
+        "User-Agent": "Bease/0.6.1"})
     if st == 200 and isinstance(obj, dict) and obj.get("access_token"):
         newtok = {"access_token": obj["access_token"], "refresh_token": obj.get("refresh_token") or rt,
                   "token_type": obj.get("token_type") or "Bearer",
@@ -1504,7 +1504,7 @@ def _refresh_oauth_token_if_needed():
 def _fetch_relationships_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me/relationships", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.1"})
     if st == 200 and isinstance(obj, list):
         return obj, None, False
     if st in (401, 403):
@@ -1632,7 +1632,7 @@ def _exchange_oauth_code(mgr, code):
     }).encode("utf-8")
     st, obj, err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.6"}, timeout=12.0)
+        "User-Agent": "Bease/0.6.1"}, timeout=12.0)
     if st != 200 or not isinstance(obj, dict) or not obj.get("access_token"):
         raise _RPCError("token_exchange_failed" + (":" + str(err)[:60] if err else ""))
     return {"access_token": str(obj["access_token"]),

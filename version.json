@@ -1,9 +1,17 @@
 {
-  "version": "0.6",
+  "version": "0.6.1",
   "date": "2026-12-23",
-  "notes": "Solid Edition, invitaciones y amigos conectados.",
+  "notes": "Hotfix: desplegables de Solid Edition.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.1",
+      "date": "2026-12-23",
+      "title": "Hotfix: desplegables de Solid Edition",
+      "changes": [
+        "Hotfix: en Solid Edition los desplegables ya no abren la lista gris de Windows: salen con el color de tu tema."
+      ]
+    },
     {
       "version": "0.6",
       "date": "2026-12-23",
@@ -428,6 +436,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.1",
+      "date": "2026-12-23",
+      "title": "Hotfix: Solid Edition dropdowns",
+      "changes": [
+        "Hotfix: in Solid Edition, dropdowns no longer open the grey Windows list: they follow your theme colour."
+      ]
+    },
     {
       "version": "0.6",
       "date": "2026-12-23",
