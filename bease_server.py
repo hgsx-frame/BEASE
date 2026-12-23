@@ -3685,6 +3685,89 @@ def _safe_read(path: str, limit: int = 8_000_000) -> bytes | None:
         return None
 
 
+_LOG_SKIP = {"edge-profile", "ebwebview", "webview2", "bogdy-cache", "cache", "shader-replace", "streamline", "dlss",
+             "d3d12", "fsr", "mfg", "python", "vendor", "web", "node_modules", "exportaciones"}
+_LOG_SECRET = re.compile(rb"(?i)((?:token|password|passwd|secret|authorization|bearer|identity[_ ]?key)[\"'=: ]+)[^\s\"',;]{4,}")
+
+
+def _log_roots() -> list[tuple[str, str, int]]:
+    """(carpeta del zip, carpeta del PC, niveles)."""
+    local, roaming = os.environ.get("LOCALAPPDATA", ""), os.environ.get("APPDATA", "")
+    bease = os.path.join(local, "Bease")
+    roots = []
+    launchers = os.path.join(bease, "launchers")
+    try:
+        roots += [("launchers/" + e.name, e.path, 5) for e in os.scandir(launchers) if e.is_dir()]
+    except OSError:
+        pass
+    for lid, path in bease_launchers._registry(sys.modules[__name__]).items():
+        roots.append(("launchers/" + re.sub(r"[^A-Za-z0-9_-]", "_", str(lid)), str(path), 5))
+    roots += [("launcher-actual", base_dir(), 5), ("larp", os.path.join(local, "larp"), 5),
+              ("bogdy", os.path.join(local, "VIctoryBogdy"), 5), ("bease", bease, 3), ("bease-datos", DATA_DIR, 4),
+              ("vodka-rdna", os.path.join(roaming, "app.vglalala.vodka-rdna"), 4)]
+    gta = gta_dir()
+    if gta:
+        roots.append(("juego", gta, 2))
+    return [r for r in roots if r[1] and os.path.isdir(r[1])]
+
+
+def _is_log(name: str) -> bool:
+    low = name.lower()
+    return low.endswith((".log", ".jsonl", ".launch.json")) or (low.endswith(".txt") and "log" in low) or low == "history.json"
+
+
+def _all_logs(per_root: int = 20, per_file: int = 1_500_000, total: int = 40_000_000) -> list[tuple[str, bytes]]:
+    """Los registros mas recientes de cada sitio. Sin volcados de memoria y con las claves tapadas."""
+    out, seen, used = [], set(), 0
+    for label, top, depth in _log_roots():
+        found, queue = [], [(top, 1)]
+        while queue and len(seen) < 4000:
+            path, level = queue.pop(0)
+            try:
+                entries = list(os.scandir(path))
+            except OSError:
+                continue
+            for e in entries:
+                try:
+                    if e.is_dir(follow_symlinks=False):
+                        # los launchers ya tienen su propia carpeta en el zip
+                        if level < depth and e.name.lower() not in _LOG_SKIP and not (label == "bease" and e.name == "launchers"):
+                            queue.append((e.path, level + 1))
+                    elif _is_log(e.name) and os.path.normcase(os.path.abspath(e.path)) not in seen:
+                        seen.add(os.path.normcase(os.path.abspath(e.path)))
+                        found.append((e.stat().st_mtime, e.path))
+                except OSError:
+                    pass
+        for _mtime, path in sorted(found, reverse=True)[:per_root]:
+            try:
+                with open(path, "rb") as fh:
+                    size = fh.seek(0, os.SEEK_END)
+                    fh.seek(max(0, size - per_file))  # de un registro largo interesa el final
+                    data = _LOG_SECRET.sub(rb"\1[oculto]", fh.read())
+            except OSError:
+                continue
+            if used + len(data) > total:
+                continue
+            used += len(data)
+            out.append(("logs/%s/%s" % (label, os.path.relpath(path, top).replace(os.sep, "/")), data))
+    bogdy = os.path.join(os.environ.get("LOCALAPPDATA", ""), "VIctoryBogdy", "launcher", "config.json")
+    data = _safe_read(bogdy, 200_000)
+    if data is not None:
+        out.append(("config/bogdy-launcher.json", data))
+    return out
+
+
+def _windows_crashes() -> str:
+    """Lo que Windows anoto de los cierres del juego y los launchers en los ultimos 7 dias."""
+    ps = (
+        "$ErrorActionPreference='SilentlyContinue';"
+        "Get-WinEvent -FilterHashtable @{LogName='Application';Id=1000,1001,1002;StartTime=(Get-Date).AddDays(-7)} -MaxEvents 400 |"
+        "Where-Object { $_.Message -match 'victory|bogdy|game_scarlett|vodka|larp|tequila|bease|menyoo|sixm' } |"
+        "Select-Object -First 25 | ForEach-Object { '--- ' + $_.TimeCreated.ToString('s') + ' id ' + $_.Id; $_.Message }"
+    )
+    return (_run(["powershell", "-NoProfile", "-Command", ps], timeout=40).stdout or "").strip()
+
+
 def export_logs() -> dict:
     """Empaqueta logs y configuracion en un ZIP dentro de Documentos\\Bease exportaciones."""
     try:
@@ -3708,6 +3791,11 @@ def export_logs() -> dict:
 
             add_bytes("logs/vodka-ultima-sesion.log", _safe_read(log_path(), 32_000_000))
             add_bytes("logs/ViceConsole.log", _safe_read(os.path.join(base_dir(), "ViceConsole.log"), 8_000_000))
+            for arc, data in _all_logs():
+                add_bytes(arc, data)
+            add_text("sistema/cierres-windows.txt",
+                     _windows_crashes() or _t("Windows no tiene cierres anotados de estos programas.",
+                                              "Windows has no crashes recorded for these programs."))
             add_bytes("config/settings.ini", _safe_read(SETTINGS, 500_000))
             add_bytes("config/launcher-config.json", _safe_read(os.path.join(base_dir(), "launcher-config.json"), 500_000))
             add_bytes("config/lanzador-series-x.cmd", _safe_read(cmd_paths()["x"], 100_000))
@@ -3741,11 +3829,13 @@ def export_logs() -> dict:
                      _t("Exportación de logs de Bease\n", "Bease log export\n")
                      + _t(f"Generada: {export_stamp}\n\n", f"Generated: {export_stamp}\n\n")
                      + _t("Contenido:\n", "Contents:\n")
-                     + _t("- logs/: último log de sesión de VODKA y ViceConsole.\n"
+                     + _t("- logs/: registros de todos los launchers, del juego, de Menyoo y de Bease.\n"
+                          "- sistema/cierres-windows.txt: cierres que Windows anotó.\n"
                           "- config/: settings.ini, launcher-config.json y lanzadores .cmd.\n"
                           "- bease/: preferencias, config de actualizaciones, versión y estado analizado.\n"
                           "- sistema/: resumen de hardware y sistema operativo.\n",
-                          "- logs/: latest VODKA session log and ViceConsole.\n"
+                          "- logs/: logs from every launcher, the game, Menyoo and Bease.\n"
+                          "- sistema/cierres-windows.txt: crashes recorded by Windows.\n"
                           "- config/: settings.ini, launcher-config.json and .cmd launchers.\n"
                           "- bease/: preferences, update config, version and analyzed state.\n"
                           "- sistema/: hardware and operating system summary.\n"))
@@ -7753,7 +7843,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.9"
+    server_version = "Bease/0.6.10"
 
     def log_message(self, fmt, *args):  # silencio
         return

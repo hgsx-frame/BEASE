@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.10",
+    "date": "2026-12-23",
+    "title": "Hotfix: exportar logs lo recoge todo",
+    "changes": [
+      "Hotfix: «Exportar logs» recoge ahora los registros de todos los launchers (VIctory Bogdy incluido), del juego, de Menyoo y de Bease, y los cierres que Windows haya anotado."
+    ]
+  },
+  {
     "version": "0.6.9",
     "date": "2026-12-23",
     "title": "Hotfix: VIctory Bogdy sin ventana negra",

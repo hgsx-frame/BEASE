@@ -1,9 +1,17 @@
 {
-  "version": "0.6.9",
+  "version": "0.6.10",
   "date": "2026-12-23",
-  "notes": "Hotfix: VIctory Bogdy sin ventana negra.",
+  "notes": "Hotfix: exportar logs lo recoge todo.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.10",
+      "date": "2026-12-23",
+      "title": "Hotfix: exportar logs lo recoge todo",
+      "changes": [
+        "Hotfix: «Exportar logs» recoge ahora los registros de todos los launchers (VIctory Bogdy incluido), del juego, de Menyoo y de Bease, y los cierres que Windows haya anotado."
+      ]
+    },
     {
       "version": "0.6.9",
       "date": "2026-12-23",
@@ -503,6 +511,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.10",
+      "date": "2026-12-23",
+      "title": "Hotfix: log export collects everything",
+      "changes": [
+        "Hotfix: “Export logs” now collects logs from every launcher (VIctory Bogdy included), the game, Menyoo and Bease, plus the crashes Windows recorded."
+      ]
+    },
     {
       "version": "0.6.9",
       "date": "2026-12-23",

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.10",
+    "date": "2026-12-23",
+    "title": "Hotfix: log export collects everything",
+    "changes": [
+      "Hotfix: “Export logs” now collects logs from every launcher (VIctory Bogdy included), the game, Menyoo and Bease, plus the crashes Windows recorded."
+    ]
+  },
+  {
     "version": "0.6.9",
     "date": "2026-12-23",
     "title": "Hotfix: no console window with VIctory Bogdy",
