@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.23",
+    "date": "2026-12-23",
+    "title": "Hotfix: the icon follows your colour",
+    "changes": [
+      "The top-left icon, in Snow and Solid, is now tinted with your custom colour."
+    ]
+  },
+  {
     "version": "0.6.22",
     "date": "2026-12-23",
     "title": "New cursor shapes and corners across the whole interface",

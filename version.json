@@ -1,9 +1,17 @@
 {
-  "version": "0.6.22",
+  "version": "0.6.23",
   "date": "2026-12-23",
-  "notes": "Nuevas formas de cursor y esquinas en toda la interfaz.",
+  "notes": "Hotfix: el icono toma tu color.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.23",
+      "date": "2026-12-23",
+      "title": "Hotfix: el icono toma tu color",
+      "changes": [
+        "El icono de arriba a la izquierda, en Snow y en Solid, se tiñe ahora con tu color personalizado."
+      ]
+    },
     {
       "version": "0.6.22",
       "date": "2026-12-23",
@@ -633,6 +641,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.23",
+      "date": "2026-12-23",
+      "title": "Hotfix: the icon follows your colour",
+      "changes": [
+        "The top-left icon, in Snow and Solid, is now tinted with your custom colour."
+      ]
+    },
     {
       "version": "0.6.22",
       "date": "2026-12-23",

@@ -130,14 +130,23 @@
     return m ? m[1] : 'blue';
   }
   function applyThemeLogos() {
-    const src = (SOLID ? 'assets/anvil-' : 'assets/bease-') + themeAccent(prefs.theme) + '.png';
+    paintLogos(logoSrc());
+    syncWindowIcon();
+  }
+  // con color propio el servidor tiñe el icono; sin él, el del tema
+  function logoSrc() {
+    const own = /^#[0-9a-f]{6}$/.test(prefs.accent || '') ? prefs.accent.slice(1) : '';
+    if (own) return 'assets/icon.png?f=' + (SOLID ? 'anvil' : 'bease') + '&c=' + own;
+    return (SOLID ? 'assets/anvil-' : 'assets/bease-') + themeAccent(prefs.theme) + '.png';
+  }
+  function paintLogos(src) {
     for (const img of $$('img.brand-logo, img.tb-logo, img.intro-logo')) {
       if (img.getAttribute('src') !== src) img.setAttribute('src', src);
     }
     const icon = $('link[rel="icon"]');
     if (icon && icon.getAttribute('href') !== src) icon.setAttribute('href', src);
-    syncWindowIcon();
   }
+  let logoTimer = 0;
   const BOOT_PREFS_KEY = SOLID ? 'bease.nuevo.boot' : 'bease.bootPrefs.v1';
   const BOOT_PREF_FIELDS = ['ui_size', 'ui_resize', 'theme', 'font_pack', 'lang', 'sound_pack', 'volume', 'accent', 'btn_shape', 'btn_style', 'anim', 'anim_style', 'win_fx'].concat(SOLID ? [] : ['christmas', 'snow']);
   function readBootPrefs() {
@@ -324,7 +333,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.22';
+      const v = (state && state.version) ? state.version : '0.6.23';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1084,7 +1093,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.22' : 'Bease · VODKA Control 0.6.22';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.23' : 'Bease · VODKA Control 0.6.23';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -1145,6 +1154,9 @@
     }));
     $$('[data-accent]').forEach(b => b.classList.toggle('active', b.dataset.accent === own));
     const pick = $('#accentPicker'); if (pick && own) pick.value = own;
+    const logo = logoSrc();  // se calcula ya: en la vista previa del selector prefs.accent vuelve atrás enseguida
+    clearTimeout(logoTimer);
+    logoTimer = setTimeout(() => paintLogos(logo), 90);  // al arrastrar el selector no se pide un icono por píxel
     // la palabra «Actualizar» tambien es «Refrescar» en otros botones: esta se traduce aparte
     $$('[data-updates-label]').forEach(el => { el.textContent = LANG === 'en' ? 'Update' : 'Actualizar'; });
   }
@@ -2879,7 +2891,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.22';
+    const curB = (state && state.version) || (check && check.current) || '0.6.23';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');

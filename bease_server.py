@@ -7,6 +7,7 @@ compatibilidad AMD experimental y actualizaciones de Bease y VODKA.
 """
 from __future__ import annotations
 
+import colorsys
 import bease_americasm
 import ctypes
 import datetime as _dt
@@ -1679,6 +1680,71 @@ def _accent_css(hex_colour: str, dark: bool, solid: bool) -> str:
     return ";".join(f"{k}:{v}" for k, v in pairs)
 
 
+def _png_rgba(data: bytes):
+    """PNG RGBA de 8 bits sin entrelazar (el formato de los iconos de web/assets) -> (ancho, alto, pixeles)."""
+    pos, idat, width, height = 8, b"", 0, 0
+    while pos < len(data):
+        size = int.from_bytes(data[pos:pos + 4], "big")
+        kind, body = data[pos + 4:pos + 8], data[pos + 8:pos + 8 + size]
+        pos += 12 + size
+        if kind == b"IHDR":
+            width, height = int.from_bytes(body[:4], "big"), int.from_bytes(body[4:8], "big")
+            if body[8:13] != b"\x08\x06\x00\x00\x00":
+                raise ValueError("formato de icono no soportado")
+        elif kind == b"IDAT":
+            idat += body
+    raw, stride = zlib.decompress(idat), width * 4
+    out, prev = bytearray(), bytearray(stride)
+    for y in range(height):
+        start = y * (stride + 1)
+        mode, row = raw[start], bytearray(raw[start + 1:start + 1 + stride])
+        for i in range(stride):
+            a = row[i - 4] if i >= 4 else 0
+            b = prev[i]
+            c = prev[i - 4] if i >= 4 else 0
+            if mode == 1:
+                row[i] = (row[i] + a) & 255
+            elif mode == 2:
+                row[i] = (row[i] + b) & 255
+            elif mode == 3:
+                row[i] = (row[i] + (a + b) // 2) & 255
+            elif mode == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                row[i] = (row[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+        out += row
+        prev = row
+    return width, height, out
+
+
+@functools.lru_cache(maxsize=24)
+def themed_icon(family: str, colour: str) -> bytes:
+    """El icono azul de la app teñido con el color propio (#rrggbb); los blancos se quedan blancos."""
+    with open(os.path.join(WEB_DIR, "assets", family + "-blue.png"), "rb") as fh:
+        width, height, pixels = _png_rgba(fh.read())
+    hue, light, sat = colorsys.rgb_to_hls(*(int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    base_light, base_sat = 0.6, 0.91  # el azul de los iconos de partida
+    light = min(max(light, 0.18), 0.82)  # con blanco o negro el dibujo no se vería
+    done = {}
+    for i in range(0, len(pixels), 4):
+        key = bytes(pixels[i:i + 3])
+        new = done.get(key)
+        if new is None:
+            _h, l, s = colorsys.rgb_to_hls(key[0] / 255, key[1] / 255, key[2] / 255)
+            l2 = l * light / base_light if l <= base_light else light + (l - base_light) * (1 - light) / (1 - base_light)
+            rgb = colorsys.hls_to_rgb(hue, min(max(l2, 0.0), 1.0), min(s * sat / base_sat, 1.0))
+            new = done[key] = bytes(int(v * 255 + 0.5) for v in rgb) if s > 0.05 else key
+        pixels[i:i + 3] = new
+    stride = width * 4
+    rows = b"".join(b"\x00" + bytes(pixels[y * stride:(y + 1) * stride]) for y in range(height))
+
+    def chunk(kind: bytes, body: bytes) -> bytes:
+        return len(body).to_bytes(4, "big") + kind + body + zlib.crc32(kind + body).to_bytes(4, "big")
+
+    head = width.to_bytes(4, "big") + height.to_bytes(4, "big") + b"\x08\x06\x00\x00\x00"
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(rows, 6)) + chunk(b"IEND", b"")
+
+
 def inject_boot_html(html: bytes) -> bytes:
     """Inyecta tema/acento guardados en la respuesta de index.html o solid.html (nunca en el archivo fisico).
 
@@ -1711,7 +1777,10 @@ def inject_boot_html(html: bytes) -> bytes:
             root_attrs = f' class="anim-{look["anim"]}"' + root_attrs
         out = out.replace(b'<html lang="es"', ('<html lang="es"' + root_attrs).encode("utf-8"), 1)
         default_image, family = (b"assets/anvil-green.png", "anvil") if solid else (b"assets/bease.png", "bease")
-        out = out.replace(default_image, f"assets/{family}-{accent}.png".encode("utf-8"))
+        image = f"assets/{family}-{accent}.png"
+        if _ACCENT_RE.fullmatch(look["accent"] or ""):
+            image = f"assets/icon.png?f={family}&amp;c={look['accent'][1:]}"
+        out = out.replace(default_image, image.encode("utf-8"))
         return out
     except Exception:  # noqa: BLE001
         return html
@@ -8098,7 +8167,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.22"
+    server_version = "Bease/0.6.23"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -8219,6 +8288,20 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/api/sixm/"):
                 code, obj = sixm_dispatch("GET", path)
                 self._json(code, obj)
+                return
+            if path == "/assets/icon.png":
+                query = parse_qs(urlparse(self.path).query)
+                family, colour = query.get("f", [""])[0], "#" + query.get("c", [""])[0]
+                if family not in ("bease", "anvil") or not _ACCENT_RE.fullmatch(colour):
+                    self._json(404, {"ok": False})
+                    return
+                data = themed_icon(family, colour)
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(data)))
+                self.send_header("Cache-Control", "max-age=3600")
+                self.end_headers()
+                self.wfile.write(data)
                 return
             if path == "/api/state":
                 self._json(200, state())

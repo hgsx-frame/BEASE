@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.23",
+    "date": "2026-12-23",
+    "title": "Hotfix: el icono toma tu color",
+    "changes": [
+      "El icono de arriba a la izquierda, en Snow y en Solid, se tiñe ahora con tu color personalizado."
+    ]
+  },
+  {
     "version": "0.6.22",
     "date": "2026-12-23",
     "title": "Nuevas formas de cursor y esquinas en toda la interfaz",
