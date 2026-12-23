@@ -1,9 +1,19 @@
 {
-  "version": "0.6.13",
+  "version": "0.6.14",
   "date": "2026-12-23",
-  "notes": "VODKA 0.9.1.",
+  "notes": "Vuelve VODKA-RDNA 1.4.2.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.14",
+      "date": "2026-12-23",
+      "title": "Vuelve VODKA-RDNA 1.4.2",
+      "changes": [
+        "VODKA-RDNA 1.4.2 (para AMD) se puede volver a descargar, desde el servidor de respaldo y con el SHA-256 comprobado.",
+        "Como ya no trae de dónde bajar sus shaders, Bease los saca de la VODKA 0.8.1 del mismo respaldo.",
+        "No se instala sola: la eliges tú en Launchers. Su autor solo la ha probado en una RX 7900 XTX."
+      ]
+    },
     {
       "version": "0.6.13",
       "date": "2026-12-23",
@@ -542,6 +552,16 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.14",
+      "date": "2026-12-23",
+      "title": "VODKA-RDNA 1.4.2 is back",
+      "changes": [
+        "VODKA-RDNA 1.4.2 (for AMD) can be downloaded again, from the backup server with its SHA-256 checked.",
+        "Its shader source is gone, so Bease takes the shaders from VODKA 0.8.1 on the same backup.",
+        "It is not installed automatically: you pick it in Launchers. Its author has only tested it on an RX 7900 XTX."
+      ]
+    },
     {
       "version": "0.6.13",
       "date": "2026-12-23",

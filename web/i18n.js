@@ -402,6 +402,7 @@
  "CONFIG LIBRE · ESTILO F10": "FREE CONFIG · F10 STYLE",
  "Modificados": "Modified",
  "Exportar logs": "Export logs",
+    "VODKA-RDNA 1.4.2, fork para AMD Radeon. Temprano: su autor solo lo ha probado en una RX 7900 XTX.": "VODKA-RDNA 1.4.2, a fork for AMD Radeon. Early: its author has only tested it on an RX 7900 XTX.",
     "Pulsa «Buscar actualizaciones» para comprobar si hay una versión nueva de Bease.": "Press “Check for updates” to see if there is a new version of Bease.",
     "Las actualizaciones de Bease se descargan en la carpeta de datos y se aplican conservando tus ajustes, mods y partidas.": "Bease updates download to the data folder and keep your settings, mods and saves.",
     "Buscando actualizaciones de Bease…": "Checking for Bease updates…",
@@ -2046,7 +2047,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.13', en: 'Bease · VODKA Control 0.6.13' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.14', en: 'Bease · VODKA Control 0.6.14' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

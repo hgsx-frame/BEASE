@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.14",
+    "date": "2026-12-23",
+    "title": "VODKA-RDNA 1.4.2 is back",
+    "changes": [
+      "VODKA-RDNA 1.4.2 (for AMD) can be downloaded again, from the backup server with its SHA-256 checked.",
+      "Its shader source is gone, so Bease takes the shaders from VODKA 0.8.1 on the same backup.",
+      "It is not installed automatically: you pick it in Launchers. Its author has only tested it on an RX 7900 XTX."
+    ]
+  },
+  {
     "version": "0.6.13",
     "date": "2026-12-23",
     "title": "VODKA 0.9.1",

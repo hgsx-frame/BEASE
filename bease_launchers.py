@@ -26,7 +26,9 @@ CATALOG = {
     },
     "vodka-rdna": {
         "name": "VODKA-RDNA", "repo": "VGLALALA/vodka-rdna", "asset": "vodka-rdna-win64.zip", "exe": "vodka.exe",
-        "gpus": ["AMD"], "gone": True, "note": "Fork de VODKA para AMD Radeon. Temprano: su autor solo lo ha probado en una RX 7900 XTX.",
+        "gpus": ["AMD"], "host": "https://git.gtahub.st",  # retirado de GitHub: copia de respaldo con SHA256 fijado
+        "pin": {"tag": "v1.4.2", "sha256": "0e1db53d40d2387439790892173f18acefb10cf8129b2a948c064a3f1a0ed4d1"},
+        "note": "VODKA-RDNA 1.4.2, fork para AMD Radeon. Temprano: su autor solo lo ha probado en una RX 7900 XTX.",
     },
     "tequila": {
         "name": "Tequila", "repo": "recompdev/tequila", "asset": "tequila-win64.zip", "exe": "tequila.exe",
@@ -47,6 +49,10 @@ CATALOG = {
     },
 }
 RECOMMENDED = {"AMD": "vodka-rdna", "NVIDIA": "vodka-beta"}
+# VODKA-RDNA no trae shaders: su script los bajaba del GitHub de VODKA, ya retirado. Salen de la VODKA 0.8.1,
+# la de los mismos dias que la 1.4.2, desde el respaldo y con su SHA256.
+RDNA_SHADERS = {"url": "https://git.gtahub.st/skuza/vodka/releases/download/v0.8.1/vodka-win64.zip",
+                "sha256": "e12bd35aa927ef22825e6ae130b85f83de66baf06bf6e869c755f0d3662de040"}
 MARKER = ".bease-launcher.json"
 MAX_ZIP = 300 * 1024 * 1024
 MAX_UNPACKED = 900 * 1024 * 1024
@@ -439,11 +445,34 @@ def runtimes_missing(path: str) -> list[str]:
     return out
 
 
+def _fetch_shaders(srv, path: str) -> None:
+    """Pone shader-replace en una VODKA-RDNA a la que le falte (solo los archivos sueltos, como su script)."""
+    if "Shaders" not in runtimes_missing(path):
+        return
+    with tempfile.TemporaryDirectory(prefix="bease-shaders-") as tmp:
+        zpath = os.path.join(tmp, "vodka.zip")
+        _download(srv, RDNA_SHADERS, zpath)
+        with zipfile.ZipFile(zpath) as z:
+            files = [(i, i.filename.partition("/")) for i in z.infolist() if not i.is_dir()]
+            files = [(i, name) for i, (top, _s, name) in files
+                     if top == "shader-replace" and re.fullmatch(r"[0-9A-Za-z_-][0-9A-Za-z._-]*", name)]
+            if not any(name.lower().endswith(".dxil") for _i, name in files):
+                raise ValueError("el paquete no trae shaders")
+            if sum(i.file_size for i, _n in files) > MAX_UNPACKED:
+                raise ValueError("paquete de shaders demasiado grande")
+            out = os.path.join(path, "shader-replace")
+            os.makedirs(out, exist_ok=True)
+            # los .dxil al final: hasta que estan todos, la carpeta sigue contando como incompleta
+            for info, name in sorted(files, key=lambda f: f[1].lower().endswith(".dxil")):
+                with z.open(info) as src, open(os.path.join(out, name), "wb") as dst:
+                    shutil.copyfileobj(src, dst)
+
+
 def fetch_runtimes(path: str) -> tuple[bool, str]:
     script = os.path.join(path, "scripts", "get-runtimes.ps1")
-    missing = runtimes_missing(path)
+    missing = [n for n in runtimes_missing(path) if n != "Shaders"]  # los shaders los pone Bease
     if not missing:
-        return True, ""
+        return (False, "faltan los shaders") if runtimes_missing(path) else (True, "")
     if not os.path.isfile(script):
         return False, "falta scripts\\get-runtimes.ps1"
     quote = lambda s: "'" + s.replace("'", "''") + "'"
@@ -471,7 +500,10 @@ def ensure_runtimes(srv) -> tuple[bool, str]:
     if not _BUSY.acquire(blocking=False):
         return False, "%s se está preparando. Espera unos minutos." % name
     try:
+        _fetch_shaders(srv, path)
         ok, msg = fetch_runtimes(path)
+    except (OSError, ValueError, zipfile.BadZipFile) as exc:
+        ok, msg = False, str(exc)
     finally:
         _BUSY.release()
     return (True, "") if ok else (False, "Faltan librerías de %s: %s" % (name, msg))
@@ -525,7 +557,8 @@ def auto_amd(srv) -> None:
     """En AMD, VODKA-RDNA queda puesto una sola vez, si no habias elegido otro launcher."""
     try:
         cfg = srv.read_config()
-        if CATALOG["vodka-rdna"].get("gone") or cfg.get("amd_default_done"):
+        # una copia de respaldo no se instala sola: solo si la pides
+        if CATALOG["vodka-rdna"].get("gone") or CATALOG["vodka-rdna"].get("pin") or cfg.get("amd_default_done"):
             return
         hw = srv.detect_hardware()
         if str(hw.get("gpu_vendor") or "").upper() != "AMD" or str(hw.get("rdna") or "") not in ("rdna2", "rdna3", "rdna4"):
@@ -624,7 +657,11 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
             _seed_bogdy(srv)
         libs_ok, libs_msg = True, ""
         if lid in RUNTIMES:
-            libs_ok, libs_msg = fetch_runtimes(dest)
+            try:
+                _fetch_shaders(srv, dest)
+                libs_ok, libs_msg = fetch_runtimes(dest)
+            except (OSError, ValueError, zipfile.BadZipFile) as exc:
+                libs_ok, libs_msg = False, "no se pudieron descargar los shaders: %s." % exc
         if only_from is not None:
             if _norm(srv.base_dir()) != _norm(only_from):
                 return True, ""  # mientras descargaba elegiste otro
