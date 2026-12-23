@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.28",
+    "date": "2026-12-23",
+    "title": "Cursor de Windows con tu tamaño, brillo y efecto al pasar",
+    "changes": [
+      "El cursor de Windows usa ahora tu tamaño y un brillo suave según tu ajuste.",
+      "Sobre botones y enlaces crece un poco (se apaga con «Crecer sobre lo que se puede pulsar»).",
+      "Quitado el punto que salía sobre los botones."
+    ]
+  },
+  {
     "version": "0.6.27",
     "date": "2026-12-23",
     "title": "Hotfix: cursor nítido",

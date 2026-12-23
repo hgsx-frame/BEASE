@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.28",
+    "date": "2026-12-23",
+    "title": "Windows cursor with your size, glow and hover effect",
+    "changes": [
+      "The Windows cursor now uses your size and a soft glow based on your setting.",
+      "It grows a little over buttons and links (turn off with «Grow over clickable things»).",
+      "Removed the dot that showed over buttons."
+    ]
+  },
+  {
     "version": "0.6.27",
     "date": "2026-12-23",
     "title": "Hotfix: crisp cursor",

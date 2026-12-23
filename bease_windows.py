@@ -21,11 +21,12 @@ _CURSORS = r"Control Panel\Cursors"
 _DESKTOP = r"Control Panel\Desktop"
 _ACCENT = r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent"
 _DWM = r"Software\Microsoft\Windows\DWM"
-_CURSOR_VALUES = [(_CURSORS, "Arrow"), (_CURSORS, "Hand"), (_CURSORS, ""), (_CURSORS, "Scheme Source")]
+_CURSOR_VALUES = [(_CURSORS, "Arrow"), (_CURSORS, "Hand"), (_CURSORS, ""), (_CURSORS, "Scheme Source"),
+                  (_CURSORS, "CursorBaseSize")]
 _COLOUR_VALUES = [(_ACCENT, "AccentColorMenu"), (_ACCENT, "StartColorMenu"), (_ACCENT, "AccentPalette"),
                   (_DWM, "AccentColor"), (_DWM, "ColorizationColor"), (_DWM, "ColorizationAfterglow"),
                   (_DESKTOP, "AutoColorization")]
-_SIZES = (32, 48, 64, 96)
+_SIZES = (32, 48, 64, 80, 96)
 
 
 def _sandbox() -> str:
@@ -86,8 +87,12 @@ def _save(data_dir: str, data: dict) -> None:
 
 def _backup(data_dir: str, part: str, values: list) -> None:
     data = _load(data_dir)
-    if part not in data:  # la copia es la de ANTES de Bease: no se pisa
-        data[part] = [[path, name, _read(path, name)] for path, name in values]
+    saved = data.setdefault(part, [])
+    known = {(path, name) for path, name, _old in saved}
+    # la copia es la de ANTES de Bease: no se pisa; solo se añade lo que una versión anterior no guardaba
+    new = [[path, name, _read(path, name)] for path, name in values if (path, name) not in known]
+    if new:
+        saved.extend(new)
         _save(data_dir, data)
 
 
@@ -105,6 +110,11 @@ def _restore(data_dir: str, part: str, allowed: list) -> bool:
     del data[part]
     _save(data_dir, data)
     return True
+
+
+def _set_cursor_size(size: int) -> None:
+    if not _sandbox():  # 0x2029: lo mismo que el control deslizante de tamaño del puntero de Windows
+        ctypes.windll.user32.SystemParametersInfoW(0x2029, 0, ctypes.c_void_p(size), 0x01)
 
 
 def _notify_cursors() -> None:
@@ -154,7 +164,9 @@ def _cur_file(images: list, decode) -> bytes:
     return out + b"".join(entry[3] for entry in entries)
 
 
-def apply_cursor(data_dir: str, arrow: list, hand: list, decode) -> None:
+def apply_cursor(data_dir: str, arrow: list, hand: list, decode, base: int = 32) -> None:
+    if base not in (32, 48, 64, 80, 96):
+        raise ValueError("tamaño del cursor")
     files = {"Arrow": _cur_file(arrow, decode), "Hand": _cur_file(hand, decode)}
     with _LOCK:
         # nombre por contenido: Windows recarga seguro y el anterior sigue ahí hasta que se cambia el registro
@@ -168,6 +180,8 @@ def apply_cursor(data_dir: str, arrow: list, hand: list, decode) -> None:
         _backup(data_dir, "cursor", _CURSOR_VALUES)
         for name, path in paths.items():
             _write(_CURSORS, name, path, winreg.REG_EXPAND_SZ)
+        _write(_CURSORS, "CursorBaseSize", base, winreg.REG_DWORD)
+        _set_cursor_size(base)
         _notify_cursors()
         keep = {os.path.basename(p) for p in paths.values()}
         for old in os.listdir(folder):
@@ -177,8 +191,10 @@ def apply_cursor(data_dir: str, arrow: list, hand: list, decode) -> None:
 
 def restore_cursor(data_dir: str) -> bool:
     with _LOCK:
+        old = next((o for _p, n, o in _load(data_dir).get("cursor", []) if n == "CursorBaseSize"), None)
         done = _restore(data_dir, "cursor", _CURSOR_VALUES)
         if done:
+            _set_cursor_size(int(old["value"]) if old else 32)
             _notify_cursors()
             shutil.rmtree(os.path.join(data_dir, "wincursor"), ignore_errors=True)
     return done

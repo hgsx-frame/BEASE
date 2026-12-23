@@ -335,24 +335,27 @@
     }
   }
 
-  // el mismo dibujo en los tamaños de un cursor de Windows; la «mano» lleva un punto para distinguirla
+  // El mismo dibujo en los tamaños de un cursor de Windows. La «mano» es la que sale sobre lo pulsable:
+  // con «crecer» puesto es la misma forma un poco más grande.
   function windowsImages() {
     if (cfg.shape === 'system') return null;
     readTheme();
     const color = cfg.colorMode === 'own' ? cfg.color : themeColor;
     const tip = POINTERS.includes(cfg.shape);
-    const k = 0.55 + (Math.min(64, Math.max(12, cfg.size)) - 12) / 52 * 0.25;
-    const draw = (n, hand) => {
+    const size = Math.min(64, Math.max(12, cfg.size));
+    const base = Math.min(96, Math.max(32, Math.round(size / 12) * 16));  // tamaño del puntero de Windows
+    const k = Math.min(0.68, Math.max(0.36, size * 0.8 / base));
+    const draw = (n, grow) => {
       const c = document.createElement('canvas');
       c.width = c.height = n;
       const g = c.getContext('2d');
       const hot = tip ? Math.round(n * 0.08) : Math.floor(n / 2);
-      const s = n * (tip ? k : k + 0.15);
+      const s = n * (tip ? k : k + 0.15) * grow;
       g.lineJoin = 'round';
       g.lineCap = 'round';
       g.translate(hot, hot);
       const glow = cfg.glow;
-      cfg.glow = 0;  // en Windows, nítido: un puntero pequeño con halo se ve desenfocado
+      cfg.glow = glow * 0.5 / dpr;  // halo muy suave: en un puntero pequeño, más se ve borroso
       paintShape(g, cfg.shape, s, color);
       cfg.glow = glow;
       if (cfg.shape === 'dotring') {
@@ -361,20 +364,10 @@
         g.arc(0, 0, s * 0.4, 0, TAU);
         g.stroke();
       }
-      if (hand) {
-        g.setTransform(1, 0, 0, 1, 0, 0);
-        g.shadowBlur = 0;
-        g.beginPath();
-        g.arc(n * 0.82, n * 0.82, n * 0.11, 0, TAU);
-        g.fillStyle = color;
-        g.fill();
-        g.lineWidth = Math.max(1, n / 24);
-        g.strokeStyle = '#ffffff';
-        g.stroke();
-      }
       return { size: n, x: hot, y: hot, png: c.toDataURL('image/png').split(',')[1] };
     };
-    return { arrow: [32, 48, 64, 96].map(n => draw(n, false)), hand: [32, 48, 64, 96].map(n => draw(n, true)) };
+    const sizes = [32, 48, 64, 80, 96];
+    return { base, arrow: sizes.map(n => draw(n, 1)), hand: sizes.map(n => draw(n, cfg.grow ? 1.2 : 1)) };
   }
 
   function shapeSprite(shape, color) {

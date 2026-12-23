@@ -2392,7 +2392,7 @@ def windows_action(data: object) -> dict:
     action = data.get("action")
     try:
         if action == "cursor_apply":
-            bease_windows.apply_cursor(DATA_DIR, data.get("arrow"), data.get("hand"), _png_rgba)
+            bease_windows.apply_cursor(DATA_DIR, data.get("arrow"), data.get("hand"), _png_rgba, data.get("base", 32))
         elif action == "cursor_restore":
             bease_windows.restore_cursor(DATA_DIR)
         elif action == "colour_apply":
@@ -8269,7 +8269,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.27"
+    server_version = "Bease/0.6.28"
 
     def log_message(self, fmt, *args):  # silencio
         return

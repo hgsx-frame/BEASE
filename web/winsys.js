@@ -9,7 +9,7 @@
     'Aplicar en Windows': 'Apply to Windows', 'Restaurar como estaba': 'Restore previous',
     'Aplicado en Windows.': 'Applied to Windows.', 'Sin aplicar.': 'Not applied.',
     'Cursor de Windows (experimental)': 'Windows cursor (experimental)', 'Color en Windows (experimental)': 'Windows colour (experimental)',
-    'Pone la forma y el color de este cursor en todo el PC, también al reiniciar. Las estelas y efectos solo se ven en Bease.': 'Puts this cursor shape and colour on the whole PC, also after restarting. Trails and effects only show inside Bease.',
+    'Pone la forma, color, tamaño y brillo de este cursor en todo el PC, y crece sobre los botones. Las estelas, el giro y los efectos solo se ven en Bease.': 'Puts this cursor shape, colour, size and glow on the whole PC, and it grows over buttons. Trails, spin and effects only show inside Bease.',
     'Usa tu color propio como color de énfasis de Windows. Puede que haya que cerrar sesión para verlo en todo.': 'Uses your colour as the Windows accent colour. You may need to sign out to see it everywhere.',
     'Elige antes una forma que no sea «Sistema».': 'Pick a shape other than «System» first.',
     'Elige antes un color propio.': 'Pick your own colour first.', 'No se ha podido cambiar Windows.': 'Could not change Windows.',
@@ -96,7 +96,7 @@
 
   window.BeaseWindows = {
     cursorSection: host => host.appendChild(section('cursor', 'Cursor de Windows (experimental)',
-      'Pone la forma y el color de este cursor en todo el PC, también al reiniciar. Las estelas y efectos solo se ven en Bease.')),
+      'Pone la forma, color, tamaño y brillo de este cursor en todo el PC, y crece sobre los botones. Las estelas, el giro y los efectos solo se ven en Bease.')),
   };
 
   function init() {
