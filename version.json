@@ -1,9 +1,17 @@
 {
-  "version": "0.6.26",
+  "version": "0.6.27",
   "date": "2026-12-23",
-  "notes": "Experimental: tu cursor y tu color también en Windows.",
+  "notes": "Hotfix: cursor nítido.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.27",
+      "date": "2026-12-23",
+      "title": "Hotfix: cursor nítido",
+      "changes": [
+        "El cursor en Windows ya no tiene halo desenfocado y dentro de Bease el brillo es mucho más suave."
+      ]
+    },
     {
       "version": "0.6.26",
       "date": "2026-12-23",
@@ -669,6 +677,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.27",
+      "date": "2026-12-23",
+      "title": "Hotfix: crisp cursor",
+      "changes": [
+        "The cursor in Windows no longer has a blurry glow, and inside Bease the glow is much softer."
+      ]
+    },
     {
       "version": "0.6.26",
       "date": "2026-12-23",

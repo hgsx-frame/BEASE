@@ -230,7 +230,7 @@
   function paintShape(g, shape, s, color) {
     const r = s / 2, glow = cfg.glow / 100;
     g.shadowColor = color;
-    g.shadowBlur = glow * s * 0.55 * dpr;
+    g.shadowBlur = glow * s * 0.18 * dpr;  // halo discreto: más se ve borroso
     g.strokeStyle = color;
     g.fillStyle = color;
     g.lineWidth = Math.max(1.5, s / 12);
@@ -246,7 +246,6 @@
       g.fillStyle = 'rgba(8,10,16,.88)';
       g.fill();
       g.stroke();
-      if (glow > 0) g.stroke();
     } else if (shape === 'triangle') {
       poly(g, [[0, 0], [s * 0.95, s * 0.42], [s * 0.5, s * 0.55], [s * 0.32, s]]);
       outline();
@@ -352,7 +351,10 @@
       g.lineJoin = 'round';
       g.lineCap = 'round';
       g.translate(hot, hot);
+      const glow = cfg.glow;
+      cfg.glow = 0;  // en Windows, nítido: un puntero pequeño con halo se ve desenfocado
       paintShape(g, cfg.shape, s, color);
+      cfg.glow = glow;
       if (cfg.shape === 'dotring') {
         g.lineWidth = Math.max(1.5, s / 12);
         g.beginPath();
@@ -393,7 +395,7 @@
       const size = cfg.size;
       s = makeSprite(size, dpr * 1.5, g => {
         g.shadowColor = color;
-        g.shadowBlur = cfg.glow / 100 * size * 0.4 * dpr;
+        g.shadowBlur = cfg.glow / 100 * size * 0.14 * dpr;
         g.strokeStyle = color;
         g.lineWidth = Math.max(1.5, size / 14);
         g.beginPath();

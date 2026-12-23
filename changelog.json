@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.27",
+    "date": "2026-12-23",
+    "title": "Hotfix: cursor nítido",
+    "changes": [
+      "El cursor en Windows ya no tiene halo desenfocado y dentro de Bease el brillo es mucho más suave."
+    ]
+  },
+  {
     "version": "0.6.26",
     "date": "2026-12-23",
     "title": "Experimental: tu cursor y tu color también en Windows",

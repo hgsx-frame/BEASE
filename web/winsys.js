@@ -113,6 +113,7 @@
       applied.colour = data.colour === true;
       paint('cursor');
       paint('colour');
+      follow('cursor', 3000);  // si Bease cambia cómo dibuja el cursor, Windows se pone al día
     }).catch(() => { /* sin estado: se queda en «Sin aplicar» */ });
   }
 

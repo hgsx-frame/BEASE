@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.27",
+    "date": "2026-12-23",
+    "title": "Hotfix: crisp cursor",
+    "changes": [
+      "The cursor in Windows no longer has a blurry glow, and inside Bease the glow is much softer."
+    ]
+  },
+  {
     "version": "0.6.26",
     "date": "2026-12-23",
     "title": "Experimental: your cursor and colour in Windows too",
