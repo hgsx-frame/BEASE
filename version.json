@@ -1,9 +1,17 @@
 {
-  "version": "0.6.2",
+  "version": "0.6.3",
   "date": "2026-12-23",
-  "notes": "Hotfix: la 0.6.1 no arrancaba.",
+  "notes": "Hotfix: transición de Snow a Solid.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.3",
+      "date": "2026-12-23",
+      "title": "Hotfix: transición de Snow a Solid",
+      "changes": [
+        "Hotfix: al pulsar el icono en Snow Edition el cambio a Solid ya se anima, igual que en el otro sentido."
+      ]
+    },
     {
       "version": "0.6.2",
       "date": "2026-12-23",
@@ -444,6 +452,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.3",
+      "date": "2026-12-23",
+      "title": "Hotfix: Snow to Solid transition",
+      "changes": [
+        "Hotfix: clicking the icon in Snow Edition now animates the switch to Solid, like the other way round."
+      ]
+    },
     {
       "version": "0.6.2",
       "date": "2026-12-23",

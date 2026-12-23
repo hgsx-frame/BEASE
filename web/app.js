@@ -323,7 +323,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.2';
+      const v = (state && state.version) ? state.version : '0.6.3';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1060,7 +1060,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.2' : 'Bease · VODKA Control 0.6.2';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.3' : 'Bease · VODKA Control 0.6.3';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -1144,14 +1144,17 @@
     const spot = {
       x: box ? Math.round(box.left + box.width / 2) : 24,
       y: box ? Math.round(box.top + box.height / 2) : 24,
-      bg: getComputedStyle(document.body).backgroundColor,
+      // Snow pinta su fondo con degradados: su color de fondo es transparente y el circulo no se veia
+      bg: /theme-light/.test(document.body.className) ? '#eef2f7' : '#0d0e10',
     };
+    const own = getComputedStyle(document.body).backgroundColor;
+    if (own !== 'rgba(0, 0, 0, 0)' && own !== 'transparent') spot.bg = own;
     try { sessionStorage.setItem('bease.swap', JSON.stringify(spot)); } catch (_) { /* noop */ }
     const root = document.documentElement;
     root.style.setProperty('--sx', spot.x + 'px');
     root.style.setProperty('--sy', spot.y + 'px');
     root.style.setProperty('--swap-bg', spot.bg);
-    root.classList.add('design-swap', 'design-swap-in');
+    root.classList.add('design-swap', 'design-swap-in', 'fx-paused');   // para la nieve: el circulo va fluido
     try { hostApi('set_theme_icon', themeAccent(prefs.theme)); } catch (_) { /* noop */ }
     setTimeout(() => location.reload(), 380);
   }
@@ -2606,7 +2609,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.2';
+    const curB = (state && state.version) || (check && check.current) || '0.6.3';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;

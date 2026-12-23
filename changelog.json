@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.3",
+    "date": "2026-12-23",
+    "title": "Hotfix: transición de Snow a Solid",
+    "changes": [
+      "Hotfix: al pulsar el icono en Snow Edition el cambio a Solid ya se anima, igual que en el otro sentido."
+    ]
+  },
+  {
     "version": "0.6.2",
     "date": "2026-12-23",
     "title": "Hotfix: la 0.6.1 no arrancaba",
