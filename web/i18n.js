@@ -1649,6 +1649,7 @@
   "Sistema": "System",
   "Estado del juego": "Game status",
   "Elige el perfil y lanza el juego.": "Pick a profile and launch the game.",
+  "Ver FPS estimados": "Show estimated FPS",
   "Ventana normal": "Normal window",
   "Modificar ventana": "Resizable window",
   "Con «Modificar ventana» la estiras desde los bordes. F11 oculta también la barra de tareas.": "With “Resizable window” you can stretch it from the edges. F11 also hides the taskbar.",
@@ -2003,7 +2004,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.5', en: 'Bease · VODKA Control 0.6.5' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.6', en: 'Bease · VODKA Control 0.6.6' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

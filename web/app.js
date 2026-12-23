@@ -323,7 +323,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.5';
+      const v = (state && state.version) ? state.version : '0.6.6';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1085,7 +1085,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.5' : 'Bease · VODKA Control 0.6.5';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.6' : 'Bease · VODKA Control 0.6.6';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -2669,7 +2669,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.5';
+    const curB = (state && state.version) || (check && check.current) || '0.6.6';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -4222,6 +4222,12 @@
     }).join('');
   }
 
+  // la tabla va plegada; se recuerda si se abrió porque la tarjeta se vuelve a pintar sola
+  let perfFoldOpen = false;
+  document.addEventListener('toggle', (ev) => {
+    if (ev.target.classList && ev.target.classList.contains('perf-fold')) perfFoldOpen = ev.target.open;
+  }, true);
+
   function perfTableHtml(estimates) {
     const list = Array.isArray(estimates) ? estimates : [];
     if (!list.length) return '<div class="mini-note" style="padding:12px">Sin estimaciones disponibles.</div>';
@@ -4237,7 +4243,8 @@
         '<td><strong>' + f + '</strong> fps <small style="color:var(--muted)">· base ' + (Number(e.base_fps) || 0).toFixed(1) + '</small></td>' +
         '<td><span class="pf-verdict ' + vcls + '">' + escapeHtml(e.verdict || '') + '</span></td></tr>';
     });
-    return '<table class="perf-table"><thead><tr><th>Modo</th><th>Resolución</th><th>FPS estimados</th><th>Sensación</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    return '<details class="perf-fold"' + (perfFoldOpen ? ' open' : '') + '><summary data-sfx="click">Ver FPS estimados</summary>' +
+      '<table class="perf-table"><thead><tr><th>Modo</th><th>Resolución</th><th>FPS estimados</th><th>Sensación</th></tr></thead><tbody>' + rows + '</tbody></table></details>';
   }
 
   function renderHardwareHome(err) {

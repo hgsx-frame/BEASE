@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.6",
+    "date": "2026-12-23",
+    "title": "Hotfix: la tabla de FPS va plegada",
+    "changes": [
+      "Hotfix: la tabla de FPS estimados ya no ocupa media pantalla: se despliega con la flecha «Ver FPS estimados»."
+    ]
+  },
+  {
     "version": "0.6.5",
     "date": "2026-12-23",
     "title": "Modo de ventana y animaciones",

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.6",
+    "date": "2026-12-23",
+    "title": "Hotfix: the FPS table is collapsed",
+    "changes": [
+      "Hotfix: the estimated FPS table no longer takes up half the screen: open it with the “Show estimated FPS” arrow."
+    ]
+  },
+  {
     "version": "0.6.5",
     "date": "2026-12-23",
     "title": "Window mode and animations",
