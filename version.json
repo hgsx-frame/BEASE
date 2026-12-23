@@ -1,9 +1,17 @@
 {
-  "version": "0.6.6",
+  "version": "0.6.7",
   "date": "2026-12-23",
-  "notes": "Hotfix: la tabla de FPS va plegada.",
+  "notes": "Hotfix: fuera el aviso del overlay.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.7",
+      "date": "2026-12-23",
+      "title": "Hotfix: fuera el aviso del overlay",
+      "changes": [
+        "Hotfix: se quita de los ajustes de apariencia el texto «Overlay del juego», que no tenía ninguna opción."
+      ]
+    },
     {
       "version": "0.6.6",
       "date": "2026-12-23",
@@ -479,6 +487,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.7",
+      "date": "2026-12-23",
+      "title": "Hotfix: overlay notice removed",
+      "changes": [
+        "Hotfix: the “Game overlay” text is gone from the appearance settings, as it had no options."
+      ]
+    },
     {
       "version": "0.6.6",
       "date": "2026-12-23",

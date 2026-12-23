@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.7",
+    "date": "2026-12-23",
+    "title": "Hotfix: fuera el aviso del overlay",
+    "changes": [
+      "Hotfix: se quita de los ajustes de apariencia el texto «Overlay del juego», que no tenía ninguna opción."
+    ]
+  },
+  {
     "version": "0.6.6",
     "date": "2026-12-23",
     "title": "Hotfix: la tabla de FPS va plegada",

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.7",
+    "date": "2026-12-23",
+    "title": "Hotfix: overlay notice removed",
+    "changes": [
+      "Hotfix: the “Game overlay” text is gone from the appearance settings, as it had no options."
+    ]
+  },
+  {
     "version": "0.6.6",
     "date": "2026-12-23",
     "title": "Hotfix: the FPS table is collapsed",
