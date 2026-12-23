@@ -1,9 +1,20 @@
 {
-  "version": "0.6.12",
+  "version": "0.6.13",
   "date": "2026-12-23",
-  "notes": "El menú del juego como Bease, sala por relay y UPnP arreglado.",
+  "notes": "VODKA 0.9.1.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.13",
+      "date": "2026-12-23",
+      "title": "VODKA 0.9.1",
+      "changes": [
+        "VODKA 0.9.1, la oficial de skuza, desde su repositorio de respaldo. Bease solo instala el archivo exacto (SHA-256 comprobado).",
+        "Es la única VODKA que se ofrece: se retiran la 0.8.1 y la 0.9.0. Si tienes la 0.9.0, pulsa «Actualizar». Si sigues con la 0.8.1, no se borra.",
+        "0.9.1 usa su propia copia de tus partidas y ajustes.",
+        "En Novedades se quita la tarjeta de VODKA de la derecha: se instala desde el recuadro de abajo."
+      ]
+    },
     {
       "version": "0.6.12",
       "date": "2026-12-23",
@@ -531,6 +542,17 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.13",
+      "date": "2026-12-23",
+      "title": "VODKA 0.9.1",
+      "changes": [
+        "VODKA 0.9.1, skuza's official release, from the backup repository. Bease only installs that exact file (SHA-256 checked).",
+        "It is the only VODKA offered now: 0.8.1 and 0.9.0 are retired. If you have 0.9.0, press “Update”. If you still use 0.8.1, it is not deleted.",
+        "0.9.1 uses its own copy of your saves and settings.",
+        "The VODKA card on the right in News is gone: install from the box below."
+      ]
+    },
     {
       "version": "0.6.12",
       "date": "2026-12-23",

@@ -1518,7 +1518,7 @@ body.theme-dark-green {
 .saves-backups code { font-size: 11px; }
 
 /* ---------------- NOVEDADES: Bease + VODKA ---------------- */
-.upd-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.upd-grid { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 14px; }
 .upd-box { padding: 15px 16px; border-radius: 22px; background: linear-gradient(160deg, #ffffff, var(--snow)); border: 1.5px solid var(--ice-2); box-shadow: 0 5px 0 var(--edge-neutral), inset 0 1px 0 #fff; display: flex; flex-direction: column; gap: 7px; }
 .upd-box h4 { margin: 0; display: flex; align-items: center; gap: 8px; font-family: var(--display); font-size: 15px; }
 .upd-box p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }

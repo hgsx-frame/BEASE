@@ -12,15 +12,17 @@ import urllib.request
 import zipfile
 
 CATALOG = {
+    # La copia incluida en Bease (0.8.1) ya no se ofrece; la entrada queda para reconocer las que hay instaladas.
     "vodka": {
         "name": "VODKA 0.8.1", "repo": "skuza-oss/vodka", "asset": "", "exe": "vodka.exe",
-        "gone": True,  # el repositorio tambien, pero se instala la copia incluida en Bease
-        "gpus": ["NVIDIA", "AMD"], "note": "VODKA modificado, incluido en Bease. NVIDIA RTX probado; AMD RX 6000 o superior es experimental.",
+        "gone": True, "hidden": True, "gpus": ["NVIDIA", "AMD"], "note": "",
     },
+    # GitHub retiro el repositorio (HTTP 451). Version y SHA256 fijados: el servidor de respaldo no decide que se instala.
     "vodka-beta": {
-        "name": "VODKA 0.9", "repo": "skuza-oss/vodka", "asset": "vodka-win64.zip", "exe": "vodka.exe",
-        "channel": "v0.9.", "gpus": ["NVIDIA", "AMD"], "gone": True,  # HTTP 451 (DMCA), 2026-12-23
-        "note": "Release oficial 0.9. NVIDIA RTX probado; AMD Radeon RX 6000 o superior es experimental según su autor. Usa una copia de tus partidas: lo que juegues en ella no pasa a la 0.8.1.",
+        "name": "VODKA 0.9.1", "repo": "skuza/vodka", "host": "https://git.gtahub.st",
+        "asset": "vodka-win64.zip", "exe": "vodka.exe", "gpus": ["NVIDIA", "AMD"],
+        "pin": {"tag": "v0.9.1", "sha256": "4d03d6493c246b33a69490f38fe852b56cd525ea1ff137b9d4b28b870410e068"},
+        "note": "VODKA 0.9.1 oficial de skuza. NVIDIA RTX probado; AMD Radeon RX 6000 o superior es experimental según su autor. Usa una copia de tus partidas.",
     },
     "vodka-rdna": {
         "name": "VODKA-RDNA", "repo": "VGLALALA/vodka-rdna", "asset": "vodka-rdna-win64.zip", "exe": "vodka.exe",
@@ -44,7 +46,7 @@ CATALOG = {
         "gpus": ["AMD"], "note": "Solo AMD Radeon. Abre su propio launcher, donde eliges la versión y le das a jugar.",
     },
 }
-RECOMMENDED = {"AMD": "vodka-rdna", "NVIDIA": "vodka"}
+RECOMMENDED = {"AMD": "vodka-rdna", "NVIDIA": "vodka-beta"}
 MARKER = ".bease-launcher.json"
 MAX_ZIP = 300 * 1024 * 1024
 MAX_UNPACKED = 900 * 1024 * 1024
@@ -148,7 +150,7 @@ def catalog(srv) -> dict:
     items = []
     current = _norm(srv.base_dir())
     for lid, c in CATALOG.items():
-        if not _allowed(c, vendor):
+        if c.get("hidden") or not _allowed(c, vendor):
             continue
         dest = _folder(srv, lid)
         items.append({"id": lid, "name": c["name"], "repo": c["repo"],
@@ -159,8 +161,31 @@ def catalog(srv) -> dict:
                       "gone": bool(c.get("gone")), "bundled": lid == "vodka",
                       "installed": bool(dest), "dest": dest, "active": bool(dest) and _norm(dest) == current,
                       "removable": bool(dest) and _same_launcher(dest, lid),
-                      "updatable": bool(dest) and _updatable(dest, lid)})
+                      "updatable": bool(dest) and _updatable(dest, lid),
+                      "outdated": bool(dest) and _outdated(dest, c)})
     return {"ok": True, "gpu_vendor": vendor, "items": items}
+
+
+def _mark(dest: str, lid: str, tag: str) -> None:
+    with open(os.path.join(dest, MARKER), "w", encoding="utf-8") as fh:
+        json.dump({"id": lid, "tag": tag}, fh)
+
+
+def _outdated(path: str, c: dict) -> bool:
+    """Hay una version fijada y la instalada por Bease es otra."""
+    if not c.get("pin"):
+        return False
+    try:
+        with open(os.path.join(path, MARKER), encoding="utf-8") as fh:
+            return str(json.load(fh).get("tag") or "") != c["pin"]["tag"]
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def _pinned_asset(c: dict) -> dict:
+    pin = c["pin"]
+    return {"url": "%s/%s/releases/download/%s/%s" % (c["host"], c["repo"], pin["tag"], c["asset"]),
+            "sha256": pin["sha256"], "tag": pin["tag"]}
 
 
 def _allowed(c: dict, vendor: str) -> bool:
@@ -474,19 +499,26 @@ def _adopt_saves(srv, sources: list[str], dest: str, storage: bool = False) -> N
             pass
 
 
-def _seed_beta_data(srv, dest: str) -> None:
-    """La beta usa su propia copia de partidas y ajustes (carpeta data junto a su exe): la 0.8.1 no se toca.
+def _seed_beta_data(srv, dest: str) -> bool:
+    """VODKA 0.9.x usa su propia copia de partidas y ajustes (carpeta data junto a su exe): la anterior no se toca.
     Si la copia falla, lanza la excepcion antes de instalar nada."""
     data = os.path.join(dest, "data")
     profile = os.path.join(data, "7952987A")
     if srv._has_progress(data):
-        return  # ya tiene progreso de la beta: se respeta
-    src = os.path.join(srv.vodka_dirs(srv.base_dir())[0], "7952987A")
+        return False  # ya tiene progreso propio: se respeta
+    # la carpeta en uso; si no tiene partidas, la de una VODKA anterior o la de LocalAppData
+    sources = [srv.vodka_dirs(srv.base_dir())[0]]
+    sources += [os.path.join(d, "data") for d in (_registry(srv).get("vodka"), srv.DEFAULT_VODKA) if d]
+    local = os.environ.get("LOCALAPPDATA")
+    sources += [os.path.join(local, "larp", "data")] if local else []
+    found = next((d for d in sources if _norm(d) != _norm(data) and srv._has_progress(d)), "")
+    src = os.path.join(found or sources[0], "7952987A")
     os.makedirs(profile, exist_ok=True)
     if os.path.isdir(os.path.join(src, "saves")):
         shutil.copytree(os.path.join(src, "saves"), os.path.join(profile, "saves"), dirs_exist_ok=True)
     if os.path.isfile(os.path.join(src, "settings.ini")):
         shutil.copy2(os.path.join(src, "settings.ini"), os.path.join(profile, "settings.ini"))
+    return bool(found)
 
 
 def auto_amd(srv) -> None:
@@ -560,7 +592,7 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
         return False, "Ya hay una descarga en curso."
     try:
         with tempfile.TemporaryDirectory(prefix="bease-launcher-") as tmp:
-            asset = _gitea_asset(srv, c) if c.get("host") else _release_asset(srv, c)
+            asset = _pinned_asset(c) if c.get("pin") else _gitea_asset(srv, c) if c.get("host") else _release_asset(srv, c)
             zpath = os.path.join(tmp, c["asset"])
             _download(srv, asset, zpath)
             if c["asset"].lower().endswith(".zip"):
@@ -570,10 +602,9 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
                 os.makedirs(src)
                 os.replace(zpath, os.path.join(src, c["exe"]))
             os.makedirs(dest, exist_ok=True)
-            if lid == "vodka-beta":
-                _seed_beta_data(srv, dest)
-            with open(os.path.join(dest, MARKER), "w", encoding="utf-8") as fh:
-                json.dump({"id": lid, "tag": asset["tag"]}, fh)
+            copied = lid == "vodka-beta" and _seed_beta_data(srv, dest)
+            # sin version hasta copiar todo: una actualizacion a medias sigue pidiendo actualizar
+            _mark(dest, lid, "")
             if lid == "vodka-beta":  # el paquete de shaders debe ser exactamente el de esta version
                 shutil.rmtree(os.path.join(dest, "shader-replace"), ignore_errors=True)
             for dp, _dns, fns in os.walk(src):
@@ -587,6 +618,7 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
                     if rel == "." and fn.lower() in KEEP and os.path.exists(target):
                         continue
                     shutil.copy2(os.path.join(dp, fn), target)
+            _mark(dest, lid, asset["tag"])
         _remember(srv, lid, dest)
         if lid == "bogdy":
             _seed_bogdy(srv)
@@ -619,8 +651,8 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
         if lid == "vodka-beta":
             if not libs_ok:
                 return False, "%s instalado, pero %s Se reintentará al pulsar Jugar." % (c["name"], libs_msg)
-            return True, ("%s %s instalado con sus librerías, con una copia de tus partidas y ajustes. "
-                          "Lo que juegues en la 0.9 no pasa a la 0.8.1." % (c["name"], asset["tag"]))
+            extra = ", con una copia de tus partidas y ajustes. Lo que juegues aquí no pasa a otras versiones" if copied else ""
+            return True, "%s instalado con sus librerías%s." % (c["name"], extra)
         if lid == "larp-mb":
             return True, ("%s %s instalado. Jugar desde Bease arranca su motor directo, sin abrir su launcher, con el lmb.toml y la "
                           "carpeta data de esa carpeta. Si tienes otra instalación de Larp, copia su lmb.toml y su data a la nueva. "
@@ -713,7 +745,7 @@ def remove(srv, lid: object) -> tuple[bool, str]:
         _BUSY.release()
     note = (" Copia de tus partidas, mods y configuración en %s." % saved) if saved else ""
     if active:
-        for other in CATALOG:
+        for other in sorted(CATALOG, key=lambda k: bool(CATALOG[k].get("hidden"))):  # la retirada, al final
             alt = _folder(srv, other) if other != lid else ""
             if alt and _norm(alt) != _norm(path):
                 _activate(srv, alt)

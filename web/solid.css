@@ -1255,7 +1255,7 @@ div.bease-row-msg { max-width: 240px; margin: 0; text-align: right; }
 /* ---------------- Novedades ---------------- */
 .version-pill { padding: 5px 11px; border: 1px solid var(--line); border-radius: 99px; background: var(--panel); font-size: 13.5px; color: var(--muted); }
 .version-pill strong { color: var(--text); }
-.upd-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.upd-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
 .upd-box { display: flex; flex-direction: column; min-width: 0; margin-bottom: 0; }
 .upd-box h4 { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 15.5px; }
 .upd-box p { margin-top: 2px; font-size: 14px; color: var(--muted); }

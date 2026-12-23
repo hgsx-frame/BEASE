@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.6.12</title>
+  <title>Bease · VODKA Control 0.6.13</title>
   <link rel="icon" type="image/png" href="assets/bease.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="anim.css">
@@ -129,7 +129,7 @@
         <span class="gold-text intro-edition">SNOW EDITION</span>
         <i class="gold-line"></i>
       </div>
-      <div class="intro-sub">VODKA CONTROL · 0.6.12</div>
+      <div class="intro-sub">VODKA CONTROL · 0.6.13</div>
       <div class="intro-bar"><i></i></div>
       <div class="intro-hint">clic para entrar</div>
     </div>
@@ -190,7 +190,7 @@
             <circle cx="12" cy="3.2" r="1.7" fill="#ffd45c"/>
           </svg>
         </span>
-        <span class="tb-ver" id="tbVer">v0.6.12 · Launcher —</span>
+        <span class="tb-ver" id="tbVer">v0.6.13 · Launcher —</span>
       </div>
       <div class="tb-drag" id="tbDrag" title="Arrastra la ventana"></div>
       <div class="tb-controls no-drag">
@@ -228,7 +228,7 @@
         </div>
         <div class="brand-text">
           <h1>BEASE</h1>
-          <span>VODKA CONTROL · v0.6.12</span>
+          <span>VODKA CONTROL · v0.6.13</span>
         </div>
       </div>
 
@@ -1225,20 +1225,12 @@
               <button class="btn btn-primary btn-mini" id="btnUpdBease" type="button" data-sfx="click" disabled>Descargar y aplicar</button>
             </div>
           </div>
-          <div class="upd-box" id="updVodka">
-            <h4>VODKA <span class="upd-ver" id="updVodkaVer">v—</span></h4>
-            <p>Instalador de VODKA 0.8.1 modificado (compatible AMD RDNA2+ experimental, sin overlay Bease). Se actualiza sobre tu carpeta de VODKA conservando mods, partidas y ajustes.</p>
-            <div class="upd-status" id="updVodkaStatus">Sin comprobar.</div>
-            <div class="card-actions">
-              <button class="btn btn-primary btn-mini" id="btnUpdVodka" type="button" data-sfx="click" disabled>Descargar y aplicar</button>
-            </div>
-          </div>
         </div>
         <div class="card glass update-card">
           <div class="update-row">
             <div class="setting-info">
               <strong>Buscar actualizaciones</strong>
-              <span>Comprueba si hay versiones nuevas de Bease y de VODKA en el repositorio de Bease.</span>
+              <span>Comprueba si hay una versión nueva de Bease.</span>
             </div>
             <button class="btn btn-primary btn-mini" id="btnCheckUpdates" type="button" data-sfx="click">
               <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>
@@ -1252,16 +1244,16 @@
         <div class="section-card glass" id="vodkaBox" style="margin:0 0 16px">
           <div class="card-head">
             <div>
-              <span class="kicker plain" style="margin-bottom:4px">VODKA 0.8.1 MODIFICADO · INSTALADOR</span>
-              <strong style="font-family:var(--display);font-size:16px">Instalar VODKA 0.8.1 (compatible AMD)</strong>
+              <span class="kicker plain" style="margin-bottom:4px">VODKA 0.9.1 · INSTALADOR</span>
+              <strong style="font-family:var(--display);font-size:16px">Instalar VODKA 0.9.1</strong>
             </div>
             <div class="head-actions">
               <button class="btn btn-ghost btn-mini" id="btnVodkaPickDest" type="button" data-sfx="click">Elegir carpeta…</button>
             </div>
           </div>
           <div class="card-actions" style="margin-top:0">
-            <input id="vodkaInstallDest" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta destino (por defecto, la del launcher actual)">
-            <button class="btn btn-primary btn-mini" id="btnVodkaInstall" type="button" data-sfx="click">Instalar / actualizar VODKA 0.8.1</button>
+            <input id="vodkaInstallDest" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta nueva o vacía (opcional)">
+            <button class="btn btn-primary btn-mini" id="btnVodkaInstall" type="button" data-sfx="click">Instalar VODKA 0.9.1</button>
           </div>
           <div class="upd-status" id="vodkaInstallStatus" style="margin-top:9px"></div>
           <div class="mini-note" id="vodkaInstallNote" style="margin-top:6px"></div>
@@ -1288,7 +1280,7 @@
       <span class="foot-brand">BEASE</span>
       <span class="foot-gold gold-text">VODKA CONTROL</span>
       <span class="dot-sep"></span>
-      <span id="footVersion">v0.6.12</span>
+      <span id="footVersion">v0.6.13</span>
       <span class="dot-sep"></span>
       <span id="footVodka">Launcher —</span>
       <span class="dot-sep"></span>
@@ -1543,17 +1535,17 @@
           <details class="raw-card glass-soft" id="wizInstallBox" style="margin-top:4px">
             <summary>
               <span class="raw-ico"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg></span>
-              <span class="raw-summary-text"><strong>Instalar VODKA 0.8.1 (compatible AMD)</strong><small id="wizInstallSummary">Comprobando si Bease incluye VODKA…</small></span>
+              <span class="raw-summary-text"><strong>Instalar VODKA 0.9.1</strong><small id="wizInstallSummary">Comprobando VODKA…</small></span>
               <span class="raw-chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
             </summary>
             <div class="raw-body">
               <div class="wiz-input-row">
-                <input class="wiz-input" id="wizInstallDest" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta donde instalar VODKA 0.8.1">
+                <input class="wiz-input" id="wizInstallDest" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta nueva o vacía (opcional)">
                 <button class="btn btn-ghost btn-mini" type="button" data-browse="dest" data-sfx="click">Examinar…</button>
               </div>
               <div class="card-actions">
-                <button class="btn btn-primary btn-mini" id="btnWizInstall" type="button" data-sfx="click">Instalar / actualizar VODKA 0.8.1</button>
-                <span class="mini-note" id="wizInstallNote">Copia VODKA 0.8.1 modificado con runtimes (D3D12, DLSS, FSR, Streamline, MFG, SDL3) y crea los dos lanzadores. Soporte AMD RDNA2+ experimental; sin overlay Bease.</span>
+                <button class="btn btn-primary btn-mini" id="btnWizInstall" type="button" data-sfx="click">Instalar VODKA 0.9.1</button>
+                <span class="mini-note" id="wizInstallNote">Se descarga la 0.9.1 oficial, comprobando su SHA-256, con una copia de tus partidas y ajustes.</span>
               </div>
             </div>
           </details>

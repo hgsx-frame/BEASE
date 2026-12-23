@@ -242,6 +242,7 @@
   let modsState = null;
   let modsLoaded = false;
   let vodkaStatus = null;
+  let vodkaLatest = null;  // la VODKA que se ofrece (entrada del catalogo de launchers)
   let wizard = { open: false, step: 0, first: false, theme: 'light-blue', font: SOLID ? 'clara' : 'snow', sound: SOLID ? 'suave' : 'snow', preset: null, origGta: '', origVodka: '', origSaves: '', savesTouched: false, packUltimate: false, packVice: false, packsTouched: false, hw: null };
   let wizInited = false;
 
@@ -323,14 +324,12 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.12';
+      const v = (state && state.version) ? state.version : '0.6.13';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
     const fv = $('#footVodka');
     if (fv && fv.textContent !== label) fv.textContent = label;
-    const uv = $('#updVodkaVer');
-    if (uv) uv.textContent = 'v' + (ver || '—');
     const sub = $('#btnLaunch .btn-labels small');
     if (sub && !launching) {
       const s = SOLID ? label : label + ' · clima dinámico';
@@ -1085,7 +1084,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.12' : 'Bease · VODKA Control 0.6.12';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.13' : 'Bease · VODKA Control 0.6.13';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -2735,69 +2734,40 @@
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + (r.version || '—');
     renderChangelog(r.changelog || []);
     setUpdateStatus((r.config && r.config.manifest_url)
-      ? 'Pulsa «Buscar actualizaciones» para comprobar si hay versiones nuevas de Bease y de VODKA.'
+      ? 'Pulsa «Buscar actualizaciones» para comprobar si hay una versión nueva de Bease.'
       : 'Este paquete no tiene canal de actualizaciones configurado.', '');
     const note = $('#updNote');
-    if (note) note.textContent = 'Bease comprueba Bease y VODKA en el mismo manifiesto. Las actualizaciones se descargan en la carpeta de datos y se aplican conservando tus ajustes, mods y partidas.';
+    if (note) note.textContent = 'Las actualizaciones de Bease se descargan en la carpeta de datos y se aplican conservando tus ajustes, mods y partidas.';
   }
 
   let lastCheck = null;
 
-  // VODKA sale de tu repo (version.json) cuando ofrece algo más nuevo que lo instalado (y no más viejo que lo incluido en Bease).
-  let repoVodkaFailed = '';
-  function repoVodkaUpdate(check, installed) {
-    const r = check && check.vodka;
-    const p = vodkaStatus && vodkaStatus.payload;
-    const bundled = (p && p.available && p.version) || '';
-    if (!r || !r.latest || !r.download_url || !installed || r.download_url === repoVodkaFailed) return null;
-    if (versionAtLeast(installed, r.latest) || (bundled && !versionAtLeast(r.latest, bundled))) return null;
-    return { ...r, current: installed, behind: true };
-  }
-
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.12';
-    const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
-    const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
+    const curB = (state && state.version) || (check && check.current) || '0.6.13';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');
     if (tb) tb.textContent = 'v' + curB + ' · ' + launcherLabel();
     const box = (which, cur, info) => {
-      const st = $(which === 'bease' ? '#updBeaseStatus' : '#updVodkaStatus');
-      const btn = $(which === 'bease' ? '#btnUpdBease' : '#btnUpdVodka');
+      const st = $('#updBeaseStatus');
+      const btn = $('#btnUpdBease');
       if (!st) return;
-      if (!info || !info.latest || (which === 'bease' && !check)) {
+      if (!info || !info.latest || !check) {
         st.className = 'upd-status'; st.textContent = 'Sin comprobar.';
-        if (btn) { btn.disabled = true; if (info && info.local) btn.textContent = 'Instalar VODKA incluida'; }
+        if (btn) btn.disabled = true;
         return;
       }
       if (info.behind) {
         st.className = 'upd-status available';
-        st.innerHTML = info.local
-          ? 'Bease incluye <strong>VODKA v' + escapeHtml(info.latest) + '</strong> (tienes v' + escapeHtml(cur) + ').'
-          : 'Nueva versión <strong>v' + escapeHtml(info.latest) + '</strong> disponible (tienes v' + escapeHtml(cur) + ').' + (info.notes ? ' ' + escapeHtml(info.notes) : '');
-        if (btn) {
-          if (which === 'vodka' && !info.local) btn.textContent = 'Descargar y aplicar';
-          btn.disabled = info.local ? !!(state && state.game_running) : (!info.download_url || (which === 'vodka' && !!(state && state.game_running)));
-          if (info.local) btn.textContent = 'Instalar VODKA ' + info.latest;
-        }
+        st.innerHTML = 'Nueva versión <strong>v' + escapeHtml(info.latest) + '</strong> disponible (tienes v' + escapeHtml(cur) + ').' + (info.notes ? ' ' + escapeHtml(info.notes) : '');
+        if (btn) btn.disabled = !info.download_url;
       } else {
         st.className = 'upd-status good';
-        st.textContent = info.local ? ('Al día · VODKA v' + cur + ' (incluye v' + info.latest + (info.repo ? '; tu repo ofrece v' + info.repo : '') + ').') : ('Al día · v' + cur + ' (el repositorio ofrece v' + info.latest + ').');
-        if (btn) { btn.disabled = true; if (info.local) btn.textContent = 'Reinstalar VODKA ' + info.latest; }
+        st.textContent = 'Al día · v' + cur + ' (el repositorio ofrece v' + info.latest + ').';
+        if (btn) btn.disabled = true;
       }
     };
     box('bease', curB, check && check.bease);
-    const p = vodkaStatus && vodkaStatus.payload;
-    const pVer = p && p.version;
-    const vInfo = repoVodkaUpdate(check, curV) || (p && p.available
-      ? { latest: pVer, current: curV, behind: !versionAtLeast(curV, pVer), local: true, repo: check && check.vodka && check.vodka.latest }
-      : check && check.vodka);
-    if (vodkaStatus && vodkaStatus.foreign) {
-      const st = $('#updVodkaStatus'), btn = $('#btnUpdVodka');
-      if (st) { st.className = 'upd-status'; st.textContent = 'Ahora usas ' + vodkaStatus.foreign + '. Se actualiza desde Launchers.'; }
-      if (btn) btn.disabled = true;
-    } else box('vodka', curV || '—', vInfo);
   }
 
   async function loadUpdatesData() {
@@ -2810,7 +2780,7 @@
     if (!url) { setUpdateStatus('Este paquete no tiene canal de actualizaciones configurado.', 'bad'); sfx('error'); return; }
     const btn = $('#btnCheckUpdates');
     if (btn) btn.disabled = true;
-    setUpdateStatus('Buscando actualizaciones de Bease y VODKA…', '');
+    setUpdateStatus('Buscando actualizaciones de Bease…', '');
     const r = await api('/api/update/check', 'POST', { manifest_url: url });
     if (btn) btn.disabled = false;
     if (!r || !r.ok) {
@@ -2825,28 +2795,21 @@
     lastCheck = r;
     renderUpdBoxes(r);
     renderHomeNotices();
-    repoVodkaFailed = '';
-    renderUpdBoxes(r);
     if (!r.latest) { setUpdateStatus('El manifiesto no indica ninguna versión.', 'bad'); sfx('error'); return; }
     const bBehind = !!(r.bease && r.bease.behind);
-    const bundledVodka = !!(vodkaStatus && vodkaStatus.payload && vodkaStatus.payload.available);
-    const vBehind = bundledVodka ? !!repoVodkaUpdate(r, launcherVersionFromState() || r.vodka.current) : !!(r.vodka && r.vodka.behind);
-    if (bBehind || vBehind) {
-      let html = '';
-      if (bBehind) html += 'Bease: nueva versión <strong>v' + escapeHtml(r.bease.latest) + '</strong> (tienes v' + escapeHtml(r.bease.current) + '). ';
-      if (vBehind) html += 'VODKA: nueva versión <strong>v' + escapeHtml(r.vodka.latest) + '</strong> (tienes v' + escapeHtml(r.vodka.current) + '). ';
-      const hasLinks = (bBehind && r.bease.download_url) || (vBehind && r.vodka.download_url);
-      html += hasLinks ? 'Usa «Descargar y aplicar» en la tarjeta correspondiente.' : 'El manifiesto aún no incluye enlace de descarga.';
+    if (bBehind) {
+      let html = 'Bease: nueva versión <strong>v' + escapeHtml(r.bease.latest) + '</strong> (tienes v' + escapeHtml(r.bease.current) + '). ';
+      html += r.bease.download_url ? 'Usa «Descargar y aplicar» en la tarjeta correspondiente.' : 'El manifiesto aún no incluye enlace de descarga.';
       setUpdateStatus(html, 'available', true);
       sfx('sparkle');
     } else {
-      setUpdateStatus('Estás al día · Bease v' + escapeHtml(r.current) + ' y VODKA v' + escapeHtml((r.vodka && r.vodka.current) || '—') + ' (el repositorio ofrece Bease v' + escapeHtml(r.latest) + ').', 'good');
+      setUpdateStatus('Estás al día · Bease v' + escapeHtml(r.current) + ' (el repositorio ofrece Bease v' + escapeHtml(r.latest) + ').', 'good');
       sfx('toggleOn');
     }
   }
 
   function setBoxStatus(which, text, cls) {
-    const st = $(which === 'bease' ? '#updBeaseStatus' : '#updVodkaStatus');
+    const st = $('#updBeaseStatus');
     if (!st) return;
     st.className = 'upd-status' + (cls ? ' ' + cls : '');
     st.textContent = text;
@@ -2880,58 +2843,6 @@
         setTimeout(() => { api('/api/shutdown', 'POST', {}); }, 2500);
         toast(ap.message || 'Bease se reiniciará para actualizarse.', 'good');
         sfx('sparkle');
-      },
-    });
-  }
-
-  function applyVodkaUpdate() {
-    const repo = repoVodkaUpdate(lastCheck, launcherVersionFromState() || (lastCheck && lastCheck.vodka && lastCheck.vodka.current));
-    if (!repo && vodkaStatus && vodkaStatus.payload && vodkaStatus.payload.available) {
-      installVodkaFrom('#__vodka_update_box__', '#btnUpdVodka');
-      return;
-    }
-    const info = repo || (lastCheck && lastCheck.vodka);
-    if (!info || !info.behind || !info.download_url) { toast('No hay una actualización de VODKA disponible.', 'bad'); sfx('error'); return; }
-    if (state && state.game_running) { toast('Cierra VODKA antes de actualizarlo.', 'bad'); sfx('error'); return; }
-    openModal({
-      title: 'Actualizar VODKA a v' + info.latest,
-      text: 'Se descargará VODKA v' + info.latest + ' y se aplicará sobre tu carpeta actual. Se conservan ajustes, lanzadores, mods y partidas; vodka.exe se guarda antes como copia .bak-bease.' + rawDraftWarningText(),
-      confirm: 'Descargar y actualizar', cancel: 'Cancelar',
-      onConfirm: async () => {
-        const btn = $('#btnUpdVodka'); if (btn) btn.disabled = true;
-        setBoxStatus('vodka', 'Descargando VODKA v' + info.latest + '…', '');
-        sfx('save');
-        const dl = await api('/api/update/download', 'POST', { target: 'vodka', url: info.download_url });
-        if (!dl || !dl.ok) {
-          repoVodkaFailed = info.download_url;
-          if (btn) btn.disabled = false;
-          renderUpdBoxes(lastCheck);
-          setBoxStatus('vodka', 'No se pudo descargar: ' + ((dl && dl.error) || 'error') + '.', 'bad');
-          toast((dl && dl.error) || 'No se pudo descargar VODKA.', 'bad'); sfx('error'); return;
-        }
-        setBoxStatus('vodka', 'Aplicando VODKA v' + info.latest + '…', '');
-        const ap = await api('/api/vodka/apply_update', 'POST', { path: dl.path });
-        if (!ap || !ap.ok) {
-          setBoxStatus('vodka', 'No se pudo aplicar: ' + ((ap && ap.error) || 'error') + '.', 'bad');
-          if (btn) btn.disabled = false;
-          toast((ap && ap.error) || 'No se pudo aplicar VODKA.', 'bad'); sfx('error'); return;
-        }
-        setBoxStatus('vodka', ap.message || 'VODKA actualizado.', 'good');
-        toast(ap.message || 'VODKA actualizado.', 'good');
-        sfx('sparkle');
-        await refreshState(true);
-        await loadVodkaStatus();
-        loadMods(); loadSaves();
-        if (lastCheck) {
-          const ver = ap.version || info.latest;
-          lastCheck.vodka = { ...info, current: ver, latest: ver, behind: false };
-          renderUpdBoxes(lastCheck);
-          let okMsg = 'VODKA actualizado a v' + escapeHtml(ver) + '. Se conservan tus ajustes, mods y partidas.';
-          if (lastCheck.bease && lastCheck.bease.behind) {
-            okMsg += ' Bease: nueva versión <strong>v' + escapeHtml(lastCheck.bease.latest) + '</strong> (tienes v' + escapeHtml(lastCheck.bease.current) + '); usa «Descargar y aplicar» en su tarjeta.';
-          }
-          setUpdateStatus(okMsg, 'good', true);
-        }
       },
     });
   }
@@ -3035,7 +2946,6 @@
   function initUpdatesEvents() {
     const b = $('#btnCheckUpdates'); if (b) b.addEventListener('click', checkUpdates);
     const bb = $('#btnUpdBease'); if (bb) bb.addEventListener('click', applyBeaseUpdate);
-    const vv = $('#btnUpdVodka'); if (vv) vv.addEventListener('click', applyVodkaUpdate);
   }
 
   // ------------------------------------------------------------------ carpeta del launcher
@@ -3720,12 +3630,11 @@
     if (lastCheck && lastCheck.bease && lastCheck.bease.behind) {
       items.push({ text: 'Actualización de Bease disponible: v' + lastCheck.bease.latest + '.', tab: 'updates', kind: 'info' });
     }
-    const payload = vodkaStatus && vodkaStatus.payload;
-    const curV = launcherVersionFromState() || '';
     const wl = vodkaStatus && vodkaStatus.launcher;
     const external = !!(wl && wl.found && !wl.managed); // launcher propio: no se le insiste
-    if (!external && payload && payload.available && payload.version && !versionAtLeast(curV, payload.version)) {
-      items.push({ text: 'VODKA incluida v' + payload.version + ' sin instalar.', tab: SOLID ? 'launchers' : 'updates', kind: 'info' });
+    const v = vodkaLatest;
+    if (v && v.compatible && (v.outdated || (!external && !v.installed))) {
+      items.push({ text: v.name + (v.outdated ? ' disponible: actualiza.' : ' sin instalar.'), tab: SOLID ? 'launchers' : 'updates', kind: 'info' });
     }
     const mm = state && (state.menyoo || (onlineState && onlineState.menyoo));
     if (mm && mm.installed === false) {
@@ -4286,7 +4195,7 @@
     const notes = Array.isArray(a.notes) ? a.notes.filter(Boolean) : [];
     const noteTxt = notes.length ? notes.join(' · ') : 'Soporte AMD experimental. Empieza con FSR y frame generation off; el cristal del coche puede requerir LARP_AMD_GLASS_PREPASS=0.';
     const extra = (a.supported === false)
-      ? '<div class="amd-warn" role="alert">VODKA 0.8.1 requiere Radeon RX 6000+ y 8 GB VRAM.</div>'
+      ? '<div class="amd-warn" role="alert">VODKA requiere Radeon RX 6000+ y 8 GB VRAM.</div>'
       : '';
     return '<div class="amd-home" data-amd-supported="' + (a.supported === false ? 'false' : 'true') + '">' +
       '<span class="amd-badge" title="' + escapeHtml(a.rdna || 'RDNA2+') + '">AMD RDNA2+ · experimental</span>' +
@@ -6084,8 +5993,10 @@
     const r = await api('/api/vodka/status');
     if (!r || !r.ok) { vodkaStatus = null; renderVodkaStatus((r && r.error) || ''); return null; }
     vodkaStatus = r;
+    const list = await api('/api/launchers');
+    vodkaLatest = ((list && list.items) || []).find(x => x.id === 'vodka-beta') || null;
     renderVodkaStatus();
-    if ($('#updVodkaStatus')) renderUpdBoxes(lastCheck);
+    renderUpdBoxes(lastCheck);
     renderHomeNotices();
     return r;
   }
@@ -6097,94 +6008,60 @@
     return [];
   }
 
+  function vodkaLabel() {
+    const v = vodkaLatest;
+    if (!v) return 'VODKA';
+    return (!v.installed ? 'Instalar ' : v.outdated ? 'Actualizar a ' : 'Reinstalar ') + v.name;
+  }
+
   function renderVodkaStatus(err) {
-    const st = $('#vodkaInstallStatus'), note = $('#vodkaInstallNote'), btn = $('#btnVodkaInstall'), dest = $('#vodkaInstallDest');
-    const wizSum = $('#wizInstallSummary'), wizDest = $('#wizInstallDest'), wizBtn = $('#btnWizInstall'), wizNote = $('#wizInstallNote');
-    if (!vodkaStatus) {
-      if (st) st.textContent = err ? ('No se pudo consultar VODKA: ' + err) : 'Comprobando VODKA incluido…';
+    const st = $('#vodkaInstallStatus'), note = $('#vodkaInstallNote'), btn = $('#btnVodkaInstall');
+    const wizSum = $('#wizInstallSummary'), wizBtn = $('#btnWizInstall');
+    const v = vodkaLatest;
+    if (!v) {
+      if (st) st.textContent = err ? ('No se pudo consultar VODKA: ' + err) : 'Comprobando VODKA…';
       return;
     }
-    const p = vodkaStatus.payload || {};
-    const running = !!(vodkaStatus.game_running || (state && state.game_running));
-    const target = vodkaStatus.target || '';
-    const vcur = vodkaStatus.installed_version || '';
-    const pVer = p.version || '—';
-    const oldPayload = !versionAtLeast(p.version || '', '0.8.1');
-    const newer = !!(vcur && p.version && !versionAtLeast(p.version, vcur));
-    if (!p.available) {
-      if (st) { st.className = 'upd-status bad'; st.textContent = 'Este paquete de Bease no incluye la carpeta «vodka» con VODKA.'; }
-      if (wizSum) wizSum.textContent = 'Este paquete no incluye VODKA (falta la carpeta vodka).';
-      if (btn) btn.disabled = true;
-      if (wizBtn) wizBtn.disabled = true;
-      return;
-    }
-    // con otro launcher activo (beta, RDNA, Tequila…) la 0.8.1 no se copia encima
-    const foreign = vodkaStatus.foreign || '';
-    if (foreign && !((dest && dest.value.trim()) || (wizDest && wizDest.value.trim()))) {
-      const msg = 'Ahora usas ' + foreign + '. Para volver a VODKA 0.8.1 pulsa «Usar» en Launchers.';
-      if (st) { st.className = 'upd-status'; st.textContent = msg; }
-      if (wizSum) wizSum.textContent = msg;
-      if (btn) btn.disabled = true;
-      if (wizBtn) wizBtn.disabled = true;
-      return;
-    }
-    const sizeMb = Math.round((p.size || 0) / 1048576);
-    const rts = vodkaRuntimeList(p);
-    const rtTxt = rts.length ? rts.join(', ') : 'D3D12, DLSS, FSR, Streamline, MFG, SDL3';
-    const launchers = vodkaStatus.launchers || (vodkaStatus.launcher && vodkaStatus.launcher.launchers) || {};
-    const upToDate = !oldPayload && versionAtLeast(vcur, pVer) && launchers.x !== false;
-    if (st) {
-      const warns = [];
-      if (oldPayload) warns.push('Aviso: payload antiguo VODKA ' + pVer + '; se esperaba VODKA 0.8.1 o posterior.');
-      if (p.amd_ready === false) warns.push('Aviso: faltan runtimes para AMD.');
-      const head = warns.length ? warns.join(' ') + ' ' : '';
-      st.className = 'upd-status ' + (warns.length ? 'bad' : (upToDate ? 'good' : 'available'));
-      st.textContent = head + 'Bease incluye VODKA ' + pVer + ' (' + sizeMb + ' MB, ' + (p.files || 0) + ' archivos). Runtimes: ' + rtTxt +
-        '. Compatible AMD Radeon RX 6000+ RDNA2+ (experimental); sin overlay Bease. ' +
-        (vcur ? 'En tu carpeta hay VODKA ' + vcur + (upToDate ? ' (al día).' : ' — pulsa instalar para ponerlo al día.') : 'No hay VODKA instalado en la carpeta actual.') +
-        (running ? ' Cierra VODKA para instalar.' : '');
-    }
-    if (note) note.textContent = 'Copia VODKA ' + pVer + ' modificado con runtimes (D3D12/DLSS/FSR/Streamline/MFG/SDL3: ' + rtTxt + ') y shaders; crea los dos lanzadores (Series X con --stream-budget 2600 y Series S con 3200). En AMD RDNA2+ el soporte es experimental (empieza con FSR y frame generation off); no incluye overlay Bease. Si ya existe vodka.exe se guarda antes como vodka.exe.bak-bease-<fecha>.';
-    if (btn) { btn.disabled = running; btn.textContent = newer ? 'Volver a VODKA ' + pVer : upToDate ? 'Reinstalar VODKA ' + pVer : 'Instalar / actualizar VODKA ' + pVer; }
-    if (wizSum) wizSum.textContent = 'Incluido: VODKA ' + pVer + ' modificado · ' + sizeMb + ' MB · ' + (p.files || 0) + ' archivos · runtimes: ' + rtTxt + ' · AMD RDNA2+ experimental · sin overlay Bease.' + (oldPayload ? ' Aviso: payload antiguo.' : '');
-    if (wizBtn) { wizBtn.disabled = running; wizBtn.textContent = newer ? 'Volver a VODKA ' + pVer : upToDate ? 'Reinstalar VODKA ' + pVer : 'Instalar / actualizar VODKA ' + pVer; }
-    if (wizNote) wizNote.textContent = running ? 'VODKA está abierto: ciérralo para instalar.' : 'Se copia VODKA ' + pVer + ' modificado en la carpeta indicada (o en la del launcher actual) con runtimes D3D12/DLSS/FSR/Streamline/MFG/SDL3 y se crean los lanzadores Series X y Series S. Sin overlay Bease; AMD RDNA2+ experimental.';
+    const running = !!((vodkaStatus && vodkaStatus.game_running) || (state && state.game_running));
+    let text, cls = 'available';
+    if (!v.installed) text = v.name + ' sin instalar. Se descarga con sus librerías.';
+    else if (v.outdated) text = 'Tienes una versión anterior de VODKA: pulsa actualizar.';
+    else if (v.active) { text = v.name + ' instalada y en uso.'; cls = 'good'; }
+    else { text = v.name + ' instalada. Pulsa «Usar» en Launchers para jugar con ella.'; cls = ''; }
+    if (running) text += ' Cierra VODKA para instalar.';
+    if (st) { st.className = 'upd-status ' + cls; st.textContent = text; }
+    if (note) note.textContent = 'NVIDIA RTX probado; en AMD Radeon RX 6000 o superior es experimental según su autor. Usa su propia copia de tus partidas y ajustes.';
+    if (wizSum) wizSum.textContent = text;
+    [btn, wizBtn].forEach(b => { if (b) { b.disabled = running || !v.compatible || !!launcherBusy; b.textContent = vodkaLabel(); } });
   }
 
   function installVodkaFrom(destSel, btnSel) {
-    if (!vodkaStatus || !(vodkaStatus.payload && vodkaStatus.payload.available)) { toast('Este paquete de Bease no incluye VODKA.', 'bad'); sfx('error'); return; }
+    const v = vodkaLatest;
+    if (!v) { toast('No se pudo consultar VODKA.', 'bad'); sfx('error'); return; }
     if (state && state.game_running) { toast('Cierra VODKA antes de instalar.', 'bad'); sfx('error'); return; }
     const destInp = $(destSel);
     const dest = destInp ? destInp.value.trim() : '';
-    const target = dest || (vodkaStatus && vodkaStatus.target) || '';
-    const p = vodkaStatus.payload || {};
-    const pVer = p.version || '—';
-    const rts = vodkaRuntimeList(p);
-    const rtTxt = rts.length ? rts.join(', ') : 'D3D12, DLSS, FSR, Streamline, MFG, SDL3';
-    const have = vodkaStatus.installed_version || '';
-    const downgrade = !dest && have && p.version && !versionAtLeast(p.version, have)
-      ? 'Atención: en tu carpeta hay VODKA ' + have + ', más nuevo. Esto lo baja a ' + pVer + '.\n\n' : '';
     openModal({
-      title: 'Instalar VODKA ' + pVer + ' desde Bease',
-      text: downgrade + 'Se copiarán ' + (p.files || 0) + ' archivos (' + Math.round((p.size || 0) / 1048576) + ' MB) en:\n' + target + '\n\nIncluye runtimes (' + rtTxt + '). Compatible con AMD Radeon RX 6000+ RDNA2+ (experimental); no incluye overlay Bease. Se crean los lanzadores «Abrir VODKA (Series X).cmd» y «Abrir VODKA.cmd». Si ya existe vodka.exe se guarda una copia .bak-bease antes. Tus mods, partidas y ajustes no se tocan.',
-      confirm: 'Instalar VODKA ' + pVer, cancel: 'Cancelar',
+      title: vodkaLabel(),
+      text: 'Se descargará ' + v.name + ' de ' + v.site + ', comprobando su SHA-256, y sus librerías. ' + (dest ? 'Carpeta: ' + dest + '. ' : '') +
+        'Usa una copia de tus partidas y ajustes; tus mods no se tocan.',
+      confirm: vodkaLabel(), cancel: 'Cancelar',
       onConfirm: async () => {
+        if (launcherBusy) return;
         const btn = $(btnSel);
         if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Instalando VODKA…'; }
+        launcherBusy = v.id;
         sfx('save');
-        const r = await api('/api/vodka/install', 'POST', { dest });
-        if (btn) { btn.disabled = false; }
-        if (!r || !r.ok) {
-          toast((r && r.message) || 'No se pudo instalar VODKA.', 'bad'); sfx('error');
-          await loadVodkaStatus();
-          return;
-        }
-        toast(r.message || 'VODKA instalado.', 'good'); sfx('sparkle');
+        const r = await api('/api/launchers/install', 'POST', { id: v.id, dest });
+        launcherBusy = '';
+        const ok = !!(r && r.ok);
+        toast((r && (r.message || r.error)) || 'No se pudo instalar VODKA.', ok ? 'good' : 'bad'); sfx(ok ? 'sparkle' : 'error');
         await loadVodkaStatus();
+        await loadLaunchers();
         await refreshConfig();
         await refreshState(true);
-        if (destInp) destInp.value = '';
-        if (wizard.open) fillWizardFromCfg();
+        if (ok && destInp) destInp.value = '';
+        if (ok && wizard.open) fillWizardFromCfg();
       },
     });
   }
@@ -6206,7 +6083,7 @@
     }
     else {
       if (!x.active) actions += btn('select', 'Usar', 'btn-primary', !x.compatible);
-      if (x.updatable) actions += btn('install', 'Actualizar', 'btn-ghost', !x.compatible);
+      if (x.updatable) actions += btn('install', x.outdated ? 'Actualizar' : 'Reinstalar', x.outdated ? 'btn-primary' : 'btn-ghost', !x.compatible);
       if (x.removable) actions += btn('remove', 'Eliminar', 'btn-ghost', false);
     }
     return '<div class="wiz-launcher"><div><strong>' + escapeHtml(x.name) + '</strong> ' + tags +

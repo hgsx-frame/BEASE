@@ -402,6 +402,28 @@
  "CONFIG LIBRE · ESTILO F10": "FREE CONFIG · F10 STYLE",
  "Modificados": "Modified",
  "Exportar logs": "Export logs",
+    "Pulsa «Buscar actualizaciones» para comprobar si hay una versión nueva de Bease.": "Press “Check for updates” to see if there is a new version of Bease.",
+    "Las actualizaciones de Bease se descargan en la carpeta de datos y se aplican conservando tus ajustes, mods y partidas.": "Bease updates download to the data folder and keep your settings, mods and saves.",
+    "Buscando actualizaciones de Bease…": "Checking for Bease updates…",
+    "Instalar VODKA 0.9.1": "Install VODKA 0.9.1",
+    "Actualizar a VODKA 0.9.1": "Update to VODKA 0.9.1",
+    "Reinstalar VODKA 0.9.1": "Reinstall VODKA 0.9.1",
+    "VODKA 0.9.1 · INSTALADOR": "VODKA 0.9.1 · INSTALLER",
+    "Carpeta nueva o vacía (opcional)": "New or empty folder (optional)",
+    "La versión oficial de skuza, descargada y comprobada por Bease.": "skuza's official release, downloaded and verified by Bease.",
+    "Comprobando VODKA…": "Checking VODKA…",
+    "Comprueba si hay una versión nueva de Bease.": "Checks whether there is a new version of Bease.",
+    "VODKA 0.9.1 sin instalar. Se descarga con sus librerías.": "VODKA 0.9.1 is not installed. It downloads with its libraries.",
+    "Tienes una versión anterior de VODKA: pulsa actualizar.": "You have an older VODKA: press update.",
+    "VODKA 0.9.1 instalada y en uso.": "VODKA 0.9.1 installed and in use.",
+    "VODKA 0.9.1 instalada. Pulsa «Usar» en Launchers para jugar con ella.": "VODKA 0.9.1 installed. Press “Use” in Launchers to play with it.",
+    "NVIDIA RTX probado; en AMD Radeon RX 6000 o superior es experimental según su autor. Usa su propia copia de tus partidas y ajustes.": "Tested on NVIDIA RTX; experimental on AMD Radeon RX 6000 or newer according to its author. It uses its own copy of your saves and settings.",
+    "Se descarga la 0.9.1 oficial, comprobando su SHA-256, con una copia de tus partidas y ajustes.": "Downloads the official 0.9.1, verifying its SHA-256, with a copy of your saves and settings.",
+    "VODKA 0.9.1 oficial de skuza. NVIDIA RTX probado; AMD Radeon RX 6000 o superior es experimental según su autor. Usa una copia de tus partidas.": "skuza's official VODKA 0.9.1. NVIDIA RTX tested; AMD Radeon RX 6000 or newer is experimental according to its author. Uses a copy of your saves.",
+    "Reinstalar": "Reinstall",
+    "VODKA requiere Radeon RX 6000+ y 8 GB VRAM.": "VODKA requires Radeon RX 6000+ and 8 GB VRAM.",
+    "VODKA 0.9.1 sin instalar.": "VODKA 0.9.1 not installed.",
+    "VODKA 0.9.1 disponible: actualiza.": "VODKA 0.9.1 available: update.",
     "Menú del juego como Bease": "Game menu matches Bease",
     "Mismo color y sonidos al abrir el juego.": "Same colour and sounds when the game starts.",
     "Crear sala por relay": "Host through relay",
@@ -1944,7 +1966,12 @@
     [new RegExp("^(.+) \\((.+)\\) detectado en esta carpeta\\. Lanzar y editar ajustes usará este launcher\\.$"), "$1 ($2) detected in this folder. Launching and editing settings will use this launcher."],
     [new RegExp("^SixM rechazó la entrada al servidor\\. El servicio de SixM respondió HTTP (.*?)\\.$"), "SixM rejected admission to the server. The SixM service replied HTTP $1."],
     [new RegExp("^(.+) tardó demasiado en aparecer\\. Revisa el lanzador o espera unos segundos\\.$"), "$1 took too long to appear. Check the launcher or wait a few seconds."],
-    [new RegExp("^Aviso: payload antiguo VODKA (\\S+); se esperaba VODKA 0\\.8\\.1 o posterior\\. (.+)$"), "Warning: old VODKA $1 payload; VODKA 0.8.1 or later was expected. $2"],
+    [new RegExp("^Se descargará (.+?) de (.+?), comprobando su SHA-256, y sus librerías\\. Carpeta: (.+)\\. Usa una copia de tus partidas y ajustes; tus mods no se tocan\\.$"), "$1 will be downloaded from $2, verifying its SHA-256, with its libraries. Folder: $3. It uses a copy of your saves and settings; your mods are not touched."],
+    [new RegExp("^Se descargará (.+?) de (.+?), comprobando su SHA-256, y sus librerías\\. Usa una copia de tus partidas y ajustes; tus mods no se tocan\\.$"), "$1 will be downloaded from $2, verifying its SHA-256, with its libraries. It uses a copy of your saves and settings; your mods are not touched."],
+    [new RegExp("^(.+) sin instalar\\. Se descarga con sus librerías\\. Cierra VODKA para instalar\\.$"), "$1 is not installed. It downloads with its libraries. Close VODKA to install."],
+    [new RegExp("^Tienes una versión anterior de VODKA: pulsa actualizar\\. Cierra VODKA para instalar\\.$"), "You have an older VODKA: press update. Close VODKA to install."],
+    [new RegExp("^(.+) instalada y en uso\\. Cierra VODKA para instalar\\.$"), "$1 installed and in use. Close VODKA to install."],
+    [new RegExp("^(.+) instalada\\. Pulsa «Usar» en Launchers para jugar con ella\\. Cierra VODKA para instalar\\.$"), "$1 installed. Press “Use” in Launchers to play with it. Close VODKA to install."],
     [new RegExp("^(.*?) (.*?) instalado\\. Abre su launcher una vez para bajar runtimes y shaders\\.$"), "$1 $2 installed. Open its launcher once to download runtimes and shaders."],
     [new RegExp("^La copia preparada de SixM no tiene el ejecutable del host \\((.*?)\\.exe\\)\\.$"), "The prepared SixM copy does not have the host executable ($1.exe)."],
     [new RegExp("^Atención: en tu carpeta hay VODKA (\\S+), más nuevo\\. Esto lo baja a (\\S+)\\.$"), "Warning: your folder has VODKA $1, which is newer. This downgrades it to $2."],
@@ -2019,7 +2046,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.12', en: 'Bease · VODKA Control 0.6.12' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.13', en: 'Bease · VODKA Control 0.6.13' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

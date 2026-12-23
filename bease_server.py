@@ -4917,8 +4917,8 @@ def _amd_block(hw: dict | None = None) -> dict:
             ]
         else:
             notes = [
-                _t("VODKA 0.8.1 requiere Radeon RX 6000+ y 8 GB de VRAM",
-                   "VODKA 0.8.1 requires Radeon RX 6000+ and 8 GB VRAM"),
+                _t("VODKA requiere Radeon RX 6000+ y 8 GB de VRAM",
+                   "VODKA requires Radeon RX 6000+ and 8 GB VRAM"),
                 _t("Soporte AMD experimental (RDNA2+)", "Experimental AMD support (RDNA2+)"),
             ]
     elif vendor == "NVIDIA":
@@ -7949,7 +7949,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.12"
+    server_version = "Bease/0.6.13"
 
     def log_message(self, fmt, *args):  # silencio
         return
