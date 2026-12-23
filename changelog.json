@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.6.18",
+    "date": "2026-12-23",
+    "title": "Organiza Bease a tu manera",
+    "changes": [
+      "Botón «Reorganizar» (o Ctrl+E): arrastra, mueve u oculta los bloques de cada pestaña y cambia el orden del menú.",
+      "Widgets en Inicio: reloj, notas, horas jugadas, tu PC, último rendimiento y amigos jugando.",
+      "Ocho animaciones de interfaz y ocho de apertura y cierre, con botón «Probar».",
+      "Paquetes de sonido rehechos y los mismos en las dos ediciones: Suave, Pulso, Nieve, Marimba, Burbujas y Retro 8-bit.",
+      "Nuevo selector de color propio de Bease."
+    ]
+  },
+  {
     "version": "0.6.17",
     "date": "2026-12-23",
     "title": "Personaliza Bease y gestiona tus perfiles",

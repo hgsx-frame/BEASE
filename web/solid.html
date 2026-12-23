@@ -3,10 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.6.17</title>
+  <title>Bease · VODKA Control 0.6.18</title>
   <link rel="icon" type="image/png" href="assets/anvil-green.png">
   <link rel="stylesheet" href="solid.css">
   <link rel="stylesheet" href="anim.css">
+  <link rel="stylesheet" href="picker.css">
+  <link rel="stylesheet" href="motion.css">
+  <link rel="stylesheet" href="layout.css">
   <script>
     /* Viniendo del otro diseño: seguir tapado hasta que este arranque (con tope por si algo falla). */
     (function () {
@@ -87,7 +90,7 @@
         <button class="logo-switch" type="button" data-design-toggle data-sfx="open" title="Cambiar diseño de interfaz" aria-label="Cambiar diseño de interfaz"><img class="brand-logo" src="assets/anvil-green.png" alt="" width="30" height="30" decoding="async"></button>
         <div class="brand-text">
           <strong>Bease</strong>
-          <span class="tb-ver" id="tbVer">v0.6.17</span>
+          <span class="tb-ver" id="tbVer">v0.6.18</span>
         </div>
       </div>
 
@@ -144,7 +147,7 @@
           <span id="statusText">En espera</span>
         </div>
         <div class="side-meta" id="footVodka">Launcher —</div>
-        <div class="side-meta"><span id="footVersion">v0.6.17</span><span id="clock">—</span></div>
+        <div class="side-meta"><span id="footVersion">v0.6.18</span><span id="clock">—</span></div>
       </div>
     </aside>
 
@@ -1184,6 +1187,34 @@
                   </div>
                 </div>
                 <div class="pop-row col">
+                  <div class="pop-info"><strong>Animación de la interfaz</strong></div>
+                  <div class="pop-chips">
+                    <button class="chip-btn" type="button" data-look="anim_style" data-value="default" data-sfx="select">Original</button>
+                    <button class="chip-btn" type="button" data-look="anim_style" data-value="fundido" data-sfx="select">Fundido</button>
+                    <button class="chip-btn" type="button" data-look="anim_style" data-value="deslizar" data-sfx="select">Deslizar</button>
+                    <button class="chip-btn" type="button" data-look="anim_style" data-value="zoom" data-sfx="select">Zoom</button>
+                    <button class="chip-btn" type="button" data-look="anim_style" data-value="rebote" data-sfx="select">Rebote</button>
+                    <button class="chip-btn" type="button" data-look="anim_style" data-value="voltear" data-sfx="select">Voltear</button>
+                    <button class="chip-btn" type="button" data-look="anim_style" data-value="desenfoque" data-sfx="select">Desenfoque</button>
+                    <button class="chip-btn" type="button" data-look="anim_style" data-value="cascada" data-sfx="select">Cascada</button>
+                    <button class="btn btn-ghost btn-mini motion-try" type="button" data-motion-test="anim" data-sfx="click">▶ Probar</button>
+                  </div>
+                </div>
+                <div class="pop-row col">
+                  <div class="pop-info"><strong>Abrir y cerrar Bease</strong></div>
+                  <div class="pop-chips">
+                    <button class="chip-btn" type="button" data-look="win_fx" data-value="default" data-sfx="select">Original</button>
+                    <button class="chip-btn" type="button" data-look="win_fx" data-value="fundido" data-sfx="select">Fundido</button>
+                    <button class="chip-btn" type="button" data-look="win_fx" data-value="zoom" data-sfx="select">Zoom</button>
+                    <button class="chip-btn" type="button" data-look="win_fx" data-value="persiana" data-sfx="select">Persiana</button>
+                    <button class="chip-btn" type="button" data-look="win_fx" data-value="deslizar" data-sfx="select">Deslizar</button>
+                    <button class="chip-btn" type="button" data-look="win_fx" data-value="voltear" data-sfx="select">Voltear</button>
+                    <button class="chip-btn" type="button" data-look="win_fx" data-value="circulo" data-sfx="select">Círculo</button>
+                    <button class="chip-btn" type="button" data-look="win_fx" data-value="pixel" data-sfx="select">Píxel</button>
+                    <button class="btn btn-ghost btn-mini motion-try" type="button" data-motion-test="win" data-sfx="click">▶ Probar</button>
+                  </div>
+                </div>
+                <div class="pop-row col">
                   <div class="pop-info"><strong>Paquete de letras</strong><span id="fontPackLabel">Clara</span></div>
                   <div class="pop-chips" id="fontPackChips">
                     <button class="chip-btn fp fp-clara" type="button" data-font="clara" data-sfx="select">Clara</button>
@@ -1231,11 +1262,11 @@
                   <div class="pop-info"><strong>Paquete de sonido</strong><span id="soundPackLabel">Suave</span></div>
                   <div class="pop-chips" id="soundPackChips">
                     <button class="chip-btn" type="button" data-sound="suave" data-sfx="none">Suave</button>
-                    <button class="chip-btn" type="button" data-sound="teclas" data-sfx="none">Teclas</button>
-                    <button class="chip-btn" type="button" data-sound="gota" data-sfx="none">Gota</button>
-                    <button class="chip-btn" type="button" data-sound="cinta" data-sfx="none">Cinta</button>
-                    <button class="chip-btn" type="button" data-sound="piano" data-sfx="none">Piano</button>
                     <button class="chip-btn" type="button" data-sound="pulso" data-sfx="none">Pulso</button>
+                    <button class="chip-btn" type="button" data-sound="snow" data-sfx="none">Nieve</button>
+                    <button class="chip-btn" type="button" data-sound="wood" data-sfx="none">Marimba</button>
+                    <button class="chip-btn" type="button" data-sound="bubble" data-sfx="none">Burbujas</button>
+                    <button class="chip-btn" type="button" data-sound="retro" data-sfx="none">Retro 8-bit</button>
                   </div>
                 </div>
                 <div class="card-actions">
@@ -1442,11 +1473,11 @@
             <label>Paquete de sonido</label>
             <div class="wiz-choice-grid" id="wizSoundGrid" role="radiogroup" aria-label="Paquete de sonido">
               <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-sound="suave" data-sfx="none"><strong>Suave</strong><small>Toques redondos y bajitos (por defecto).</small></button>
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-sound="teclas" data-sfx="none"><strong>Teclas</strong><small>Clics secos de teclado mecánico.</small></button>
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-sound="gota" data-sfx="none"><strong>Gota</strong><small>Gotas cortas que caen de tono.</small></button>
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-sound="cinta" data-sfx="none"><strong>Cinta</strong><small>Tonos cálidos de sintetizador antiguo.</small></button>
-              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-sound="piano" data-sfx="none"><strong>Piano</strong><small>Notas suaves de piano eléctrico.</small></button>
               <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-sound="pulso" data-sfx="none"><strong>Pulso</strong><small>Golpes graves y muy cortos.</small></button>
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-sound="snow" data-sfx="none"><strong>Nieve</strong><small>Pisadas suaves en la nieve.</small></button>
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-sound="wood" data-sfx="none"><strong>Marimba</strong><small>Madera seca y cálida.</small></button>
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-sound="bubble" data-sfx="none"><strong>Burbujas</strong><small>Plops que suben de tono.</small></button>
+              <button class="wiz-choice" type="button" role="radio" aria-checked="false" data-wiz-sound="retro" data-sfx="none"><strong>Retro 8-bit</strong><small>Arpegios de consola antigua.</small></button>
             </div>
             <div class="card-actions"><button class="btn btn-ghost btn-mini" id="btnWizTestSound" type="button" data-sfx="none">Probar sonido</button></div>
           </div>
@@ -1749,5 +1780,8 @@
   <script src="app.js"></script>
   <script src="search.js"></script>
   <script src="americasm.js"></script>
+  <script src="picker.js"></script>
+  <script src="motion.js"></script>
+  <script src="layout.js"></script>
 </body>
 </html>

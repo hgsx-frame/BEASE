@@ -103,7 +103,7 @@
     ui_design: 'snow', menu_sync: true, font_pack: SOLID ? 'clara' : 'turbo', sound_pack: SOLID ? 'suave' : 'snow',
     overlay_style: 'classic', overlay_theme: 'auto', overlay_lang: 'auto',
     overlay_scale: 100, overlay_position: 'center', overlay_logo: true, overlay_radius: 18, overlay_shadow: true,
-    accent: '', btn_shape: 'default', btn_style: 'default', anim: 'full',
+    accent: '', btn_shape: 'default', btn_style: 'default', anim: 'full', anim_style: 'default', win_fx: 'default',
   };
   const THEME_KEYS = ['light-blue', 'light-pink', 'light-green', 'dark-blue', 'dark-pink', 'dark-green'];
   const THEME_ALIASES = {
@@ -139,7 +139,7 @@
     syncWindowIcon();
   }
   const BOOT_PREFS_KEY = SOLID ? 'bease.nuevo.boot' : 'bease.bootPrefs.v1';
-  const BOOT_PREF_FIELDS = ['ui_size', 'ui_resize', 'theme', 'font_pack', 'lang', 'sound_pack', 'volume', 'accent', 'btn_shape', 'btn_style', 'anim'].concat(SOLID ? [] : ['christmas', 'snow']);
+  const BOOT_PREF_FIELDS = ['ui_size', 'ui_resize', 'theme', 'font_pack', 'lang', 'sound_pack', 'volume', 'accent', 'btn_shape', 'btn_style', 'anim', 'anim_style', 'win_fx'].concat(SOLID ? [] : ['christmas', 'snow']);
   function readBootPrefs() {
     try {
       const raw = localStorage.getItem(BOOT_PREFS_KEY);
@@ -183,9 +183,7 @@
   const FONT_LABELS = SOLID
     ? { clara: 'Clara', firme: 'Firme', humana: 'Humana', libro: 'Libro', codigo: 'Código', fina: 'Fina' }
     : { turbo: 'Turbo', elegante: 'Elegante', moderna: 'Moderna', terminal: 'Terminal', ligera: 'Ligera' };
-  const SOUND_LABELS = SOLID
-    ? { suave: 'Suave', teclas: 'Teclas', gota: 'Gota', cinta: 'Cinta', piano: 'Piano', pulso: 'Pulso' }
-    : { snow: 'Nieve', crystal: 'Cristal', wood: 'Marimba', scifi: 'Nave', bubble: 'Burbujas', retro: 'Retro 8-bit' };
+  const SOUND_LABELS = { suave: 'Suave', pulso: 'Pulso', snow: 'Nieve', wood: 'Marimba', bubble: 'Burbujas', retro: 'Retro 8-bit' };
 
   // ------------------------------------------------------------------ estado global
   let LANG = 'es';
@@ -326,7 +324,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.17';
+      const v = (state && state.version) ? state.version : '0.6.18';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1086,7 +1084,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.17' : 'Bease · VODKA Control 0.6.17';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.18' : 'Bease · VODKA Control 0.6.18';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -1140,7 +1138,9 @@
     ACCENT_VARS.forEach(name => body.style.removeProperty(name));
     const own = /^#[0-9a-f]{6}$/.test(prefs.accent || '') ? prefs.accent : '';
     if (own) Object.entries(accentVars(own, prefs.theme.indexOf('dark') === 0)).forEach(([k, v]) => body.style.setProperty(k, v));
-    ['btn_shape', 'btn_style', 'anim'].forEach(key => $$('[data-look="' + key + '"]').forEach(b => {
+    window.__beaseLook = { anim_style: prefs.anim_style, win_fx: prefs.win_fx };
+    if (window.BeaseMotion) window.BeaseMotion.apply(window.__beaseLook);
+    ['btn_shape', 'btn_style', 'anim', 'anim_style', 'win_fx'].forEach(key => $$('[data-look="' + key + '"]').forEach(b => {
       b.classList.toggle('active', b.dataset.value === prefs[key]);
     }));
     $$('[data-accent]').forEach(b => b.classList.toggle('active', b.dataset.accent === own));
@@ -2817,7 +2817,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.17';
+    const curB = (state && state.version) || (check && check.current) || '0.6.18';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');
@@ -9526,7 +9526,7 @@
       prefs = cachedPrefs;
       applyPrefs();
     } else if (cachedPrefs) {  // el servidor ya pinta el tema: la apariencia propia sale de la copia
-      for (const k of ['accent', 'btn_shape', 'btn_style', 'anim']) prefs[k] = cachedPrefs[k];
+      for (const k of ['accent', 'btn_shape', 'btn_style', 'anim', 'anim_style', 'win_fx']) prefs[k] = cachedPrefs[k];
       applyLook();
     }
 

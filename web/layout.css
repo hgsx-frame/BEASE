@@ -1,0 +1,68 @@
+/* Reorganizar bloques y widgets (layout.js). Colores de cada diseño con respaldo. */
+html {
+  --lay-bg: var(--panel, var(--white, #fff));
+  --lay-fg: var(--text, var(--ink, #111));
+  --lay-line: var(--line-2, rgba(var(--accent-rgb), .35));
+  --lay-z: 60;
+}
+html[data-ui="solid"] { --lay-z: 1000; }
+
+.lay-ready main > .panel { padding-bottom: 60px; }
+
+/* ---- botón flotante y barra ---- */
+.lay-fab, .lay-bar, .lay-tool { position: fixed; z-index: var(--lay-z); border: 1px solid var(--lay-line); background: var(--lay-bg); color: var(--lay-fg); box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .45); }
+.lay-fab { right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 99px; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.lay-fab:hover { border-color: rgb(var(--accent-rgb)); }
+.lay-fab svg, .lay-bar svg, .lay-tool svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lay-edit .lay-fab { display: none; }
+
+.lay-bar { right: 16px; bottom: 16px; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; max-width: min(760px, calc(100vw - 32px)); padding: 8px 10px; border-radius: 14px; font-size: 12px; }
+.lay-bar button { display: inline-flex; align-items: center; justify-content: center; min-height: 28px; padding: 0 10px; border: 1px solid var(--lay-line); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.lay-bar button:hover { background: rgba(var(--accent-rgb), .14); }
+.lay-bar .lay-done { border-color: transparent; background: rgb(var(--accent-rgb)); color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
+.lay-bar .lay-done:hover { background: rgb(var(--accent-rgb)); filter: brightness(1.1); }
+.lay-hint { opacity: .75; }
+.lay-group { display: inline-flex; align-items: center; gap: 4px; }
+.lay-add { position: relative; }
+.lay-menu { position: absolute; right: 0; bottom: calc(100% + 8px); display: flex; flex-direction: column; gap: 4px; min-width: 200px; padding: 6px; border: 1px solid var(--lay-line); border-radius: 12px; background: var(--lay-bg); box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .5); }
+.lay-menu[hidden] { display: none; }
+.lay-menu > span { padding: 4px 8px; }
+.lay-edit .toast { bottom: 130px; }
+
+/* ---- barritas de cada bloque ---- */
+.lay-layer { position: fixed; inset: 0; z-index: var(--lay-z); pointer-events: none; }
+.lay-tool { top: 0; left: 0; display: flex; gap: 2px; padding: 2px; border-radius: 9px; pointer-events: auto; }
+.lay-tool.lay-away { opacity: 0; pointer-events: none; }
+.lay-tool button { display: grid; place-items: center; width: 24px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: inherit; cursor: pointer; }
+.lay-tool button:hover, .lay-tool button:focus-visible { background: rgba(var(--accent-rgb), .22); }
+
+/* ---- bloques ---- */
+html:not(.lay-edit) .lay-off:not(.lay-reveal) { display: none !important; }
+.lay-edit .lay-off { opacity: .32; filter: grayscale(1); }
+.lay-edit .lay-block { outline: 2px dashed rgba(var(--accent-rgb), .6); outline-offset: 2px; cursor: grab; }
+.lay-edit .lay-block * { cursor: inherit; }
+.lay-edit .lay-block, .lay-edit #tabs > .tab { touch-action: none; user-select: none; }
+.lay-edit #tabs > .tab { cursor: grab; outline: 1px dashed rgba(var(--accent-rgb), .55); outline-offset: -3px; }
+.lay-edit .lay-drag { outline-style: solid; outline-color: rgb(var(--accent-rgb)); opacity: .7; }
+html.lay-dragging, html.lay-dragging * { cursor: grabbing !important; }
+/* sin entradas ni inclinación mientras se mueve: evita parpadeos */
+.lay-edit main .panel.active > * { animation: none !important; }
+.lay-edit main .tilt { transform: none !important; }
+
+/* Solid coloca Launchers y Partidas por id: con orden propio manda el del usuario. */
+#panel-launchers[data-lay-custom] > :not(.page-head),
+#panel-backups[data-lay-custom] > :not(.page-head) { grid-column: auto; grid-row: auto; }
+#panel-launchers[data-lay-custom].active { grid-template-rows: none; }
+
+/* ---- widgets ---- */
+#layWidgets { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 14px; margin-bottom: 14px; }
+#layWidgets:empty { display: none; }
+#layWidgets > .lay-widget { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 14px 16px; }
+.lay-title { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; opacity: .65; }
+.lay-big { font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.lay-mid { font-size: 15px; line-height: 1.3; overflow-wrap: anywhere; }
+.lay-sub { font-size: 12px; opacity: .72; overflow-wrap: anywhere; }
+.lay-widget dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; font-size: 12.5px; }
+.lay-widget dt { opacity: .65; }
+.lay-widget dd { margin: 0; font-weight: 600; }
+.lay-notes { width: 100%; min-height: 96px; resize: vertical; padding: 8px 10px; border: 1px solid var(--lay-line); border-radius: 10px; background: rgba(var(--accent-rgb), .05); color: inherit; font: inherit; font-size: 13px; }

@@ -1,0 +1,135 @@
+/* Tipos de animación: interfaz (html[data-anim-style]) y apertura/cierre de la ventana (html[data-win-fx]).
+   'default' no toca nada. Se enlaza después de anim.css. Las clases fx-open / fx-close las ponen app.js y motion.js.
+   Todo usa fill "backwards" (salvo el cierre): si una animación no corre, el contenido se ve. */
+
+@property --bm-px { syntax: "<length>"; inherits: false; initial-value: 34px; }
+
+@media (prefers-reduced-motion: no-preference) {
+
+  /* ---------------- interfaz: variables de cada tipo ---------------- */
+  html[data-anim-style="fundido"]    { --bm-page: bm-fade;  --bm-item: bm-fade;    --bm-dur: .5s;  --bm-ease: ease;                           --bm-step: 0s; }
+  html[data-anim-style="deslizar"]   { --bm-page: bm-fade;  --bm-item: bm-slide;   --bm-dur: .42s; --bm-ease: cubic-bezier(.22, 1, .36, 1);   --bm-step: .045s; }
+  html[data-anim-style="zoom"]       { --bm-page: bm-fade;  --bm-item: bm-zoom;    --bm-dur: .38s; --bm-ease: cubic-bezier(.2, .9, .3, 1.15); --bm-step: .035s; }
+  html[data-anim-style="rebote"]     { --bm-page: bm-fade;  --bm-item: bm-bounce;  --bm-dur: .65s; --bm-ease: ease-out;                       --bm-step: .06s; }
+  html[data-anim-style="voltear"]    { --bm-page: bm-fade;  --bm-item: bm-flip;    --bm-dur: .55s; --bm-ease: cubic-bezier(.25, 1, .4, 1);    --bm-step: .07s; }
+  html[data-anim-style="desenfoque"] { --bm-page: bm-fade;  --bm-item: bm-blur;    --bm-dur: .5s;  --bm-ease: ease-out;                       --bm-step: .03s; }
+  html[data-anim-style="cascada"]    { --bm-page: none;     --bm-item: bm-cascade; --bm-dur: .46s; --bm-ease: cubic-bezier(.22, 1.3, .36, 1); --bm-step: .11s; }
+
+  html[data-anim-style]:not([data-anim-style="default"]) .panel.active { animation: var(--bm-page) .25s ease backwards; }
+  html[data-anim-style]:not([data-anim-style="default"]) .panel.active > *,
+  html[data-anim-style]:not([data-anim-style="default"]) .modal.show .modal-card,
+  html[data-anim-style]:not([data-anim-style="default"]) .profile-dd-list,
+  html[data-anim-style]:not([data-anim-style="default"]) .popover.bm-demo { animation: var(--bm-item) var(--bm-dur) var(--bm-ease) backwards; }
+
+  html[data-anim-style="voltear"] .panel.active > *,
+  html[data-anim-style="voltear"] .modal.show .modal-card,
+  html[data-anim-style="voltear"] .profile-dd-list,
+  html[data-anim-style="voltear"] .popover.bm-demo { transform-origin: 50% 0; }
+
+  html[data-anim-style]:not([data-anim-style="default"]) .panel.active > :nth-child(2) { animation-delay: var(--bm-step); }
+  html[data-anim-style]:not([data-anim-style="default"]) .panel.active > :nth-child(3) { animation-delay: calc(var(--bm-step) * 2); }
+  html[data-anim-style]:not([data-anim-style="default"]) .panel.active > :nth-child(4) { animation-delay: calc(var(--bm-step) * 3); }
+  html[data-anim-style]:not([data-anim-style="default"]) .panel.active > :nth-child(5) { animation-delay: calc(var(--bm-step) * 4); }
+  html[data-anim-style]:not([data-anim-style="default"]) .panel.active > :nth-child(6) { animation-delay: calc(var(--bm-step) * 5); }
+  html[data-anim-style]:not([data-anim-style="default"]) .panel.active > :nth-child(n+7) { animation-delay: calc(var(--bm-step) * 6); }
+
+  /* Ventana en segundo plano: con duración 0 se ve el estado final en vez del primer fotograma congelado.
+     Cambiar la duración no reinicia la animación al volver. */
+  html.fx-paused[data-anim-style]:not([data-anim-style="default"]) .panel.active,
+  html.fx-paused[data-anim-style]:not([data-anim-style="default"]) .panel.active > *,
+  html.fx-paused[data-anim-style]:not([data-anim-style="default"]) .modal.show .modal-card,
+  html.fx-paused[data-anim-style]:not([data-anim-style="default"]) .profile-dd-list { animation-duration: 0s !important; animation-delay: 0s !important; }
+
+  /* Repetición de prueba con el tipo "default" en el popover de ajustes */
+  html:not([data-anim-style]) .popover.bm-demo,
+  html[data-anim-style="default"] .popover.bm-demo { animation: bm-zoom .35s ease backwards; }
+
+  /* ---------------- ventana: se apagan las piezas de anim.css y se anima .app entera ---------------- */
+  html[data-win-fx]:not([data-win-fx="default"]).fx-open .titlebar,
+  html[data-win-fx]:not([data-win-fx="default"]).fx-open .brand,
+  html[data-win-fx]:not([data-win-fx="default"]).fx-open .tabs .tab,
+  html[data-win-fx]:not([data-win-fx="default"]).fx-open .side,
+  html[data-win-fx]:not([data-win-fx="default"]).fx-open .side-foot,
+  html[data-win-fx]:not([data-win-fx="default"]).fx-open .nav .tab,
+  html[data-win-fx]:not([data-win-fx="default"]).fx-close .side,
+  html[data-win-fx]:not([data-win-fx="default"]).fx-close .topbar,
+  html[data-win-fx]:not([data-win-fx="default"]).fx-close main,
+  html[data-win-fx].fx-open.fx-solid:not([data-win-fx="default"]) .topbar,
+  html[data-win-fx].fx-open.fx-solid:not([data-win-fx="default"]) main { animation: none !important; }
+  /* Persistente: si solo durase lo que fx-open, las entradas de Snow se repetirían al quitarla */
+  html[data-win-fx]:not([data-win-fx="default"]) body.ready .topbar,
+  html[data-win-fx]:not([data-win-fx="default"]) body.ready main,
+  html[data-win-fx]:not([data-win-fx="default"]) body.ready .footer { animation: none; }
+  html.bm-settled:not(.fx-open) body.ready .topbar,
+  html.bm-settled:not(.fx-open) body.ready main,
+  html.bm-settled:not(.fx-open) body.ready .footer { animation: none; }
+
+  html[data-win-fx="fundido"]  { --bm-in: bm-fade;      --bm-out: bm-fade-out;   --bm-in-dur: .6s;  --bm-in-ease: ease; }
+  html[data-win-fx="zoom"]     { --bm-in: bm-win-zoom;  --bm-out: bm-zoom-out;   --bm-in-dur: .55s; --bm-in-ease: cubic-bezier(.2, .9, .3, 1.2); }
+  html[data-win-fx="persiana"] { --bm-in: bm-blind;     --bm-out: bm-blind-out;  --bm-in-dur: .7s;  --bm-in-ease: cubic-bezier(.45, 0, .2, 1); }
+  html[data-win-fx="deslizar"] { --bm-in: bm-win-slide; --bm-out: bm-slide-out;  --bm-in-dur: .6s;  --bm-in-ease: cubic-bezier(.22, 1, .36, 1); }
+  html[data-win-fx="voltear"]  { --bm-in: bm-win-flip;  --bm-out: bm-flip-out;   --bm-in-dur: .7s;  --bm-in-ease: cubic-bezier(.22, 1, .36, 1); }
+  html[data-win-fx="circulo"]  { --bm-in: bm-circle;    --bm-out: bm-circle-out; --bm-in-dur: .75s; --bm-in-ease: cubic-bezier(.45, 0, .2, 1); }
+  html[data-win-fx="pixel"]    { --bm-in: bm-pixel;     --bm-out: bm-pixel-out;  --bm-in-dur: .8s;  --bm-in-ease: steps(8, end); }
+
+  html[data-win-fx]:not([data-win-fx="default"]).fx-open body .app,
+  html[data-win-fx]:not([data-win-fx="default"]).fx-open.bm-preview body .popover.show {
+    animation: var(--bm-in) var(--bm-in-dur) var(--bm-in-ease) backwards;
+  }
+  html[data-win-fx]:not([data-win-fx="default"]).fx-close body .app,
+  html[data-win-fx]:not([data-win-fx="default"]).fx-close.bm-preview body .popover.show {
+    animation: var(--bm-out) .44s cubic-bezier(.55, 0, .8, .45) forwards;
+  }
+  html[data-win-fx="pixel"].fx-close body .app,
+  html[data-win-fx="pixel"].fx-close.bm-preview body .popover.show { animation-timing-function: steps(7, end); }
+  /* la prueba con "default" en Snow: el popover acompaña a la ventana */
+  html.bm-preview.fx-close:not(.fx-solid):not([data-win-fx]) .popover.show,
+  html.bm-preview.fx-close:not(.fx-solid)[data-win-fx="default"] .popover.show { animation: bm-zoom-out .44s ease-in forwards; }
+
+  html[data-win-fx="pixel"].fx-open .app, html[data-win-fx="pixel"].fx-close .app,
+  html[data-win-fx="pixel"].bm-preview.fx-open .popover.show, html[data-win-fx="pixel"].bm-preview.fx-close .popover.show {
+    -webkit-mask-image: linear-gradient(90deg, #000 var(--bm-px), transparent 0), linear-gradient(#000 var(--bm-px), transparent 0);
+    mask-image: linear-gradient(90deg, #000 var(--bm-px), transparent 0), linear-gradient(#000 var(--bm-px), transparent 0);
+    -webkit-mask-size: 34px 34px; mask-size: 34px 34px;
+    -webkit-mask-composite: source-in; mask-composite: intersect;
+  }
+
+  html.fx-paused[data-win-fx]:not([data-win-fx="default"]).fx-open body .app { animation-duration: 0s !important; }
+}
+
+@keyframes bm-fade { from { opacity: 0; } }
+@keyframes bm-slide { from { opacity: 0; transform: translateX(70px); } }
+@keyframes bm-zoom { from { opacity: 0; transform: scale(.84); } }
+@keyframes bm-bounce {
+  0% { opacity: 0; transform: translateY(46px) scale(.92); }
+  50% { opacity: 1; transform: translateY(-10px) scale(1.025); }
+  72% { transform: translateY(5px) scale(.995); }
+  88% { transform: translateY(-2px); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes bm-flip { from { opacity: 0; transform: perspective(900px) rotateX(-75deg); } }
+@keyframes bm-blur { from { opacity: 0; filter: blur(14px); transform: scale(1.035); } }
+@keyframes bm-cascade { from { opacity: 0; transform: translate(-18px, -42px) rotate(-2.5deg); } }
+
+@keyframes bm-fade-out { to { opacity: 0; } }
+@keyframes bm-win-zoom { from { opacity: 0; transform: scale(.7); } }
+@keyframes bm-zoom-out { to { opacity: 0; transform: scale(.74); } }
+@keyframes bm-blind { from { clip-path: inset(0 0 100% 0); transform: translateY(-14px); } to { clip-path: inset(0 0 0 0); transform: none; } }
+@keyframes bm-blind-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); transform: translateY(-14px); } }
+@keyframes bm-win-slide { from { opacity: 0; transform: translateX(-100%); } }
+@keyframes bm-slide-out { to { opacity: 0; transform: translateX(100%); } }
+@keyframes bm-win-flip { from { opacity: 0; transform: perspective(1600px) rotateY(-90deg); } }
+@keyframes bm-flip-out { to { opacity: 0; transform: perspective(1600px) rotateY(90deg); } }
+@keyframes bm-circle { from { clip-path: circle(0% at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+@keyframes bm-circle-out { from { clip-path: circle(75% at 50% 50%); } to { clip-path: circle(0% at 50% 50%); } }
+@keyframes bm-pixel { from { --bm-px: 0px; opacity: .2; } to { --bm-px: 34px; opacity: 1; } }
+@keyframes bm-pixel-out { from { --bm-px: 34px; opacity: 1; } to { --bm-px: 0px; opacity: .2; } }
+
+/* reinicio de una animación desde motion.js */
+.bm-reset, .bm-reset > *, .bm-reset .modal-card { animation: none !important; }
+
+.motion-try { margin-left: auto; }
+
+/* la animación de entrada no debe tapar el resaltado del buscador */
+html:not(.fx-solid)[data-anim-style]:not([data-anim-style="default"]) .panel.active > .search-hit { animation: searchHit 2.5s ease-out !important; }
+html.fx-solid[data-anim-style]:not([data-anim-style="default"]) .panel.active > .search-hit { animation: hit-fade 2.4s ease-out forwards !important; }

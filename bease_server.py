@@ -92,18 +92,20 @@ DEFAULT_PREFS: dict = {
     "overlay_logo": True,
     "overlay_radius": 18,
     "overlay_shadow": True,
-    "accent": "", "btn_shape": "default", "btn_style": "default", "anim": "full",
+    "accent": "", "btn_shape": "default", "btn_style": "default", "anim": "full", "anim_style": "default", "win_fx": "default",
 }
 PREFS_LOOK = {"btn_shape": ("default", "square", "pill"), "btn_style": ("default", "flat", "outline", "neon"),
-              "anim": ("full", "soft", "off")}
+              "anim": ("full", "soft", "off"),
+              "anim_style": ("default", "fundido", "deslizar", "zoom", "rebote", "voltear", "desenfoque", "cascada"),
+              "win_fx": ("default", "fundido", "zoom", "persiana", "deslizar", "voltear", "circulo", "pixel")}
 _ACCENT_RE = re.compile(r"#[0-9a-f]{6}")
 PREFS_THEMES = ("light-blue", "light-pink", "light-green", "dark-blue", "dark-pink", "dark-green")
 PREFS_UI_SIZES = ("small", "normal", "large")
 PREFS_FONTS = ("turbo", "elegante", "moderna", "terminal", "ligera")
-PREFS_SOUNDS = ("snow", "crystal", "wood", "scifi", "bubble", "retro")
+PREFS_SOUNDS = ("suave", "pulso", "snow", "wood", "bubble", "retro")  # los mismos en los dos disenos
 UI_DESIGNS = ("snow", "solid")
 PREFS_FONTS_SOLID = ("clara", "firme", "humana", "libro", "codigo", "fina")
-PREFS_SOUNDS_SOLID = ("suave", "teclas", "gota", "cinta", "piano", "pulso")
+PREFS_SOUNDS_SOLID = PREFS_SOUNDS
 # Nombre que cada diseño da a las páginas citadas en los avisos: (español, inglés).
 PAGE_NAMES = {
     "snow": {
@@ -2155,6 +2157,26 @@ def _require_custom_config_id(data: dict) -> tuple[str, str]:
         return "", _t("Falta el identificador de la configuración.",
                       "Configuration id is required.")
     return cid, ""
+
+
+# orden de bloques, widgets y notas: en disco, porque el puerto (y con el localStorage) cambia en cada arranque
+LAYOUT_MAX = 64_000
+
+
+def ui_layout() -> dict:
+    try:
+        data = _read_json(os.path.join(DATA_DIR, "ui_layout.json"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def save_ui_layout(data: object) -> bool:
+    if not isinstance(data, dict) or len(json.dumps(data)) > LAYOUT_MAX:
+        return False
+    with _STATE_LOCK:
+        _write_json(os.path.join(DATA_DIR, "ui_layout.json"), data)
+    return True
 
 
 def _custom_active_path() -> str:
@@ -8020,7 +8042,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.17"
+    server_version = "Bease/0.6.18"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -8156,6 +8178,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/catalog":
                 self._json(200, {"ok": True, "settings": CATALOG, "allowed": ALLOWED})
+                return
+            if path == "/api/layout":
+                self._json(200, {"ok": True, "layout": ui_layout()})
                 return
             if path == "/api/custom_configs":
                 self._json(200, {"ok": True, "configs": custom_configs_list(), "active": custom_configs_active()})
@@ -8303,6 +8328,9 @@ class Handler(BaseHTTPRequestHandler):
                     if lw_msg:
                         msg = f"{msg} {lw_msg}"
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "changed": changed, "settings": read_settings()})
+            elif path == "/api/layout":
+                ok = save_ui_layout(data.get("layout") if isinstance(data, dict) else None)
+                self._json(200 if ok else 400, {"ok": ok})
             elif path == "/api/custom_configs":
                 code, obj = custom_configs_action(data)
                 if code == 200:

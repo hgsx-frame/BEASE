@@ -1,9 +1,21 @@
 {
-  "version": "0.6.17",
+  "version": "0.6.18",
   "date": "2026-12-23",
-  "notes": "Personaliza Bease y gestiona tus perfiles.",
+  "notes": "Organiza Bease a tu manera.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.18",
+      "date": "2026-12-23",
+      "title": "Organiza Bease a tu manera",
+      "changes": [
+        "Botón «Reorganizar» (o Ctrl+E): arrastra, mueve u oculta los bloques de cada pestaña y cambia el orden del menú.",
+        "Widgets en Inicio: reloj, notas, horas jugadas, tu PC, último rendimiento y amigos jugando.",
+        "Ocho animaciones de interfaz y ocho de apertura y cierre, con botón «Probar».",
+        "Paquetes de sonido rehechos y los mismos en las dos ediciones: Suave, Pulso, Nieve, Marimba, Burbujas y Retro 8-bit.",
+        "Nuevo selector de color propio de Bease."
+      ]
+    },
     {
       "version": "0.6.17",
       "date": "2026-12-23",
@@ -586,6 +598,18 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.18",
+      "date": "2026-12-23",
+      "title": "Arrange Bease your way",
+      "changes": [
+        "«Reorder» button (or Ctrl+E): drag, move or hide the blocks on every tab and change the menu order.",
+        "Home widgets: clock, notes, playtime, your PC, last performance and friends playing.",
+        "Eight interface animations and eight open and close animations, with a «Try» button.",
+        "Sound packs redone and identical in both editions: Soft, Pulse, Snow, Marimba, Bubbles and Retro 8-bit.",
+        "New Bease colour picker."
+      ]
+    },
     {
       "version": "0.6.17",
       "date": "2026-12-23",

@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.6.18",
+    "date": "2026-12-23",
+    "title": "Arrange Bease your way",
+    "changes": [
+      "«Reorder» button (or Ctrl+E): drag, move or hide the blocks on every tab and change the menu order.",
+      "Home widgets: clock, notes, playtime, your PC, last performance and friends playing.",
+      "Eight interface animations and eight open and close animations, with a «Try» button.",
+      "Sound packs redone and identical in both editions: Soft, Pulse, Snow, Marimba, Bubbles and Retro 8-bit.",
+      "New Bease colour picker."
+    ]
+  },
+  {
     "version": "0.6.17",
     "date": "2026-12-23",
     "title": "Make Bease yours and manage your profiles",
