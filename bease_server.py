@@ -207,6 +207,7 @@ import bease_console
 import bease_menusync
 import bease_launchers
 import bease_optimize
+import bease_windows
 
 
 def _read_json(path: str) -> dict:
@@ -2383,6 +2384,26 @@ def save_ui_store(changes: object) -> bool:
             return False
         _write_json(os.path.join(DATA_DIR, "ui_store.json"), data)
     return True
+
+
+def windows_action(data: object) -> dict:
+    """Experimental: aplica o restaura el cursor y el color en Windows."""
+    data = data if isinstance(data, dict) else {}
+    action = data.get("action")
+    try:
+        if action == "cursor_apply":
+            bease_windows.apply_cursor(DATA_DIR, data.get("arrow"), data.get("hand"), _png_rgba)
+        elif action == "cursor_restore":
+            bease_windows.restore_cursor(DATA_DIR)
+        elif action == "colour_apply":
+            bease_windows.apply_colour(DATA_DIR, data.get("colour"))
+        elif action == "colour_restore":
+            bease_windows.restore_colour(DATA_DIR)
+        else:
+            return {"ok": False}
+    except (OSError, ValueError, KeyError, TypeError, zlib.error) as exc:
+        return {"ok": False, "message": str(exc)}
+    return {"ok": True}
 
 
 def _custom_active_path() -> str:
@@ -8248,7 +8269,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.25"
+    server_version = "Bease/0.6.26"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -8398,6 +8419,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/catalog":
                 self._json(200, {"ok": True, "settings": CATALOG, "allowed": ALLOWED})
+                return
+            if path == "/api/windows":
+                self._json(200, bease_windows.status(DATA_DIR))
                 return
             if path == "/api/cursor":
                 self._json(200, {"ok": True, "cursor": cursor_prefs()})
@@ -8551,6 +8575,9 @@ class Handler(BaseHTTPRequestHandler):
                     if lw_msg:
                         msg = f"{msg} {lw_msg}"
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "changed": changed, "settings": read_settings()})
+            elif path == "/api/windows":
+                res = windows_action(data)
+                self._json(200 if res.get("ok") else 400, res)
             elif path == "/api/uistore":
                 ok = save_ui_store(data.get("changes") if isinstance(data, dict) else None)
                 self._json(200 if ok else 400, {"ok": ok})

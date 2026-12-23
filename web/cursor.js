@@ -125,6 +125,7 @@
     apply();
     syncUi();
     if (!noDemo) startDemo();
+    try { document.dispatchEvent(new CustomEvent('bease:cursor')); } catch (_) { /* sin eventos */ }
   }
 
   function apply() {
@@ -333,6 +334,45 @@
       g.arc(0, 0, r * 0.25, 0, TAU);
       g.fill();
     }
+  }
+
+  // el mismo dibujo en los tamaños de un cursor de Windows; la «mano» lleva un punto para distinguirla
+  function windowsImages() {
+    if (cfg.shape === 'system') return null;
+    readTheme();
+    const color = cfg.colorMode === 'own' ? cfg.color : themeColor;
+    const tip = POINTERS.includes(cfg.shape);
+    const k = 0.55 + (Math.min(64, Math.max(12, cfg.size)) - 12) / 52 * 0.25;
+    const draw = (n, hand) => {
+      const c = document.createElement('canvas');
+      c.width = c.height = n;
+      const g = c.getContext('2d');
+      const hot = tip ? Math.round(n * 0.08) : Math.floor(n / 2);
+      const s = n * (tip ? k : k + 0.15);
+      g.lineJoin = 'round';
+      g.lineCap = 'round';
+      g.translate(hot, hot);
+      paintShape(g, cfg.shape, s, color);
+      if (cfg.shape === 'dotring') {
+        g.lineWidth = Math.max(1.5, s / 12);
+        g.beginPath();
+        g.arc(0, 0, s * 0.4, 0, TAU);
+        g.stroke();
+      }
+      if (hand) {
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.shadowBlur = 0;
+        g.beginPath();
+        g.arc(n * 0.82, n * 0.82, n * 0.11, 0, TAU);
+        g.fillStyle = color;
+        g.fill();
+        g.lineWidth = Math.max(1, n / 24);
+        g.strokeStyle = '#ffffff';
+        g.stroke();
+      }
+      return { size: n, x: hot, y: hot, png: c.toDataURL('image/png').split(',')[1] };
+    };
+    return { arrow: [32, 48, 64, 96].map(n => draw(n, false)), hand: [32, 48, 64, 96].map(n => draw(n, true)) };
   }
 
   function shapeSprite(shape, color) {
@@ -944,6 +984,7 @@
     sw.appendChild(el('span', 'slider'));
     growRow.appendChild(sw);
     sliders.appendChild(growRow);
+    if (window.BeaseWindows) window.BeaseWindows.cursorSection(body);
     card.appendChild(body);
 
     const foot = el('div', 'curdlg-foot');
@@ -1049,7 +1090,7 @@
 
   window.BeaseCursor = {
     SHAPES: SHAPES.map(s => s[0]), TRAILS: TRAILS.map(s => s[0]), CLICKS: CLICKS.map(s => s[0]),
-    open, close,
+    open, close, windowsImages,
     set: (patch) => change(patch, true),
     get: () => Object.assign({}, cfg),
     broken: () => broken,

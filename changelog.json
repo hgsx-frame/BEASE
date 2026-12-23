@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.26",
+    "date": "2026-12-23",
+    "title": "Experimental: tu cursor y tu color también en Windows",
+    "changes": [
+      "En «Cursor · Personalizar» puedes poner la forma y el color del cursor en todo Windows. Se queda al reiniciar.",
+      "En Apariencia puedes usar tu color propio como color de énfasis de Windows.",
+      "Las dos opciones tienen «Restaurar como estaba». Son experimentales; las estelas y efectos solo se ven en Bease."
+    ]
+  },
+  {
     "version": "0.6.25",
     "date": "2026-12-23",
     "title": "Hotfix: el icono de la barra de tareas toma tu color",

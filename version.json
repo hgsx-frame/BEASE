@@ -1,9 +1,19 @@
 {
-  "version": "0.6.25",
+  "version": "0.6.26",
   "date": "2026-12-23",
-  "notes": "Hotfix: el icono de la barra de tareas toma tu color.",
+  "notes": "Experimental: tu cursor y tu color también en Windows.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.26",
+      "date": "2026-12-23",
+      "title": "Experimental: tu cursor y tu color también en Windows",
+      "changes": [
+        "En «Cursor · Personalizar» puedes poner la forma y el color del cursor en todo Windows. Se queda al reiniciar.",
+        "En Apariencia puedes usar tu color propio como color de énfasis de Windows.",
+        "Las dos opciones tienen «Restaurar como estaba». Son experimentales; las estelas y efectos solo se ven en Bease."
+      ]
+    },
     {
       "version": "0.6.25",
       "date": "2026-12-23",
@@ -659,6 +669,16 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.26",
+      "date": "2026-12-23",
+      "title": "Experimental: your cursor and colour in Windows too",
+      "changes": [
+        "In «Cursor · Customise» you can use the cursor shape and colour across Windows. It stays after restarting.",
+        "In Appearance you can use your colour as the Windows accent colour.",
+        "Both have «Restore previous». They are experimental; trails and effects only show inside Bease."
+      ]
+    },
     {
       "version": "0.6.25",
       "date": "2026-12-23",

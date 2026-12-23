@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.26",
+    "date": "2026-12-23",
+    "title": "Experimental: your cursor and colour in Windows too",
+    "changes": [
+      "In «Cursor · Customise» you can use the cursor shape and colour across Windows. It stays after restarting.",
+      "In Appearance you can use your colour as the Windows accent colour.",
+      "Both have «Restore previous». They are experimental; trails and effects only show inside Bease."
+    ]
+  },
+  {
     "version": "0.6.25",
     "date": "2026-12-23",
     "title": "Hotfix: the taskbar icon follows your colour",
