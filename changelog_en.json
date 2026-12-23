@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.6.15",
+    "date": "2026-12-23",
+    "title": "Hotfix: invites, cheats in rooms and UPnP",
+    "changes": [
+      "You can now paste everything “Copy invite” copies: it used to say “Invalid code”.",
+      "The 6-character code of a Bease-hosted room now connects to its server.",
+      "The relay room is registered and its invite carries cheats and password.",
+      "If a room does not say whether it has cheats, your Cheats button is used; the create-room box follows it.",
+      "Updating Menyoo no longer mistakes an older Bease build for another menu.",
+      "A pending join to your own closed room is removed.",
+      "UPnP: a stale Bease rule is replaced, and bease.log records why the router refuses the port."
+    ]
+  },
+  {
     "version": "0.6.14",
     "date": "2026-12-23",
     "title": "VODKA-RDNA 1.4.2 is back",

@@ -6102,9 +6102,22 @@ def _menyoo_is_bease(path: str) -> bool:
         pay = _hotpatch_payload()
         if pay:
             known.add(pay["dll_sha256"])
-        return _MENYOO_HASH_CACHE[key] in known - {""}
+        have = _MENYOO_HASH_CACHE[key]
+        if have in known - {""}:
+            return True
+        # una revision anterior de Bease: su DLL sigue descargado aqui, con su hash de nombre
+        old = os.path.join(HOTPATCH_DIR, have + ".dll")
+        return os.path.isfile(old) and _file_sha256(old) == have
     except Exception:  # noqa: BLE001
         return False
+
+
+def _note_variant(sha: str, cheats: bool) -> None:
+    """Recuerda que version quedo puesta, para que actualizar no quite los cheats."""
+    try:
+        _write_json(os.path.join(DATA_DIR, "menyoo_variant.json"), {"sha256": sha, "cheats": cheats})
+    except OSError:
+        pass
 
 
 def menyoo_enforce(cheats: bool = False) -> tuple[bool, str]:
@@ -6126,6 +6139,7 @@ def menyoo_enforce(cheats: bool = False) -> tuple[bool, str]:
         if path:
             try:
                 if _file_sha256(dll) == entry["sha256"]:
+                    _note_variant(entry["sha256"], cheats)
                     return True, ""
                 with open(path, "rb") as fh:
                     data = fh.read()
@@ -6133,6 +6147,7 @@ def menyoo_enforce(cheats: bool = False) -> tuple[bool, str]:
                     with open(dll + ".tmp", "wb") as fh:
                         fh.write(data)
                     os.replace(dll + ".tmp", dll)
+                    _note_variant(entry["sha256"], cheats)
                     return True, ""
             except OSError:
                 pass  # si falla, sigue con el DLL incluido en Bease
@@ -6724,6 +6739,11 @@ def menyoo_update() -> dict:
     except (OSError, ValueError):
         cur, manifest = "", {}
     was_cheats = cur in {hp["cheats"]["sha256"], str(manifest.get("cheats_dll_sha256") or "").lower()} - {""}
+    try:
+        noted = _read_json(os.path.join(DATA_DIR, "menyoo_variant.json"))
+        was_cheats = was_cheats or (noted.get("sha256") == cur and noted.get("cheats") is True)
+    except (OSError, ValueError, AttributeError):
+        pass
     if not menyoo_hotpatch_sync(180.0):
         return {"ok": False, "error": "download_failed",
                 "message": _t("No se pudo descargar Menyoo. Revisa tu conexión y vuelve a intentarlo.",
@@ -7949,7 +7969,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.14"
+    server_version = "Bease/0.6.15"
 
     def log_message(self, fmt, *args):  # silencio
         return

@@ -168,11 +168,12 @@ def _remove_sounds(sounds: str) -> None:
 
 
 def drop_old_room_request(stuff: str, max_age: int = 600) -> None:
-    """Una peticion de sala por relay que el juego no llego a leer no debe activarse dias despues."""
+    """Una peticion de relay o de un servidor propio que el juego no llego a leer no debe activarse despues."""
     path = os.path.join(stuff, "auto_join.json")
     try:
         request = json.loads(_read(path) or b"")
-        if request.get("mode") == "host_relay" and time.time() - os.path.getmtime(path) > max_age:
+        own = str(request.get("address") or "").startswith("127.0.0.1:")
+        if (request.get("mode") == "host_relay" or own) and time.time() - os.path.getmtime(path) > max_age:
             os.remove(path)
     except (OSError, ValueError, AttributeError):
         pass

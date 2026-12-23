@@ -1331,6 +1331,9 @@
   "En una sala online los cheats los controla la sala, no este botón.": "In an online room the room controls cheats, not this button.",
   "Cheats activados para la próxima partida en solitario.": "Cheats enabled for your next solo game.",
   "Cheats desactivados.": "Cheats disabled.",
+  "Cheats de la sala: ON": "Room cheats: ON",
+  "Cheats de la sala: OFF": "Room cheats: OFF",
+  "Cheats: según la sala": "Cheats: set by the room",
   "Amigos jugando ahora": "Friends playing now",
   "Añade amigos en la pestaña Amigos": "Add friends in the Friends tab",
   "Conectar directo": "Direct connect",
@@ -2047,7 +2050,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.14', en: 'Bease · VODKA Control 0.6.14' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.15', en: 'Bease · VODKA Control 0.6.15' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

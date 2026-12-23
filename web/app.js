@@ -324,7 +324,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.14';
+      const v = (state && state.version) ? state.version : '0.6.15';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1084,7 +1084,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.14' : 'Bease · VODKA Control 0.6.14';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.15' : 'Bease · VODKA Control 0.6.15';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -1129,9 +1129,8 @@
     if (!btn || btn.disabled || onlineRoomBusy) return;
     const busy = (on) => { onlineRoomBusy = on; btn.disabled = on; if (createBtn) createBtn.disabled = on; };
     busy(true);
-    const r = await api('/api/online/room/relay', 'POST', {
-      password: String(($('#roomPass') || {}).value || ''), cheats: !!(($('#roomCheats') || {}).checked),
-    });
+    const password = String(($('#roomPass') || {}).value || ''), cheats = !!(($('#roomCheats') || {}).checked);
+    const r = await api('/api/online/room/relay', 'POST', { password, cheats });
     if (!r || !r.ok) {
       busy(false);
       toast((r && (r.message || r.error)) || 'No se pudo crear la sala.', 'bad'); sfx('error');
@@ -1147,9 +1146,14 @@
       clearInterval(relayTimer);
       busy(false);
       if (done && s.code) {
-        const open = String(($('#roomPass') || {}).value || '').trim() ? '' : ' · ' + t('Sin contraseña: cualquiera con el código puede entrar.');
+        const open = password.trim() ? '' : ' · ' + t('Sin contraseña: cualquiera con el código puede entrar.');
         setStatusText('#createRoomStatus', t('Código de la sala:') + ' ' + s.code + open, 'good');
-        if (await copyText(s.code, true)) toast('Código copiado. Tu amigo lo pega en «Unirse por código».', 'good');
+        const reg = await api('/api/online/room/register', 'POST', { code: s.code, password, cheats });
+        if (reg && reg.ok && reg.room) {
+          if (onlineState) { onlineState.room = reg.room; onlineState.pending_join = null; }
+          renderOnline(); renderFriends(); loadOnline(true);
+          await copyInvite(reg.room.invite_code || s.code);
+        } else if (await copyText(s.code, true)) toast('Código copiado. Tu amigo lo pega en «Unirse por código».', 'good');
         sfx('save');
       } else {
         setStatusText('#createRoomStatus', (done && s.error) || t('El juego no ha devuelto ningún código.'), 'bad');
@@ -2183,6 +2187,10 @@
       cb.title = online
         ? 'En una sala online los cheats los controla la sala, no este botón.'
         : 'Activa el menú completo de Menyoo al jugar en solitario.';
+      const lab = $('#homeCheatsLabel');
+      const st = onlineState && (onlineState.room || onlineState.pending_join);
+      if (lab) lab.textContent = !online ? 'Cheats: ' + (homeCheatsOn ? 'ON' : 'OFF')
+        : st && typeof st.cheats === 'boolean' ? 'Cheats de la sala: ' + (st.cheats ? 'ON' : 'OFF') : 'Cheats: según la sala';
     }
   }
 
@@ -2191,6 +2199,8 @@
     const cb = $('#btnHomeCheats'), lab = $('#homeCheatsLabel');
     if (cb) cb.setAttribute('aria-pressed', homeCheatsOn ? 'true' : 'false');
     if (lab) lab.textContent = 'Cheats: ' + (homeCheatsOn ? 'ON' : 'OFF');
+    const box = $('#roomCheats');
+    if (box) box.checked = homeCheatsOn;
   }
   function initHomeCheats() {
     renderHomeCheats();
@@ -2743,7 +2753,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.14';
+    const curB = (state && state.version) || (check && check.current) || '0.6.15';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');
@@ -7082,7 +7092,7 @@
     const name = room ? (room.name || 'Sala privada') : (pj || lo ? (src.server_name || t.server_name || t.name || t.room_name || src.name || t.address || src.room_code || 'Online') : 'Online');
     const players = room ? room.players : (src.players !== undefined ? src.players : (t.players !== undefined ? t.players : src.player_count));
     const max = room ? room.max_players : (src.max_players !== undefined ? src.max_players : (t.max_players !== undefined ? t.max_players : src.player_max));
-    const code = room ? (room.invite_code || room.code || '') : (src.invite_code || t.invite_code || t.room_code || src.room_code || '');
+    const code = room ? (room.address ? (room.invite_code || room.code || '') : (room.code || '')) : (src.invite_code || t.invite_code || t.room_code || src.room_code || '');
     const address = room ? (room.address || '') : (src.address || t.address || '');
     return {
       name: String(name),
@@ -7261,7 +7271,7 @@
     const st = onlineState;
     const room = st && st.room;
     if (room) {
-      const code = room.invite_code || room.code || '';
+      const code = room.address ? (room.invite_code || room.code || '') : (room.code || '');  // relay: el de 6
       const players = numOrNull(room.players), max = numOrNull(room.max_players);
       const pct = max && max > 0 ? Math.max(0, Math.min(100, Math.round(100 * (players || 0) / max))) : 0;
       return '<span class="online-room-ico">' + GLOBE_ICON_SVG + '</span>' +
@@ -8175,7 +8185,7 @@
     if (!st) return '';
     const room = st.room;
     if (room) {
-      const code = room.invite_code || room.code || '';
+      const code = room.address ? (room.invite_code || room.code || '') : (room.code || '');  // relay: el de 6
       const players = numOrNull(room.players), max = numOrNull(room.max_players);
       return '<div class="online-card-head"><span class="online-card-ico">' + GLOBE_ICON_SVG + '</span>' +
         '<div><strong>Tu sala: ' + escapeHtml(room.name || 'Sala privada') + '</strong><small>' + (room.public ? 'Sala pública' : 'Sala privada') + (room.is_host !== false ? ' · eres el host' : '') + '</small></div></div>' +
@@ -8726,7 +8736,7 @@
     const action = { type: 'join_server', id: String(id), password: password || '' };
     if (!onlineLoggedIn()) { await gateOnline(action); return; }
     if (!menyooReady()) { blockMenyooForOnline(); return; }
-    const body = { kind: 'server', id: String(id) };
+    const body = { kind: 'server', id: String(id), cheats: homeCheatsOn };
     if (password) body.password = password;
     const r = await api('/api/online/join', 'POST', body);
     if (!r || !r.ok) {
@@ -8743,7 +8753,7 @@
     const action = { type: 'join_friend', user_id: String(userId) };
     if (!onlineLoggedIn()) { await gateOnline(action); return; }
     if (!menyooReady()) { blockMenyooForOnline(); return; }
-    const r = await api('/api/online/join', 'POST', { kind: 'friend', user_id: String(userId) });
+    const r = await api('/api/online/join', 'POST', { kind: 'friend', user_id: String(userId), cheats: homeCheatsOn });
     if (!r || !r.ok) {
       if (handleDiscordRequired(r, action)) return;
       if (handleMenyooRequired(r)) return;
@@ -8905,7 +8915,7 @@
     onlineJoinBusy = true;
     joinCodeMsg = 'Conectando…'; joinCodeKind = '';
     setStatusText('#joinCodeStatus', joinCodeMsg, joinCodeKind);
-    const body = { kind: 'code', code };
+    const body = { kind: 'code', code, cheats: homeCheatsOn };  // solo cuenta si la sala no anuncia los suyos
     if (password) body.password = String(password);
     const r = await api('/api/online/join', 'POST', body);
     onlineJoinBusy = false;

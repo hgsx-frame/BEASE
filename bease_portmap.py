@@ -10,6 +10,7 @@ import hashlib
 import http.client
 import ipaddress
 import os
+import re
 import select
 import socket
 import subprocess
@@ -192,10 +193,35 @@ def _soap(url, service, action, args):
     return ET.fromstring(_open(req))
 
 
+def _fault(exc):
+    """(errorCode, errorDescription) de un rechazo SOAP, o ("", "")."""
+    try:
+        body = exc.read(4096).decode("utf-8", "replace")
+    except Exception:  # noqa: BLE001
+        return "", ""
+    code = re.search(r"<errorCode>\s*(\d+)", body)
+    text = re.search(r"<errorDescription>\s*([^<]{0,60})", body)
+    return code.group(1) if code else "", text.group(1).strip() if text else ""
+
+
+def _delete_own(url, service, port, local_ip):
+    """Borra la regla de ese puerto solo si la puso Bease en este mismo PC (otro PC de casa puede tener sala)."""
+    key = [("NewRemoteHost", ""), ("NewExternalPort", port), ("NewProtocol", "UDP")]
+    try:
+        entry = {el.tag.rsplit("}", 1)[-1]: (el.text or "").strip()
+                 for el in _soap(url, service, "GetSpecificPortMappingEntry", key).iter()}
+        if entry.get("NewPortMappingDescription") == "Bease" and entry.get("NewInternalClient") == local_ip:
+            _soap(url, service, "DeletePortMapping", key)
+            return True
+    except _ERRORS:
+        pass
+    return False
+
+
 def open_port(port):
     """Devuelve {"upnp": "ok"|"unavailable"|"refused"|"skipped", "external_ip": str}."""
     global _mapping
-    out = {"upnp": "unavailable", "external_ip": ""}
+    out = {"upnp": "unavailable", "external_ip": "", "detail": ""}
     if _disabled():
         out["upnp"] = "skipped"
         return out
@@ -203,34 +229,46 @@ def open_port(port):
     try:
         location, host = _discover()
         if not location:
+            out["detail"] = "el router no contesta a UPnP"
             return out
         url, service = _control_url(location, host)
         if not url:
+            out["detail"] = "el router no ofrece abrir puertos"
             return out
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             s.connect((host, 1900))
             local_ip = s.getsockname()[0]
-    except _ERRORS:
+    except _ERRORS as exc:
+        out["detail"] = "error al hablar con el router: " + type(exc).__name__
         return out
     args = [
         ("NewRemoteHost", ""), ("NewExternalPort", port), ("NewProtocol", "UDP"),
         ("NewInternalPort", port), ("NewInternalClient", local_ip), ("NewEnabled", 1),
         ("NewPortMappingDescription", "Bease")]
     # hay routers que solo aceptan reglas sin caducidad
-    for lease in (_LEASE_SECONDS, 0):
+    leases, cleared = [_LEASE_SECONDS, 0], False
+    while leases:
         _mapping = (url, service, port)  # antes de pedirlo: si la respuesta se pierde, se borra igual
         try:
-            _soap(url, service, "AddPortMapping", args + [("NewLeaseDuration", lease)])
+            _soap(url, service, "AddPortMapping", args + [("NewLeaseDuration", leases[0])])
             break
-        except urllib.error.HTTPError:
+        except urllib.error.HTTPError as exc:
             _mapping = None  # rechazado: no hay nada nuestro que borrar
-        except _ERRORS:
+            code, text = _fault(exc)
+            out["detail"] = "el router rechaza abrir el puerto (%s %s)" % (code or exc.code, text)
+            # 718: el puerto ya tiene regla, casi siempre una de Bease que quedo de otra sala
+            if code == "718" and not cleared and _delete_own(url, service, port, local_ip):
+                cleared = True
+                continue
+            leases.pop(0)
+        except _ERRORS as exc:
+            out["detail"] = "sin respuesta del router: " + type(exc).__name__
             close_port()
             break
     if _mapping is None:
         out["upnp"] = "refused"
         return out
-    out["upnp"] = "ok"
+    out["upnp"], out["detail"] = "ok", ""
     try:
         for el in _soap(url, service, "GetExternalIPAddress", []).iter():
             if el.tag.rsplit("}", 1)[-1] == "NewExternalIPAddress":

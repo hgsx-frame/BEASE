@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.6.15",
+    "date": "2026-12-23",
+    "title": "Hotfix: invitaciones, cheats en salas y UPnP",
+    "changes": [
+      "Ya se puede pegar entero lo que copia «Copiar invitación»: antes daba «Código no válido».",
+      "El código de 6 caracteres de una sala alojada por Bease ahora conecta con su servidor.",
+      "La sala por relay queda registrada y su invitación lleva los cheats y la contraseña.",
+      "Si la sala no dice si tiene cheats, se usa tu botón Cheats; la casilla de crear sala lo copia.",
+      "Actualizar Menyoo ya no confunde una versión anterior de Bease con otro menú.",
+      "Se borra la petición de unirse a una sala propia ya cerrada.",
+      "UPnP: si quedó una regla vieja de Bease se rehace, y bease.log apunta por qué el router rechaza el puerto."
+    ]
+  },
+  {
     "version": "0.6.14",
     "date": "2026-12-23",
     "title": "Vuelve VODKA-RDNA 1.4.2",

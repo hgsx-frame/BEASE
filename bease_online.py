@@ -34,7 +34,7 @@ import bease_portmap
 import bease_presence
 import bease_toast
 
-VERSION = "0.6.14"
+VERSION = "0.6.15"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
@@ -1448,7 +1448,7 @@ def _http_json(url, method="GET", headers=None, data=None, timeout=10.0):
 def _fetch_user_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.14"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.15"})
     if st != 200 or not isinstance(obj, dict):
         return None, err or f"http_{st}"
     uid = str(obj.get("id") or "")
@@ -1482,7 +1482,7 @@ def _refresh_oauth_token_if_needed():
     body = urllib.parse.urlencode({"client_id": cid, "grant_type": "refresh_token", "refresh_token": rt}).encode()
     st, obj, _err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.6.14"})
+        "User-Agent": "Bease/0.6.15"})
     if st == 200 and isinstance(obj, dict) and obj.get("access_token"):
         newtok = {"access_token": obj["access_token"], "refresh_token": obj.get("refresh_token") or rt,
                   "token_type": obj.get("token_type") or "Bearer",
@@ -1504,7 +1504,7 @@ def _refresh_oauth_token_if_needed():
 def _fetch_relationships_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me/relationships", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.14"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.15"})
     if st == 200 and isinstance(obj, list):
         return obj, None, False
     if st in (401, 403):
@@ -1632,7 +1632,7 @@ def _exchange_oauth_code(mgr, code):
     }).encode("utf-8")
     st, obj, err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.6.14"}, timeout=12.0)
+        "User-Agent": "Bease/0.6.15"}, timeout=12.0)
     if st != 200 or not isinstance(obj, dict) or not obj.get("access_token"):
         raise _RPCError("token_exchange_failed" + (":" + str(err)[:60] if err else ""))
     return {"access_token": str(obj["access_token"]),
@@ -2165,6 +2165,14 @@ def _room_public():
     return out
 
 
+def _presence_invite(invite_code):
+    """La invitacion de una sala por relay con contrasena no se publica: en Discord va solo el codigo."""
+    inv = _try_decode_invite(invite_code)
+    if inv and inv["mode"] == "room_code" and inv["password"]:
+        return inv["room_code"]
+    return invite_code
+
+
 def _current_presence_activity():
     with _LOCK:
         room = _ROOM
@@ -2173,11 +2181,11 @@ def _current_presence_activity():
     if room:
         players = _room_players(room, internal) if internal and internal.get("db_path") else 1
         return _with_port(_build_activity(room.get("id"), room.get("name"), bool(room.get("public")),
-                                          players, room.get("max_players"), room.get("invite_code") or ""))
+                                          players, room.get("max_players"), _presence_invite(room.get("invite_code") or "")))
     if pend:
         return _with_port(_build_activity(pend.get("id") or pend.get("mode"), pend.get("server_name") or "Online",
                                           bool(pend.get("public")), pend.get("players") or 1,
-                                          pend.get("max_players") or 8, pend.get("invite_code") or ""))
+                                          pend.get("max_players") or 8, _presence_invite(pend.get("invite_code") or "")))
     if time.time() < _FRIEND_OFFER_UNTIL and _SESSION.get("user"):
         return _friend_offer_activity()
     other = _other_online()
@@ -3032,15 +3040,33 @@ def _entry_cheats(entry):
     return "ch:1" in str(entry.get("description") or "").split()
 
 
-def _listed_cheats(code="", address=""):
-    """Para un codigo o ip:puerto suelto: lo que anuncie la sala en la lista (si no, sin cheats)."""
-    with _LOCK:
-        servers = list(_SERVERS.values() if isinstance(_SERVERS, dict) else _SERVERS)
-    for entry in servers:
-        desc = str(entry.get("description") or "")
-        if (code and f"bease-code:{code} " in desc) or (address and entry.get("address") == address):
-            return _entry_cheats(entry)
-    return False
+def _listed_entry(code="", address=""):
+    """La sala de la lista publica que anuncia ese codigo o esa ip:puerto; refresca la lista si hace falta."""
+    def find():
+        with _SERVERS_LOCK:
+            servers, busy = list(_SERVERS), _SERVERS_REFRESHING
+        for entry in servers:
+            desc = str(entry.get("description") or "")
+            if (code and (f"bease-code:{code} " in desc or _normalize_room_code(entry.get("room_code") or "") == code)) \
+                    or (address and entry.get("address") == address):
+                return entry, busy
+        return None, busy
+
+    entry, busy = find()
+    if entry is None:
+        if not busy:
+            _start_refresh()
+        _wait_refresh(3.3)
+        entry, _busy = find()
+    return entry
+
+
+def _wanted_cheats(entry, cheats):
+    """Manda lo que anuncie la sala (ch:1 / ch:0); si no lo dice, lo que pida quien entra."""
+    words = str((entry or {}).get("description") or "").split()
+    if "ch:1" in words or "ch:0" in words:
+        return "ch:1" in words
+    return cheats is True
 
 
 def _start_autojoin(payload, public_target, meta):
@@ -3129,7 +3155,15 @@ def _pending_public():
         return {k: (dict(v) if isinstance(v, dict) else v) for k, v in p.items() if not k.startswith("_")}
 
 
-def _resolve_code(code_s, password):
+def _resolve_code(code_s, password, cheats=None):
+    target, err = _resolve_exact(code_s, password, cheats)
+    # «Copiar invitacion» copia una frase que acaba en el codigo: vale pegarla entera
+    if target is None and err.get("error") == "invalid_code" and ": " in code_s:
+        return _resolve_exact(code_s.rsplit(": ", 1)[1].strip(), password, cheats)
+    return target, err
+
+
+def _resolve_exact(code_s, password, cheats):
     inv = _try_decode_invite(code_s)
     if inv is not None:
         pwd = password if isinstance(password, str) and password else inv.get("password", "")
@@ -3142,19 +3176,33 @@ def _resolve_code(code_s, password):
         return t, None
     raw = _normalize_room_code(code_s)
     if raw:
-        t = {"mode": "room_code", "address": "", "room_code": raw, "relay_addr": "",
+        entry = _listed_entry(code=raw)
+        pwd = (password if isinstance(password, str) else "")[:64]
+        t = {"mode": "room_code", "address": "", "room_code": raw,
+             "relay_addr": (entry or {}).get("relay_addr") or "",
              "server_name": _t("Sala " + _format_room_code(raw), "Room " + _format_room_code(raw)),
-             "password": (password if isinstance(password, str) else "")[:64],
-             "public": False, "players": 1, "max_players": 8, "invite_code": "",
-             "cheats": _listed_cheats(code=raw),
-             "target_kind": "code", "id": raw}
+             "password": pwd, "public": False, "players": 1, "max_players": 8, "invite_code": "",
+             "cheats": _wanted_cheats(entry, cheats), "target_kind": "code", "id": raw}
+        addr = _valid_hostport(entry.get("address") or "") if entry and entry.get("is_dedicated") else None
+        if addr:  # una sala alojada por Bease no esta en los relays: hay que ir a su servidor
+            words = str(entry.get("description") or "").split()
+            if not pwd and "bp:d" in words:
+                return None, {"ok": False, "error": "room_needs_invite", "message": _t(
+                    "Esa sala es privada: pide a tu amigo que te mande \u00abCopiar invitaci\u00f3n\u00bb y p\u00e9gala entera.",
+                    "That room is private: ask your friend for \u00abCopy invite\u00bb and paste the whole thing.")}
+            if not pwd and "bp:c" in words:
+                return None, {"ok": False, "error": "room_password_required", "message": _t(
+                    "Esa sala tiene contrase\u00f1a: escr\u00edbela o pide la invitaci\u00f3n completa.",
+                    "That room has a password: type it or ask for the full invite.")}
+            t.update(mode="dedicated", address=addr, relay_addr="",
+                     server_name=entry.get("name") or t["server_name"])
         return t, None
     hp = _valid_hostport(code_s)
     if hp:
         t = {"mode": "direct_ip", "address": hp, "room_code": "", "relay_addr": "",
              "server_name": hp, "password": "",
              "public": False, "players": 1, "max_players": 8, "invite_code": "",
-             "cheats": _listed_cheats(address=hp),
+             "cheats": _wanted_cheats(_listed_entry(address=hp), cheats),
              "target_kind": "code", "id": hp}
         return t, None
     return None, {"ok": False, "error": "invalid_code",
@@ -3261,8 +3309,8 @@ def _join_request(data):
                       "password": password[:64], "public": bool(entry.get("is_public")),
                       "players": int(entry.get("players") or 1),
                       "max_players": int(entry.get("max_players") or 8),
-                      "invite_code": "", "cheats": _entry_cheats(entry), "target_kind": "server", "id": sid,
-                      "_entry_id": sid}
+                      "invite_code": "", "cheats": _wanted_cheats(entry, data.get("cheats")), "target_kind": "server",
+                      "id": sid, "_entry_id": sid}
         else:
             raw = _normalize_room_code(entry.get("room_code") or "")
             if not raw:
@@ -3274,8 +3322,8 @@ def _join_request(data):
                       "password": password[:64], "public": bool(entry.get("is_public")),
                       "players": int(entry.get("players") or 1),
                       "max_players": int(entry.get("max_players") or 8),
-                      "invite_code": "", "cheats": _entry_cheats(entry), "target_kind": "server", "id": sid,
-                      "_entry_id": sid}
+                      "invite_code": "", "cheats": _wanted_cheats(entry, data.get("cheats")), "target_kind": "server",
+                      "id": sid, "_entry_id": sid}
         return _do_target_join(target)
     if kind == "code":
         code_s = data.get("code")
@@ -3283,11 +3331,11 @@ def _join_request(data):
             return 400, {"ok": False, "error": "invalid_code",
                          "message": _t("Falta el codigo.", "The code is missing.")}
         code_s = code_s.strip()
-        if not code_s or len(code_s) > 512 or any(ord(c) < 32 for c in code_s):
+        if not code_s or len(code_s) > 1024 or any(ord(c) < 32 for c in code_s):
             return 400, {"ok": False, "error": "invalid_code",
                          "message": _t("Codigo no valido.", "Invalid code.")}
         password = data.get("password") if isinstance(data.get("password"), str) else ""
-        target, terr = _resolve_code(code_s, password)
+        target, terr = _resolve_code(code_s, password, data.get("cheats"))
         if terr:
             return 400, terr
         return _do_target_join(target)
@@ -3323,7 +3371,7 @@ def _join_request(data):
             if not cand or len(cand) > 512:
                 continue
             password = data.get("password") if isinstance(data.get("password"), str) else ""
-            t, _e = _resolve_code(cand, password)
+            t, _e = _resolve_code(cand, password, data.get("cheats"))
             if t is not None:
                 target = t
                 break
@@ -3364,6 +3412,7 @@ def _toml_str(s):
 def _stop_room_server():
     global _ROOM_PROC, _ROOM_LOG_FH, _ROOM, _ROOM_INTERNAL
     with _LOCK:
+        port = (_ROOM_INTERNAL or {}).get("port")
         proc = _ROOM_PROC
         _ROOM_PROC = None
         fh = _ROOM_LOG_FH
@@ -3371,6 +3420,15 @@ def _stop_room_server():
         _ROOM = None
         _ROOM_INTERNAL = None
     bease_portmap.close_port()
+    if port:
+        try:
+            path = _auto_join_path()
+            with open(path, "rb") as pending:
+                stale = json.loads(pending.read(4096).decode("utf-8")).get("address") == f"127.0.0.1:{port}"
+            if stale:
+                os.remove(path)
+        except Exception:  # noqa: BLE001
+            pass
     if proc is not None:
         try:
             if proc.poll() is None:
@@ -3432,6 +3490,19 @@ def _room_reach(firewall, mapped, pub_ip, port):
                         "Without opening ports: see Online for how to host through a relay from the game."))
     return {"firewall": firewall, "upnp": mapped["upnp"], "warning": " ".join(notes),
             "relay_hint": bool(relay_hint)}
+
+
+def _log_reach(firewall, mapped, stun_ok, pub_ip, port):
+    """Una linea en bease.log por sala creada, sin claves ni direcciones."""
+    cgnat = mapped["upnp"] == "ok" and bease_portmap.behind_cgnat(mapped["external_ip"], pub_ip)
+    line = "%s sala: puerto=%s firewall=%s upnp=%s stun=%s cgnat=%s %s\n" % (
+        time.strftime("%Y-%m-%d %H:%M:%S"), port, firewall, mapped["upnp"], "ok" if stun_ok else "no",
+        "si" if cgnat else "no", mapped.get("detail") or "")
+    try:
+        with open(os.path.join(_srv().DATA_DIR, "bease.log"), "a", encoding="utf-8") as fh:
+            fh.write(line)
+    except (OSError, AttributeError):
+        pass
 
 
 def _relay_room_path():
@@ -3669,6 +3740,7 @@ def _room_create(data):
         pub_ip = mapped["external_ip"]
         invite_addr = f"{pub_ip}:{port}"
     reach = _room_reach(firewall, mapped, pub_ip, port)
+    _log_reach(firewall, mapped, bool(stun_addr), pub_ip, port)
     inv_obj = {"v": 1, "a": invite_addr, "p": password, "n": room_name, "c": code, "ch": int(cheats)}
     invite_code = _b64url_encode(json.dumps(inv_obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
     now = int(time.time())
@@ -3737,6 +3809,12 @@ def _room_register(data):
     room_obj = {"id": room_id, "name": name, "code": code, "invite_code": code, "players": 1,
                 "max_players": max_players, "public": public, "address": "", "is_host": True,
                 "created_at": now, "pid": None}
+    cheats = data.get("cheats")
+    if isinstance(cheats, bool):  # sala creada desde Bease: la invitacion lleva los cheats y la clave
+        inv = {"v": 1, "p": pw, "n": name, "c": code, "ch": int(cheats)}
+        room_obj["cheats"] = cheats
+        room_obj["invite_code"] = _b64url_encode(
+            json.dumps(inv, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
     internal = {"mode": "registered", "password": pw, "pid": None, "seen_running": True}
     with _LOCK:
         _ROOM = room_obj
