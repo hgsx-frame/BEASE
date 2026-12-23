@@ -402,6 +402,16 @@
  "CONFIG LIBRE · ESTILO F10": "FREE CONFIG · F10 STYLE",
  "Modificados": "Modified",
  "Exportar logs": "Export logs",
+    "Menú del juego como Bease": "Game menu matches Bease",
+    "Mismo color y sonidos al abrir el juego.": "Same colour and sounds when the game starts.",
+    "Crear sala por relay": "Host through relay",
+    "Sin abrir puertos ni tocar el router": "No port forwarding or router changes",
+    "Abriendo el juego: el código aparece aquí cuando cargue.": "Starting the game: the code shows here once it loads.",
+    "Código de la sala:": "Room code:",
+    "Sin contraseña: cualquiera con el código puede entrar.": "No password: anyone with the code can join.",
+    "Código copiado. Tu amigo lo pega en «Unirse por código».": "Code copied. Your friend pastes it in “Join by code”.",
+    "El juego no ha devuelto ningún código.": "The game did not return a code.",
+    "No se pudo crear la sala.": "Could not create the room.",
     "Limpiar caché de Bogdy": "Clean Bogdy cache",
     "Prueba esto si el juego se cierra al cargar los pipelines. La caché se aparta y el juego crea otra, así que el próximo arranque tardará más y puede haber tirones en las primeras partidas.": "Try this if the game closes while loading pipelines. The cache is set aside and the game builds a new one, so the next start takes longer and the first sessions may stutter.",
     "Limpiar": "Clean",
@@ -508,6 +518,7 @@
  "Solución aplicada. Se verá al abrir el juego.": "Fix applied. You will see it when you open the game.",
  "Mods activados": "Mods enabled",
  "Perfiles guardados": "Saved profiles",
+    "Guardar preset": "Save preset",
  "Optimizar": "Optimize",
  "Apps abiertas que no hacen falta para jugar. Cierra las que quieras, una a una.": "Open apps you don't need to play. Close the ones you want, one by one.",
  "Escanear": "Scan",
@@ -2008,7 +2019,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.11', en: 'Bease · VODKA Control 0.6.11' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.12', en: 'Bease · VODKA Control 0.6.12' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

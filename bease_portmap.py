@@ -10,6 +10,7 @@ import hashlib
 import http.client
 import ipaddress
 import os
+import select
 import socket
 import subprocess
 import time
@@ -102,23 +103,70 @@ def _lan_url(url, host):
     return p.scheme == "http" and p.hostname == host and private
 
 
-def _discover(timeout=2.0):
+def _local_ips():
+    """Direcciones IPv4 de este PC, primero la de la salida a internet."""
+    ips = []
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+            s.connect(("192.0.2.1", 9))  # no envia nada: solo dice por donde saldria
+            ips.append(s.getsockname()[0])
+    except OSError:
+        pass
+    try:
+        ips += [a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)]
+    except OSError:
+        pass
+    return [ip for ip in dict.fromkeys(ips) if not ip.startswith(("127.", "169.254."))]
+
+
+def _discover(timeout=2.5):
+    """Pregunta por cada tarjeta de red: con una VPN (Radmin, etc.) Windows puede elegir la que no llega al router."""
     msg = ("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\n"
            "MX: 1\r\nST: urn:schemas-upnp-org:device:InternetGatewayDevice:1\r\n\r\n").encode("ascii")
-    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
-        s.settimeout(0.5)
-        s.sendto(msg, ("239.255.255.250", 1900))
-        end = time.monotonic() + timeout
-        while time.monotonic() < end:
+    socks, order, found = [], {}, {}
+    try:
+        for ip in _local_ips() or [""]:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             try:
-                data, (host, _port) = s.recvfrom(4096)
-            except socket.timeout:
-                continue
-            for line in data.decode("latin-1").split("\r\n"):
-                key, _, value = line.partition(":")
-                if key.strip().lower() == "location" and _lan_url(value.strip(), host):
-                    return value.strip(), host
-    return None, None
+                if ip:
+                    s.bind((ip, 0))
+                    s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_IF, socket.inet_aton(ip))
+                s.sendto(msg, ("239.255.255.250", 1900))
+                order[s] = len(socks)  # primero la tarjeta de la salida a internet
+                socks.append(s)
+            except OSError:
+                s.close()
+        end, resend = time.monotonic() + timeout, time.monotonic() + 0.7
+        while socks and time.monotonic() < end:
+            if resend and time.monotonic() >= resend:  # UDP se pierde, sobre todo por wifi
+                resend = 0
+                for s in socks:
+                    try:
+                        s.sendto(msg, ("239.255.255.250", 1900))
+                    except OSError:
+                        pass
+            for s in select.select(socks, [], [], 0.2)[0]:
+                try:
+                    data, (host, _port) = s.recvfrom(4096)
+                except OSError:
+                    continue
+                for line in data.decode("latin-1").split("\r\n"):
+                    key, _, value = line.partition(":")
+                    if key.strip().lower() == "location" and _lan_url(value.strip(), host):
+                        if not found:
+                            end = min(end, time.monotonic() + 0.5)  # margen para las demas tarjetas
+                        found.setdefault((value.strip(), host), order[s])
+    finally:
+        for s in socks:
+            s.close()
+    replies = sorted(found, key=found.get)
+    for location, host in replies if len(replies) > 1 else []:
+        try:
+            if _control_url(location, host)[0]:  # con varios aparatos, el que de verdad abre puertos
+                return location, host
+        except _ERRORS:
+            pass
+    return replies[0] if replies else (None, None)
 
 
 def _control_url(location, host):

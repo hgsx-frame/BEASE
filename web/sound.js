@@ -248,5 +248,28 @@
     for (const type of GESTURES) document.addEventListener(type, onGesture, true);
   }
 
-  window.SFX = { play, setEnabled, setVolume, setPack, unlock };
+  // Genera el sonido de un gesto con el paquete actual, para el menu del juego.
+  function renderCue(name, seconds) {
+    const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    const c = new OAC(1, Math.ceil(44100 * seconds), 44100);
+    const live = { ctx, bus, master, noise };
+    try {
+      const input = c.createGain();
+      const comp = c.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.12;
+      const out = c.createGain();
+      out.gain.value = TRIM;
+      input.connect(comp); comp.connect(out); out.connect(c.destination);
+      const buffer = c.createBuffer(1, Math.ceil(c.sampleRate * 0.5), c.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      ctx = c; bus = input; noise = buffer;
+      for (const [f, at, vel, len] of KINDS[name].notes) PACKS[pack](LEAD + at, f, vel, len);
+    } finally {
+      ({ ctx, bus, master, noise } = live);
+    }
+    return c.startRendering();
+  }
+
+  window.SFX = { play, setEnabled, setVolume, setPack, unlock, renderCue };
 })();

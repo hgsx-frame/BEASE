@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.6.12",
+    "date": "2026-12-23",
+    "title": "Game menu matches Bease, relay rooms and UPnP fix",
+    "changes": [
+      "The mod menu takes its colour and sounds from Bease (Snow or Solid, your theme and sound pack). Applied when the game starts; you can turn it off in quick settings.",
+      "New “Host through relay” button: no port forwarding or router changes. The code appears in Bease once the game loads, and your friend pastes it in “Join by code”.",
+      "Fixed: “the router did not open the port” with UPnP enabled. Bease asked through the wrong network adapter when you had a VPN or Radmin.",
+      "On the home screen, below “Saved profiles”, you can save your current settings as a preset."
+    ]
+  },
+  {
     "version": "0.6.11",
     "date": "2026-12-23",
     "title": "Hotfix: Clean Bogdy cache button",

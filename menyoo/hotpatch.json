@@ -1,16 +1,16 @@
 {
-  "rev": 9,
+  "rev": 10,
   "base_version": "4.3.2",
   "files": {
     "locked": {
-      "sha256": "d59c4189f993830766cf582270a1b41b4118494e0d347e380269e245e314499f",
-      "size": 9248256,
-      "url": "https://github.com/hgsx-frame/BEASE/releases/download/menyoo-4.3.2-bease6/MenyooDX12.dll"
+      "sha256": "6184dd0fad6fcd5a10140950425d4b20ef44e1d9354f2c77fd171a6455cb5457",
+      "size": 9239552,
+      "url": "https://github.com/hgsx-frame/BEASE/releases/download/menyoo-4.3.2-bease7/MenyooDX12.dll"
     },
     "cheats": {
-      "sha256": "7eacd97cc9d64a12625aff02767217e68d27ffac486ba8b294a0a422c0b25ec6",
-      "size": 9502720,
-      "url": "https://github.com/hgsx-frame/BEASE/releases/download/menyoo-4.3.2-bease6/MenyooDX12-cheats.dll"
+      "sha256": "cc2a6fc2ce0b10ed4ae15e06e19cc7a1f23bd5be1c4805baba3c42a7f1ffb5f4",
+      "size": 9494016,
+      "url": "https://github.com/hgsx-frame/BEASE/releases/download/menyoo-4.3.2-bease7/MenyooDX12-cheats.dll"
     }
   },
   "payload": {

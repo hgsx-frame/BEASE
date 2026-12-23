@@ -26,32 +26,53 @@
       try { master.gain.setTargetAtTime(target, ctx.currentTime, 0.03); } catch (_) { master.gain.value = target; }
     }
 
+    // mezcla comun del sonido en vivo y del generado; level null = volumen actual
+    function graph(level) {
+      master = ctx.createGain();
+      master.gain.value = 0;
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -16; comp.knee.value = 20; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18;
+      master.connect(comp); comp.connect(ctx.destination);
+      // reverberación corta: ruido con caída exponencial
+      const len = Math.max(1, Math.floor(ctx.sampleRate * 1.35));
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = buf.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          const t = i / len;
+          d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.6) * (ch ? 0.9 : 1);
+        }
+      }
+      const conv = ctx.createConvolver(); conv.buffer = buf;
+      wet = ctx.createGain(); wet.gain.value = 0.24;
+      wet.connect(conv); conv.connect(master);
+      if (level !== null) master.gain.value = level * 0.92;
+    }
+
     function build() {
       if (ctx || !canUse) return ctx;
       try {
         const AC = window.AudioContext || window.webkitAudioContext;
         ctx = new AC();
-        master = ctx.createGain();
-        master.gain.value = 0;
-        const comp = ctx.createDynamicsCompressor();
-        comp.threshold.value = -16; comp.knee.value = 20; comp.ratio.value = 5; comp.attack.value = 0.004; comp.release.value = 0.18;
-        master.connect(comp); comp.connect(ctx.destination);
-        // reverberación corta: ruido con caída exponencial
-        const len = Math.max(1, Math.floor(ctx.sampleRate * 1.35));
-        const buf = ctx.createBuffer(2, len, ctx.sampleRate);
-        for (let ch = 0; ch < 2; ch++) {
-          const d = buf.getChannelData(ch);
-          for (let i = 0; i < len; i++) {
-            const t = i / len;
-            d[i] = (Math.random() * 2 - 1) * Math.pow(1 - t, 2.6) * (ch ? 0.9 : 1);
-          }
-        }
-        const conv = ctx.createConvolver(); conv.buffer = buf;
-        wet = ctx.createGain(); wet.gain.value = 0.24;
-        wet.connect(conv); conv.connect(master);
+        graph(null);
         applyGain();
       } catch (_) { ctx = null; }
       return ctx;
+    }
+
+    // Genera un sonido con el paquete actual fuera de linea, para el menu del juego.
+    function renderCue(kind, seconds) {
+      const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const c = new OAC(1, Math.ceil(44100 * seconds), 44100);
+      const live = { ctx, master, wet };
+      try {
+        ctx = c; master = null; wet = null;
+        graph(1);
+        P[kind]();
+      } finally {
+        ({ ctx, master, wet } = live);
+      }
+      return c.startRendering();
     }
 
     function env(gain, t0, attack, dur, peak) {
@@ -231,6 +252,7 @@
         if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (_) { /* noop */ } }
       },
       play,
+      renderCue,
       setEnabled(v) { enabled = !!v; applyGain(); },
       setVolume(v) { volume = Math.max(0, Math.min(1, Number(v) || 0)); applyGain(); },
       setPack(name) { pack = PACKS[name] ? name : 'snow'; },
@@ -570,6 +592,7 @@
     setEnabled: (v) => { Sound.unlock(); Sound.setEnabled(v); },
     setVolume: (v) => Sound.setVolume(v),
     setPack: (name) => Sound.setPack(name),
+    renderCue: (kind, seconds) => Sound.renderCue(kind, seconds),
     get pack() { return Sound.pack; },
     get enabled() { return Sound.enabled; },
   };

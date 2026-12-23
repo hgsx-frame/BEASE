@@ -34,7 +34,7 @@ import bease_portmap
 import bease_presence
 import bease_toast
 
-VERSION = "0.6.11"
+VERSION = "0.6.12"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
@@ -1448,7 +1448,7 @@ def _http_json(url, method="GET", headers=None, data=None, timeout=10.0):
 def _fetch_user_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.11"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.12"})
     if st != 200 or not isinstance(obj, dict):
         return None, err or f"http_{st}"
     uid = str(obj.get("id") or "")
@@ -1482,7 +1482,7 @@ def _refresh_oauth_token_if_needed():
     body = urllib.parse.urlencode({"client_id": cid, "grant_type": "refresh_token", "refresh_token": rt}).encode()
     st, obj, _err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.6.11"})
+        "User-Agent": "Bease/0.6.12"})
     if st == 200 and isinstance(obj, dict) and obj.get("access_token"):
         newtok = {"access_token": obj["access_token"], "refresh_token": obj.get("refresh_token") or rt,
                   "token_type": obj.get("token_type") or "Bearer",
@@ -1504,7 +1504,7 @@ def _refresh_oauth_token_if_needed():
 def _fetch_relationships_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me/relationships", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.11"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6.12"})
     if st == 200 and isinstance(obj, list):
         return obj, None, False
     if st in (401, 403):
@@ -1632,7 +1632,7 @@ def _exchange_oauth_code(mgr, code):
     }).encode("utf-8")
     st, obj, err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.6.11"}, timeout=12.0)
+        "User-Agent": "Bease/0.6.12"}, timeout=12.0)
     if st != 200 or not isinstance(obj, dict) or not obj.get("access_token"):
         raise _RPCError("token_exchange_failed" + (":" + str(err)[:60] if err else ""))
     return {"access_token": str(obj["access_token"]),
@@ -3432,6 +3432,63 @@ def _room_reach(firewall, mapped, pub_ip, port):
             "relay_hint": bool(relay_hint)}
 
 
+def _relay_room_path():
+    return os.path.join(os.path.dirname(_auto_join_path()), "bease_room.json")
+
+
+def _room_relay(data):
+    """Pide al menu del juego una sala por relay (sin abrir puertos). El codigo lo devuelve el propio menu."""
+    err = _require_discord()
+    if err:
+        return 403, err
+    gate = _menyoo_gate()
+    if gate:
+        return gate
+    srv = _srv()
+    with _LOCK:
+        if _ROOM or _PENDING:
+            return 409, {"ok": False, "error": "already_in_room",
+                         "message": _t("Sal primero de la sala en la que est\u00e1s.", "Leave your current room first.")}
+    _gta, gerr = _validate_gta()
+    if gerr:
+        return 409, {"ok": False, "error": "game_unavailable", "message": gerr}
+    cheats = data.get("cheats") is True
+    running = bool(srv.game_running())
+    if running and srv.LAUNCH_CHEATS is not cheats:
+        return 409, {"ok": False, "error": "restart_required", "message": _t(
+            "Cierra el juego y vuelve a crear la sala: cambia si hay cheats o no.",
+            "Close the game and create the room again: it changes whether cheats are on.")}
+    pw = data.get("password") if isinstance(data.get("password"), str) else ""
+    payload = _build_auto_join("host_relay", "Relay", password=_truncate_utf8("".join(c for c in pw if c.isprintable()).strip(), 24))
+    try:
+        if os.path.isfile(_relay_room_path()):
+            os.remove(_relay_room_path())
+        _write_auto_join(payload)
+    except OSError as exc:
+        return 500, {"ok": False, "error": "auto_join_write_failed",
+                     "message": _t(f"No se pudo escribir auto_join.json: {exc}", f"Could not write auto_join.json: {exc}")}
+    if not running:
+        ok, msg = srv.launch_game("x", cheats=cheats)
+        if not ok:
+            try:
+                os.remove(_auto_join_path())
+            except OSError:
+                pass
+            return 409, {"ok": False, "error": "launch_failed", "message": msg}
+    return 200, {"ok": True, "launching": not running}
+
+
+def _relay_state():
+    """El codigo que ha escrito el menu, si ya lo hay."""
+    try:
+        with open(_relay_room_path(), "rb") as fh:
+            data = json.loads(fh.read(4096).decode("utf-8"))
+        code, error = str(data.get("code") or "")[:32], str(data.get("error") or "")[:160]
+    except (OSError, ValueError, UnicodeError, AttributeError):
+        return 200, {"ok": True, "ready": False}
+    return 200, {"ok": True, "ready": True, "code": code, "error": error}
+
+
 def _room_create(data):
     err = _require_discord()
     if err:
@@ -3898,6 +3955,8 @@ def dispatch(method, path, data=None):
     if method == "GET":
         if path == "/api/online/state":
             return 200, _state_dict()
+        if path == "/api/online/relay":
+            return _relay_state()
         return 404, {"ok": False, "error": "not_found"}
     if method == "POST":
         if path == "/api/online/servers/refresh":
@@ -3910,6 +3969,8 @@ def dispatch(method, path, data=None):
             return _discord_logout(data)
         if path == "/api/online/join":
             return _join_request(data)
+        if path == "/api/online/room/relay":
+            return _room_relay(data)
         if path == "/api/online/room/create":
             return _room_create(data)
         if path == "/api/online/incoming":

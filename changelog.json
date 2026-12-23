@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.6.12",
+    "date": "2026-12-23",
+    "title": "El menú del juego como Bease, sala por relay y UPnP arreglado",
+    "changes": [
+      "El mod menu toma el color y los sonidos de Bease (Snow o Solid, el tema y el paquete que tengas). Se aplica al abrir el juego y se puede apagar en los ajustes rápidos.",
+      "Nuevo botón «Crear sala por relay»: sin abrir puertos ni tocar el router. El código sale en Bease cuando el juego carga, y tu amigo lo pega en «Unirse por código».",
+      "Arreglado: «El router no dejó abrir el puerto solo» con UPnP activado. Bease preguntaba por la tarjeta de red equivocada si tenías VPN o Radmin.",
+      "En Jugar, debajo de «Perfiles guardados», puedes guardar tu configuración actual como preset."
+    ]
+  },
+  {
     "version": "0.6.11",
     "date": "2026-12-23",
     "title": "Hotfix: botón Limpiar caché de Bogdy",

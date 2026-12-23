@@ -80,7 +80,7 @@ PREFS_FILE = os.path.join(DATA_DIR, "prefs.json")
 FEEDBACK_FILE = os.path.join(DATA_DIR, "feedback.json")
 RECENT_SEARCH_FILE = os.path.join(DATA_DIR, "search_recent.json")
 DEFAULT_PREFS: dict = {
-    "christmas": True, "sounds": True, "volume": 0.7, "snow": True,
+    "christmas": True, "sounds": True, "volume": 0.7, "snow": True, "menu_sync": True,
     "theme": "light-blue", "ui_size": "normal", "ui_resize": False, "font_pack": "turbo", "sound_pack": "snow", "lang": "es",
     # Diseño de interfaz: Snow (animado, index.html) o Solid (plano, solid.html), cada uno con sus letras y sonidos.
     "ui_design": "snow", "font_pack_solid": "clara", "sound_pack_solid": "suave",
@@ -196,6 +196,7 @@ except Exception as _exc:  # noqa: BLE001
 
 
 import bease_console
+import bease_menusync
 import bease_launchers
 import bease_optimize
 
@@ -2744,6 +2745,16 @@ def _launch_larp_direct(console: str) -> tuple[bool, str]:
                     f"Launching the Larp More Better engine ({'Series S' if console == 's' else 'Series X'}).{note}{imported}")
 
 
+def sync_menu() -> None:
+    """El menu del juego con el color y los sonidos de Bease. Con el juego abierto no: el menu reescribe su archivo."""
+    try:
+        if not game_running():
+            bease_menusync.drop_old_room_request(menyoo_stuff_dir())
+            bease_menusync.apply(menyoo_stuff_dir(), DATA_DIR, read_prefs())
+    except Exception:  # noqa: BLE001 - nunca puede impedir que el juego arranque
+        pass
+
+
 def launch_game(console: object = "x", cheats: bool | None = None, mod: str = "") -> tuple[bool, str]:
     console = str(console if console is not None and str(console).strip() else "x").strip().lower()
     if console not in ("x", "s", "ps5"):
@@ -2753,6 +2764,7 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
             ok, msg = cheat_lock(False)
             if not ok:
                 return False, msg
+        sync_menu()
         return _launch_larp_direct(console)
     # El vigilante tarda unos segundos en restaurar: antes de decidir nada se devuelve lo apartado.
     if not game_running():
@@ -2845,6 +2857,7 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
                          if americasm else [])
     if not ok:
         return False, msg
+    sync_menu()
     if americasm:
         try:
             bease_americasm.place(DATA_DIR, mods_dir())
@@ -7936,7 +7949,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.11"
+    server_version = "Bease/0.6.12"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -8241,9 +8254,15 @@ class Handler(BaseHTTPRequestHandler):
             elif path == "/api/restore":
                 ok, msg = restore_backup(data.get("name", ""))
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "settings": read_settings()})
+            elif path == "/api/menu_sync/sounds":
+                ok = bease_menusync.save_sounds(DATA_DIR, data)
+                if ok:
+                    sync_menu()
+                self._json(200 if ok else 400, {"ok": ok})
             elif path == "/api/prefs":
                 ok, res = save_prefs(data.get("changes") if "changes" in data else data)
                 if ok:
+                    sync_menu()
                     self._json(200, {"ok": True, "prefs": res})
                 else:
                     self._json(400, {"ok": False, "error": res})

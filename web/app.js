@@ -100,7 +100,7 @@
 
   const DEFAULT_PREFS = {
     christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light-blue', ui_size: 'normal', ui_resize: false, lang: 'es',
-    ui_design: 'snow', font_pack: SOLID ? 'clara' : 'turbo', sound_pack: SOLID ? 'suave' : 'snow',
+    ui_design: 'snow', menu_sync: true, font_pack: SOLID ? 'clara' : 'turbo', sound_pack: SOLID ? 'suave' : 'snow',
     overlay_style: 'classic', overlay_theme: 'auto', overlay_lang: 'auto',
     overlay_scale: 100, overlay_position: 'center', overlay_logo: true, overlay_radius: 18, overlay_shadow: true,
   };
@@ -323,7 +323,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.11';
+      const v = (state && state.version) ? state.version : '0.6.12';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1085,7 +1085,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.11' : 'Bease · VODKA Control 0.6.11';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.12' : 'Bease · VODKA Control 0.6.12';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -1109,6 +1109,8 @@
     if (window.BeaseFX) window.BeaseFX.setDust(!!prefs.christmas);
     if (prefs.christmas) buildGarland();
     saveBootPrefs();
+    const chkMenu = $('#chkMenuSync'); if (chkMenu) chkMenu.checked = prefs.menu_sync !== false;
+    syncMenuSounds();
   }
 
   let audioReady = false;
@@ -1118,6 +1120,88 @@
     window.SFX.setEnabled(!!prefs.sounds);
     window.SFX.setVolume(prefs.volume);
     window.SFX.unlock();
+  }
+
+  // ------------------------------------------------------------------ sala por relay
+  let relayTimer = 0;
+  async function createRelayRoom() {
+    const btn = $('#btnCreateRelay');
+    const createBtn = $('#btnCreateRoom');
+    if (!btn || btn.disabled || onlineRoomBusy) return;
+    const busy = (on) => { onlineRoomBusy = on; btn.disabled = on; if (createBtn) createBtn.disabled = on; };
+    busy(true);
+    const r = await api('/api/online/room/relay', 'POST', {
+      password: String(($('#roomPass') || {}).value || ''), cheats: !!(($('#roomCheats') || {}).checked),
+    });
+    if (!r || !r.ok) {
+      busy(false);
+      toast((r && (r.message || r.error)) || 'No se pudo crear la sala.', 'bad'); sfx('error');
+      return;
+    }
+    setStatusText('#createRoomStatus', t('Abriendo el juego: el código aparece aquí cuando cargue.'), '');
+    const until = Date.now() + 300000;
+    clearInterval(relayTimer);
+    relayTimer = setInterval(async () => {
+      const s = await api('/api/online/relay', 'GET');
+      const done = s && s.ready;
+      if (!done && Date.now() < until) return;
+      clearInterval(relayTimer);
+      busy(false);
+      if (done && s.code) {
+        const open = String(($('#roomPass') || {}).value || '').trim() ? '' : ' · ' + t('Sin contraseña: cualquiera con el código puede entrar.');
+        setStatusText('#createRoomStatus', t('Código de la sala:') + ' ' + s.code + open, 'good');
+        if (await copyText(s.code, true)) toast('Código copiado. Tu amigo lo pega en «Unirse por código».', 'good');
+        sfx('save');
+      } else {
+        setStatusText('#createRoomStatus', (done && s.error) || t('El juego no ha devuelto ningún código.'), 'bad');
+        sfx('error');
+      }
+    }, 2000);
+  }
+
+  // ------------------------------------------------------------------ sonidos del menu del juego
+  // nombre en el menu -> gesto de la interfaz
+  const MENU_CUES = {
+    focus_in: 'open', nav_up_down: 'select', nav_left_right: 'winclick', select: 'click',
+    back: 'close', text_arrive: 'sparkle', error: 'error',
+  };
+  let menuSoundsSent = '';
+
+  function wavBase64(audio) {
+    const data = audio.getChannelData(0);
+    let end = data.length;
+    while (end > 1 && Math.abs(data[end - 1]) < 0.001) end -= 1;
+    const bytes = new Uint8Array(44 + end * 2);
+    const view = new DataView(bytes.buffer);
+    const text = (at, s) => { for (let i = 0; i < s.length; i++) bytes[at + i] = s.charCodeAt(i); };
+    text(0, 'RIFF'); view.setUint32(4, 36 + end * 2, true); text(8, 'WAVE'); text(12, 'fmt ');
+    view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, audio.sampleRate, true); view.setUint32(28, audio.sampleRate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true); text(36, 'data'); view.setUint32(40, end * 2, true);
+    for (let i = 0; i < end; i++) view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, data[i])) * 32767, true);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+
+  // en cola: si el paquete cambia a mitad, el ultimo envio es el que queda
+  let menuSoundsQueue = Promise.resolve();
+  function syncMenuSounds() { menuSoundsQueue = menuSoundsQueue.then(sendMenuSounds); }
+  async function sendMenuSounds() {
+    const engine = window.SFX; // el mismo nombre en los dos disenos
+    const design = SOLID ? 'solid' : 'snow';
+    const key = design + ':' + prefs.sound_pack;
+    if (!prefs.menu_sync || key === menuSoundsSent || !engine || !engine.renderCue) return;
+    menuSoundsSent = key;
+    try {
+      engine.setPack(prefs.sound_pack || DEFAULT_PREFS.sound_pack);
+      const files = {};
+      // se programan todos seguidos: asi el paquete no puede cambiar a mitad
+      const jobs = Object.entries(MENU_CUES).map(([cue, kind]) => [cue, engine.renderCue(kind, 1.6)]);
+      for (const [cue, job] of jobs) files[cue] = wavBase64(await job);
+      const r = await api('/api/menu_sync/sounds', 'POST', { design, files });
+      if (!r || !r.ok) menuSoundsSent = '';
+    } catch (_) { menuSoundsSent = ''; }
   }
 
   async function persistPrefs(changes, beforeOverride) {
@@ -1277,6 +1361,8 @@
     if (bX) bX.addEventListener('click', () => setChristmas(!prefs.christmas));
     const c1 = $('#chkChristmas');
     if (c1) c1.addEventListener('change', () => setChristmas(c1.checked));
+    const cm2 = $('#chkMenuSync');
+    if (cm2) cm2.addEventListener('change', () => { menuSoundsSent = ''; persistPrefs({ menu_sync: cm2.checked }); });
     const c2 = $('#chkSounds');
     if (c2) c2.addEventListener('change', () => {
       if (c2.checked) {
@@ -2669,7 +2755,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.11';
+    const curB = (state && state.version) || (check && check.current) || '0.6.12';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -4560,6 +4646,8 @@
     }
     const openBtn = $('#btnCustomConfigCreate');
     if (openBtn) openBtn.addEventListener('click', () => openCustomConfigModal('create'));
+    const homeSaveBtn = $('#btnHomeSavePreset');
+    if (homeSaveBtn) homeSaveBtn.addEventListener('click', () => openCustomConfigModal('create'));
     const m = $('#customConfigModal');
     if (m) m.addEventListener('pointerdown', (ev) => { if (ev.target === m) closeCustomConfigModal(); });
     const closeBtn = $('#customConfigModalClose');
@@ -9101,6 +9189,8 @@
     if (refresh) refresh.addEventListener('click', () => { refreshOnlineServers(false); });
     const regBtn = $('#btnRegisterCode');
     if (regBtn) regBtn.addEventListener('click', doRegisterCode);
+    const relayBtn = $('#btnCreateRelay');
+    if (relayBtn) relayBtn.addEventListener('click', createRelayRoom);
     const createBtn = $('#btnCreateRoom');
     if (createBtn) createBtn.addEventListener('click', () => {
       const name = String(($('#roomName') || {}).value || '').trim();

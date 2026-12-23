@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.6.11</title>
+  <title>Bease · VODKA Control 0.6.12</title>
   <link rel="icon" type="image/png" href="assets/anvil-green.png">
   <link rel="stylesheet" href="solid.css">
   <link rel="stylesheet" href="anim.css">
@@ -87,7 +87,7 @@
         <button class="logo-switch" type="button" data-design-toggle data-sfx="open" title="Cambiar diseño de interfaz" aria-label="Cambiar diseño de interfaz"><img class="brand-logo" src="assets/anvil-green.png" alt="" width="30" height="30" decoding="async"></button>
         <div class="brand-text">
           <strong>Bease</strong>
-          <span class="tb-ver" id="tbVer">v0.6.11</span>
+          <span class="tb-ver" id="tbVer">v0.6.12</span>
         </div>
       </div>
 
@@ -144,7 +144,7 @@
           <span id="statusText">En espera</span>
         </div>
         <div class="side-meta" id="footVodka">Launcher —</div>
-        <div class="side-meta"><span id="footVersion">v0.6.11</span><span id="clock">—</span></div>
+        <div class="side-meta"><span id="footVersion">v0.6.12</span><span id="clock">—</span></div>
       </div>
     </aside>
 
@@ -242,6 +242,11 @@
               <div class="saved-profile">
                 <label class="field-label" for="homeProfileSelect">Perfiles guardados</label>
                 <select class="mods-input" id="homeProfileSelect" disabled><option value="">No hay perfiles guardados</option></select>
+              </div>
+
+              <div class="saved-profile">
+                <span class="field-label">Guardar preset</span>
+                <button class="btn btn-primary btn-mini" id="btnHomeSavePreset" type="button" data-sfx="click">Guardar configuración actual</button>
               </div>
             </div>
 
@@ -748,6 +753,7 @@
                 </div>
                 <div class="online-card-foot">
                   <button class="btn btn-primary btn-mini" id="btnCreateRoom" type="button" data-sfx="click">Crear sala privada</button>
+                  <button class="btn btn-ghost btn-mini" id="btnCreateRelay" type="button" data-sfx="click" title="Sin abrir puertos ni tocar el router">Crear sala por relay</button>
                   <span class="online-status" id="createRoomStatus"></span>
                 </div>
               </div>
@@ -1183,6 +1189,10 @@
                 <div class="pop-row">
                   <div class="pop-info"><strong>Sonidos</strong><span>Un efecto corto distinto para cada acción.</span></div>
                   <label class="switch"><input type="checkbox" id="chkSounds" role="switch" aria-label="Sonidos"><span class="slider"></span></label>
+                </div>
+                <div class="pop-row">
+                  <div class="pop-info"><strong>Menú del juego como Bease</strong><span>Mismo color y sonidos al abrir el juego.</span></div>
+                  <label class="switch"><input type="checkbox" id="chkMenuSync" role="switch" aria-label="Menú del juego como Bease"><span class="slider"></span></label>
                 </div>
                 <div class="pop-row">
                   <div class="pop-info"><strong>Volumen</strong><span id="volLabel">70%</span></div>
