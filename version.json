@@ -1,9 +1,17 @@
 {
-  "version": "0.6.8",
+  "version": "0.6.9",
   "date": "2026-12-23",
-  "notes": "Hotfix: VIctory Bogdy encuentra el motor que ya tienes.",
+  "notes": "Hotfix: VIctory Bogdy sin ventana negra.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.9",
+      "date": "2026-12-23",
+      "title": "Hotfix: VIctory Bogdy sin ventana negra",
+      "changes": [
+        "Hotfix: al jugar con VIctory Bogdy, la ventana de consola se esconde cuando el juego ya está abierto, para que no la cierres sin querer. Si el juego falla, vuelve a salir con el error."
+      ]
+    },
     {
       "version": "0.6.8",
       "date": "2026-12-23",
@@ -495,6 +503,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.9",
+      "date": "2026-12-23",
+      "title": "Hotfix: no console window with VIctory Bogdy",
+      "changes": [
+        "Hotfix: when playing with VIctory Bogdy, the console window is hidden once the game is running, so you do not close it by accident. If the game fails, it comes back with the error."
+      ]
+    },
     {
       "version": "0.6.8",
       "date": "2026-12-23",

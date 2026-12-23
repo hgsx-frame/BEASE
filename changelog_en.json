@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.9",
+    "date": "2026-12-23",
+    "title": "Hotfix: no console window with VIctory Bogdy",
+    "changes": [
+      "Hotfix: when playing with VIctory Bogdy, the console window is hidden once the game is running, so you do not close it by accident. If the game fails, it comes back with the error."
+    ]
+  },
+  {
     "version": "0.6.8",
     "date": "2026-12-23",
     "title": "Hotfix: VIctory Bogdy finds the engine you already have",

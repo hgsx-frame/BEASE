@@ -195,6 +195,7 @@ except Exception as _exc:  # noqa: BLE001
     _SIXM_IMPORT_ERROR = f"{type(_exc).__name__}: {_exc}"
 
 
+import bease_console
 import bease_launchers
 import bease_optimize
 
@@ -2817,6 +2818,7 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
     exe_path = det["exe_path"]
     if det.get("kind") == "bogdy":  # si su launcher no ve el motor, intenta descargarlo y agota la espera
         bease_launchers._seed_bogdy(sys.modules[__name__])
+        bease_console.watch()
     if det.get("mode") == "cli":
         cmd = [exe_path, "run", game_exe, "--execute", "--console", profile,
                "--stream-budget", str(budget)]
@@ -7751,7 +7753,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.8"
+    server_version = "Bease/0.6.9"
 
     def log_message(self, fmt, *args):  # silencio
         return
