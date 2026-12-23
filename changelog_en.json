@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.2",
+    "date": "2026-12-23",
+    "title": "Hotfix: 0.6.1 would not start",
+    "changes": [
+      "Hotfix: 0.6.1 shipped with a bug that stopped Bease from opening. It is fixed."
+    ]
+  },
+  {
     "version": "0.6.1",
     "date": "2026-12-23",
     "title": "Hotfix: Solid Edition dropdowns",

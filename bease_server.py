@@ -1140,7 +1140,7 @@ if not ALLOWED:  # respaldo minimo si falta el catalogo
         "ray_reconstruction": ["on", "off"],
         "frame_warp": ["on", "off"],
         "reflex": ["off", "on", "boost"],
-        "upscaler_sharpening": ["off", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6.1", "0.7", "0.8", "0.9", "1"],
+        "upscaler_sharpening": ["off", "0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7", "0.8", "0.9", "1"],
         "motion_blur": ["on", "off"],
         "rain_fix": ["on", "off"],
     }
@@ -4451,7 +4451,7 @@ _HW_CACHE: dict = {"at": 0.0, "data": None}
 # Resoluciones de salida estimadas: (resolucion, etiqueta, factor de carga).
 RESOLUTIONS = [
     ("1920x1080", "1080p", 1.0),
-    ("2560x1440", "1440p", 0.6.18),
+    ("2560x1440", "1440p", 0.68),
     ("3840x2160", "4K", 0.42),
 ]
 
@@ -4514,7 +4514,7 @@ def _vram_factor(vram_gb: float, preset: str) -> float:
     p = PRESETS.get(preset) if "PRESETS" in globals() else None
     family = (p or {}).get("family") or ("x" if preset == "x" else "s")
     if family == "x":
-        return 1.0 if v >= 8 else 0.86 if v >= 6 else 0.6.12 if v >= 4 else 0.4
+        return 1.0 if v >= 8 else 0.86 if v >= 6 else 0.62 if v >= 4 else 0.4
     return 1.0 if v >= 8 else 0.92 if v >= 6 else 0.7 if v >= 4 else 0.45
 
 
@@ -4531,7 +4531,7 @@ def _cpu_factor(cores: int) -> float:
 
 
 def _ram_factor(ram_gb: float) -> float:
-    return 1.0 if ram_gb >= 32 else 0.97 if ram_gb >= 16 else 0.9 if ram_gb >= 12 else 0.8 if ram_gb >= 8 else 0.6.15
+    return 1.0 if ram_gb >= 32 else 0.97 if ram_gb >= 16 else 0.9 if ram_gb >= 12 else 0.8 if ram_gb >= 8 else 0.65
 
 
 def _powershell_json(script: str, timeout: float = 30.0):
@@ -7749,7 +7749,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.1"
+    server_version = "Bease/0.6.2"
 
     def log_message(self, fmt, *args):  # silencio
         return

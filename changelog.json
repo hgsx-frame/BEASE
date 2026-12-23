@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.2",
+    "date": "2026-12-23",
+    "title": "Hotfix: la 0.6.1 no arrancaba",
+    "changes": [
+      "Hotfix: la 0.6.1 salió con un fallo que impedía abrir Bease. Ya está corregido."
+    ]
+  },
+  {
     "version": "0.6.1",
     "date": "2026-12-23",
     "title": "Hotfix: desplegables de Solid Edition",
