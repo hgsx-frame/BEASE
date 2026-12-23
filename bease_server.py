@@ -92,7 +92,11 @@ DEFAULT_PREFS: dict = {
     "overlay_logo": True,
     "overlay_radius": 18,
     "overlay_shadow": True,
+    "accent": "", "btn_shape": "default", "btn_style": "default", "anim": "full",
 }
+PREFS_LOOK = {"btn_shape": ("default", "square", "pill"), "btn_style": ("default", "flat", "outline", "neon"),
+              "anim": ("full", "soft", "off")}
+_ACCENT_RE = re.compile(r"#[0-9a-f]{6}")
 PREFS_THEMES = ("light-blue", "light-pink", "light-green", "dark-blue", "dark-pink", "dark-green")
 PREFS_UI_SIZES = ("small", "normal", "large")
 PREFS_FONTS = ("turbo", "elegante", "moderna", "terminal", "ligera")
@@ -105,7 +109,7 @@ PAGE_NAMES = {
     "snow": {
         "graphics": ("Ajustes", "Settings"), "the_graphics": ("los Ajustes", "Settings"),
         "advanced": ("Config libre", "Free config"), "backups": ("Copias", "Backups"),
-        "launcher_folder": ("Ajustes", "Settings"), "launcher_switch": ("Novedades", "News"),
+        "launcher_folder": ("Ajustes", "Settings"), "launcher_switch": ("Actualizar", "Update"),
     },
     "solid": {
         "graphics": ("Gráficos", "Graphics"), "the_graphics": ("Gráficos", "Graphics"),
@@ -1492,6 +1496,10 @@ def read_prefs() -> dict:
             prefs[key] = _canon_theme(val)
         elif key == "ui_size" and val in PREFS_UI_SIZES:
             prefs[key] = val
+        elif key in PREFS_LOOK and val in PREFS_LOOK[key]:
+            prefs[key] = val
+        elif key == "accent" and isinstance(val, str) and _ACCENT_RE.fullmatch(val):
+            prefs[key] = val
         elif key == "font_pack" and val in PREFS_FONTS:
             prefs[key] = val
         elif key == "sound_pack" and val in PREFS_SOUNDS:
@@ -1544,6 +1552,12 @@ def save_prefs(changes: object) -> tuple[bool, object]:
             elif key == "theme":
                 if val not in PREFS_THEMES:
                     return False, _t("Tema no válido.", "Invalid theme.")
+            elif key in PREFS_LOOK:
+                if val not in PREFS_LOOK[key]:
+                    return False, _t("Opción de apariencia no válida.", "Invalid appearance option.")
+            elif key == "accent":
+                if not isinstance(val, str) or (val and not _ACCENT_RE.fullmatch(val)):
+                    return False, _t("Color no válido.", "Invalid colour.")
             elif key == "ui_size":
                 if val not in PREFS_UI_SIZES:
                     return False, _t("Tamaño no válido.", "Invalid size.")
@@ -2143,6 +2157,40 @@ def _require_custom_config_id(data: dict) -> tuple[str, str]:
     return cid, ""
 
 
+def _custom_active_path() -> str:
+    return os.path.join(DATA_DIR, "custom_config_active.json")
+
+
+def _note_custom_active(cid: str) -> None:
+    try:
+        _write_json(_custom_active_path(), {"id": cid})
+    except OSError:
+        pass
+
+
+def custom_configs_active() -> dict:
+    """El perfil que coincide con settings.ini; si el ultimo aplicado ya no coincide, va como modificado."""
+    with _STATE_LOCK:
+        configs = _load_custom_configs()
+        current = read_settings()
+        try:
+            last = _read_json(_custom_active_path()).get("id")
+        except (OSError, ValueError, AttributeError):
+            last = ""
+
+    def matches(cfg):
+        wanted = [(k, v) for k, v in cfg.get("settings", {}).items() if _is_valid_setting_value(k, v)]
+        return bool(wanted) and all(current.get(k, "default") == v for k, v in wanted)
+
+    used = next((c for c in configs if c["id"] == last), None)
+    if used is not None and matches(used):
+        return {"id": last, "modified": False}
+    same = next((c for c in configs if matches(c)), None)
+    if same is not None:
+        return {"id": same["id"], "modified": False}
+    return {"id": last, "modified": True} if used is not None else {"id": "", "modified": False}
+
+
 def custom_configs_action(data: object) -> tuple[int, dict]:
     if not isinstance(data, dict):
         data = {}
@@ -2176,6 +2224,7 @@ def custom_configs_action(data: object) -> tuple[int, dict]:
             }
             configs.append(cfg)
             _save_custom_configs(configs)
+            _note_custom_active(cfg["id"])
             public = _public_custom_config(cfg)
             return 200, {
                 "ok": True,
@@ -2254,6 +2303,7 @@ def custom_configs_action(data: object) -> tuple[int, dict]:
         ok, msg, changed = save_settings(valid)
         if not ok:
             return 400, {"ok": False, "error": msg}
+        _note_custom_active(cid)
         return 200, {
             "ok": True,
             "applied": len(changed),
@@ -3560,6 +3610,7 @@ def state() -> dict:
         "sixm": sixm_summary(),
         "menyoo": menyoo_status(),
         "custom_configs": custom_configs_list(),
+        "custom_active": custom_configs_active(),
     }
 
 
@@ -7969,7 +8020,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.16"
+    server_version = "Bease/0.6.17"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -8107,7 +8158,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"ok": True, "settings": CATALOG, "allowed": ALLOWED})
                 return
             if path == "/api/custom_configs":
-                self._json(200, {"ok": True, "configs": custom_configs_list()})
+                self._json(200, {"ok": True, "configs": custom_configs_list(), "active": custom_configs_active()})
                 return
             if path == "/api/prefs":
                 self._json(200, {"ok": True, "prefs": read_prefs(), "defaults": DEFAULT_PREFS})
@@ -8254,6 +8305,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "changed": changed, "settings": read_settings()})
             elif path == "/api/custom_configs":
                 code, obj = custom_configs_action(data)
+                if code == 200:
+                    obj["active"] = custom_configs_active()
                 self._json(code, obj)
             elif path == "/api/settings/raw":
                 res = save_raw_settings(data.get("text"))

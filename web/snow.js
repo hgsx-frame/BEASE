@@ -99,7 +99,8 @@
   }
 
   function prefersReduced() {
-    return (mql && mql.matches) || document.documentElement.classList.contains('no-motion');
+    const root = document.documentElement.classList;
+    return (mql && mql.matches) || root.contains('no-motion') || root.contains('anim-off');
   }
 
   function canRun() {

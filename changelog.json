@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.6.17",
+    "date": "2026-12-23",
+    "title": "Personaliza Bease y gestiona tus perfiles",
+    "changes": [
+      "El desplegable de perfiles de Inicio marca cuál estás usando (o si lo has modificado) y permite renombrarlo con el lápiz o borrarlo con la papelera. La tarjeta de perfiles de Gráficos desaparece.",
+      "Ajustes de apariencia: color propio (también en el menú del juego), forma y estilo de los botones y nivel de animaciones.",
+      "Los botones de color tienen brillo y movimiento.",
+      "Con Bease en segundo plano se paran las animaciones y consulta mucho menos.",
+      "La pestaña Novedades pasa a llamarse Actualizar."
+    ]
+  },
+  {
     "version": "0.6.16",
     "date": "2026-12-23",
     "title": "Hotfix: contraseña al entrar por IP",

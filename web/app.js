@@ -103,6 +103,7 @@
     ui_design: 'snow', menu_sync: true, font_pack: SOLID ? 'clara' : 'turbo', sound_pack: SOLID ? 'suave' : 'snow',
     overlay_style: 'classic', overlay_theme: 'auto', overlay_lang: 'auto',
     overlay_scale: 100, overlay_position: 'center', overlay_logo: true, overlay_radius: 18, overlay_shadow: true,
+    accent: '', btn_shape: 'default', btn_style: 'default', anim: 'full',
   };
   const THEME_KEYS = ['light-blue', 'light-pink', 'light-green', 'dark-blue', 'dark-pink', 'dark-green'];
   const THEME_ALIASES = {
@@ -138,7 +139,7 @@
     syncWindowIcon();
   }
   const BOOT_PREFS_KEY = SOLID ? 'bease.nuevo.boot' : 'bease.bootPrefs.v1';
-  const BOOT_PREF_FIELDS = ['ui_size', 'ui_resize', 'theme', 'font_pack', 'lang', 'sound_pack', 'volume'].concat(SOLID ? [] : ['christmas', 'snow']);
+  const BOOT_PREF_FIELDS = ['ui_size', 'ui_resize', 'theme', 'font_pack', 'lang', 'sound_pack', 'volume', 'accent', 'btn_shape', 'btn_style', 'anim'].concat(SOLID ? [] : ['christmas', 'snow']);
   function readBootPrefs() {
     try {
       const raw = localStorage.getItem(BOOT_PREFS_KEY);
@@ -234,6 +235,7 @@
   let customConfigs = [];
   let customConfigsLoaded = false;
   let customConfigsError = false;
+  let customActive = { id: '', modified: false };
   let customConfigMode = 'create';
   let customConfigEditingId = null;
   let customConfigSubmitting = false;
@@ -324,7 +326,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.16';
+      const v = (state && state.version) ? state.version : '0.6.17';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1084,7 +1086,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.16' : 'Bease · VODKA Control 0.6.16';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.17' : 'Bease · VODKA Control 0.6.17';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -1095,6 +1097,7 @@
       document.body.classList.toggle('theme-' + t, prefs.theme === t);
     }
     applyThemeLogos();
+    applyLook();
     if (activeTab === 'monitor') drawSparkline();
     for (const f of Object.keys(FONT_LABELS)) document.body.classList.toggle('font-' + f, (FONT_LABELS[prefs.font_pack] ? prefs.font_pack : DEFAULT_PREFS.font_pack) === f);
     if (window.SFX) {
@@ -1110,6 +1113,67 @@
     saveBootPrefs();
     const chkMenu = $('#chkMenuSync'); if (chkMenu) chkMenu.checked = prefs.menu_sync !== false;
     syncMenuSounds();
+  }
+
+  // ------------------------------------------------------------------ apariencia: color propio, botones y animaciones
+  const ACCENT_VARS = ['--accent', '--accent-hi', '--accent-ink', '--accent-edge', '--accent-rgb', '--blue', '--blue-bright',
+    '--blue-deep', '--blue-ink', '--blue-soft', '--edge-accent', '--gold-1', '--gold-2', '--gold-3', '--gold-4', '--gold-grad'];
+  function accentVars(hex, dark) {
+    const rgb = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+    const mix = (to, k) => '#' + rgb.map(c => Math.round(c + (to - c) * k).toString(16).padStart(2, '0')).join('');
+    const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+    if (SOLID) {
+      return { '--accent': hex, '--accent-hi': dark ? mix(255, .35) : mix(0, .22), '--accent-ink': lum > 135 ? '#0b0d10' : '#ffffff',
+        '--accent-edge': mix(0, .38), '--accent-rgb': rgb.join(', ') };
+    }
+    const deep = dark ? mix(255, .45) : mix(0, .3);
+    return { '--blue': hex, '--blue-bright': mix(255, .3), '--blue-deep': deep, '--blue-ink': dark ? mix(255, .7) : mix(0, .55),
+      '--blue-soft': dark ? mix(16, .75) : mix(255, .88), '--accent-rgb': rgb.join(', '), '--edge-accent': mix(0, .52),
+      '--gold-1': deep, '--gold-2': hex, '--gold-3': mix(255, .3), '--gold-4': dark ? mix(16, .75) : mix(255, .88),
+      '--gold-grad': 'linear-gradient(100deg, ' + deep + ' 0%, ' + hex + ' 28%, ' + mix(255, .3) + ' 48%, ' + hex + ' 72%, ' + deep + ' 100%)' };
+  }
+  function applyLook() {
+    const body = document.body, root = document.documentElement;
+    ['square', 'pill'].forEach(v => body.classList.toggle('btn-shape-' + v, prefs.btn_shape === v));
+    ['flat', 'outline', 'neon'].forEach(v => body.classList.toggle('btn-style-' + v, prefs.btn_style === v));
+    ['soft', 'off'].forEach(v => root.classList.toggle('anim-' + v, prefs.anim === v));
+    ACCENT_VARS.forEach(name => body.style.removeProperty(name));
+    const own = /^#[0-9a-f]{6}$/.test(prefs.accent || '') ? prefs.accent : '';
+    if (own) Object.entries(accentVars(own, prefs.theme.indexOf('dark') === 0)).forEach(([k, v]) => body.style.setProperty(k, v));
+    ['btn_shape', 'btn_style', 'anim'].forEach(key => $$('[data-look="' + key + '"]').forEach(b => {
+      b.classList.toggle('active', b.dataset.value === prefs[key]);
+    }));
+    $$('[data-accent]').forEach(b => b.classList.toggle('active', b.dataset.accent === own));
+    const pick = $('#accentPicker'); if (pick && own) pick.value = own;
+    // la palabra «Actualizar» tambien es «Refrescar» en otros botones: esta se traduce aparte
+    $$('[data-updates-label]').forEach(el => { el.textContent = LANG === 'en' ? 'Update' : 'Actualizar'; });
+  }
+
+  function initLookEvents() {
+    document.addEventListener('click', (ev) => {
+      const el = ev.target instanceof Element ? ev.target.closest('[data-look], [data-accent]') : null;
+      if (!el) return;
+      if (el.dataset.look) persistPrefs({ [el.dataset.look]: el.dataset.value });
+      else persistPrefs({ accent: el.dataset.accent });
+    });
+    const pick = $('#accentPicker');
+    if (pick) {
+      pick.addEventListener('input', () => { const before = prefs.accent; prefs.accent = pick.value.toLowerCase(); applyLook(); prefs.accent = before; });
+      pick.addEventListener('change', () => { menuSoundsSent = ''; persistPrefs({ accent: pick.value.toLowerCase() }); });
+    }
+  }
+
+  // ------------------------------------------------------------------ en segundo plano todo se para
+  function initBackgroundPause() {
+    const root = document.documentElement;
+    const sync = () => {
+      const away = document.hidden || !document.hasFocus();
+      root.classList.toggle('fx-paused', away);
+      if (!away) pollState();
+    };
+    window.addEventListener('blur', () => root.classList.add('fx-paused'));
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
   }
 
   let audioReady = false;
@@ -1825,7 +1889,7 @@
   }
 
   // ------------------------------------------------------------------ animaciones de la ventana
-  const motionOff = () => document.documentElement.classList.contains('no-motion')
+  const motionOff = () => document.documentElement.classList.contains('no-motion') || document.documentElement.classList.contains('anim-off')
     || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   function playOpenFx() {
@@ -2753,7 +2817,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.16';
+    const curB = (state && state.version) || (check && check.current) || '0.6.17';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');
@@ -4350,6 +4414,7 @@
     const r = await api('/api/custom_configs');
     if (r && r.ok && Array.isArray(r.configs)) {
       customConfigs = r.configs;
+      if (r.active) customActive = r.active;
       customConfigsLoaded = true;
       customConfigsError = false;
     } else {
@@ -4361,52 +4426,43 @@
     return r;
   }
 
-  // acceso directo en Inicio: solo elegir; crear, renombrar y borrar sigue en Config libre
-  function renderHomeProfiles() {
-    const sel = $('#homeProfileSelect');
-    if (!sel) return;
-    const first = new Option(customConfigs.length ? 'Elige un perfil…' : 'No hay perfiles guardados', '');
-    sel.replaceChildren(first, ...customConfigs.map(c => new Option(String(c.name || ''), String(c.id || ''))));
-    sel.disabled = !customConfigs.length;
+  // perfiles en Inicio: aplicar, renombrar y borrar desde el mismo desplegable
+  const ICON_PENCIL = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 2.5 2.5"/></svg>';
+  const ICON_TRASH = '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>';
+  let profileDrawn = '';
+  function setProfileMenu(open) {
+    const box = $('#homeProfile'); if (!box) return;
+    const btn = $('#homeProfileBtn'), list = $('#homeProfileList');
+    open = !!open && customConfigs.length > 0;
+    box.classList.toggle('open', open);
+    if (list) list.hidden = !open;
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
   }
 
   function renderCustomConfigs() {
-    renderHomeProfiles();
-    const list = $('#customConfigsList');
-    if (!list) return;
-    if (!customConfigsLoaded) {
-      list.innerHTML = '<div class="mini-note">Cargando configuraciones…</div>';
-      localizeConfigsNow(list);
-      return;
-    }
-    if (customConfigsError) {
-      list.innerHTML = '<div class="mini-note">No se pudieron cargar las configuraciones.</div>';
-      localizeConfigsNow(list);
-      return;
-    }
-    if (!customConfigs.length) {
-      list.innerHTML = '<div class="mini-note">Aún no tienes configuraciones guardadas. Pulsa «Guardar configuración actual» para crear la primera.</div>';
-      localizeConfigsNow(list);
-      return;
-    }
+    const box = $('#homeProfile'), name = $('#homeProfileName'), list = $('#homeProfileList'), btn = $('#homeProfileBtn');
+    if (!box || !name || !list || !btn) return;
     const running = !!(state && state.game_running);
+    const sig = JSON.stringify([customConfigs, customActive, running, customConfigsLoaded, customConfigsError, LANG]);
+    if (sig === profileDrawn) return;
+    profileDrawn = sig;
+    const used = customConfigById(customActive.id);
+    box.classList.toggle('in-use', !!used && !customActive.modified);
+    name.innerHTML = used
+      ? '<em>' + escapeHtml(t(customActive.modified ? 'Modificado' : 'En uso')) + '</em><strong data-no-i18n>' + escapeHtml(String(used.name || '')) + '</strong>'
+      : escapeHtml(t(customConfigsError ? 'No se pudieron cargar las configuraciones.' : customConfigs.length ? 'Elige un perfil…' : 'No hay perfiles guardados'));
+    btn.disabled = !customConfigs.length;
     list.innerHTML = customConfigs.map((c) => {
       const id = escapeHtml(String((c && c.id) || ''));
-      const name = escapeHtml(String((c && c.name) || ''));
-      const meta = escapeHtml(customConfigMetaText(c));
-      return '<div class="custom-config-card" data-config-id="' + id + '">' +
-        '<div class="custom-config-main">' +
-        '<strong class="custom-config-name" data-no-i18n>' + name + '</strong>' +
-        '<span class="custom-config-meta">' + meta + '</span>' +
-        '</div>' +
-        '<div class="custom-config-actions">' +
-        '<button class="btn btn-primary btn-mini" type="button" data-custom-action="apply" data-config-id="' + id + '" data-sfx="click"' + (running ? ' disabled' : '') + '>Aplicar</button>' +
-        '<button class="btn btn-ghost btn-mini" type="button" data-custom-action="rename" data-config-id="' + id + '" data-sfx="click">Renombrar</button>' +
-        '<button class="btn btn-ghost btn-mini" type="button" data-custom-action="delete" data-config-id="' + id + '" data-sfx="click">Eliminar</button>' +
-        '</div>' +
-        '</div>';
+      const on = String(c.id) === String(customActive.id);
+      return '<li class="profile-row' + (on ? ' active' : '') + '">' +
+        '<button type="button" class="profile-apply" data-profile="apply" data-config-id="' + id + '" data-sfx="click" title="' + escapeHtml(customConfigMetaText(c)) + '"' + (running ? ' disabled' : '') + '>' +
+        '<i aria-hidden="true">' + (on ? '✓' : '') + '</i><span data-no-i18n>' + escapeHtml(String(c.name || '')) + '</span></button>' +
+        '<button type="button" class="profile-icon" data-profile="rename" data-config-id="' + id + '" data-sfx="click" title="' + escapeHtml(t('Renombrar')) + '" aria-label="' + escapeHtml(t('Renombrar')) + '">' + ICON_PENCIL + '</button>' +
+        '<button type="button" class="profile-icon danger" data-profile="delete" data-config-id="' + id + '" data-sfx="click" title="' + escapeHtml(t('Eliminar')) + '" aria-label="' + escapeHtml(t('Eliminar')) + '">' + ICON_TRASH + '</button>' +
+        '</li>';
     }).join('');
-    localizeConfigsNow(list);
+    if (!customConfigs.length) setProfileMenu(false);
   }
 
   function customConfigById(id) {
@@ -4472,6 +4528,7 @@
       if (r && r.ok) {
         closeCustomConfigModal();
         if (Array.isArray(r.configs)) customConfigs = r.configs;
+        if (r.active) customActive = r.active;
         customConfigsLoaded = true;
         customConfigsError = false;
         renderCustomConfigs();
@@ -4502,6 +4559,7 @@
         if (r && r.ok) {
           if (Array.isArray(r.configs)) customConfigs = r.configs;
           else customConfigs = customConfigs.filter(c => String(c.id) !== String(target.id));
+          if (r.active) customActive = r.active;
           renderCustomConfigs();
           toast(r.message || 'Configuración eliminada.', 'good');
           sfx('save');
@@ -4543,28 +4601,23 @@
   }
 
   function initCustomConfigsEvents() {
-    const home = $('#homeProfileSelect');
-    if (home) {
-      home.addEventListener('change', () => {
-        const id = home.value;
-        home.value = '';
-        if (id) applyCustomConfig(id);
-      });
-    }
-    const list = $('#customConfigsList');
-    if (list) {
-      list.addEventListener('click', (ev) => {
-        const btn = ev.target instanceof Element ? ev.target.closest('[data-custom-action]') : null;
-        if (!btn || !list.contains(btn) || btn.disabled) return;
-        const action = btn.dataset.customAction;
-        const id = btn.dataset.configId;
+    const box = $('#homeProfile');
+    if (box) {
+      box.addEventListener('click', (ev) => {
+        const el = ev.target instanceof Element ? ev.target : null;
+        if (!el) return;
+        if (el.closest('#homeProfileBtn')) { setProfileMenu(!box.classList.contains('open')); return; }
+        const btn = el.closest('[data-profile]');
+        if (!btn || btn.disabled) return;
+        const action = btn.dataset.profile, id = btn.dataset.configId;
+        setProfileMenu(false);
         if (action === 'apply') applyCustomConfig(id);
         else if (action === 'rename') openCustomConfigModal('rename', id);
         else if (action === 'delete') deleteCustomConfig(id);
       });
+      document.addEventListener('pointerdown', (ev) => { if (ev.target instanceof Node && !box.contains(ev.target)) setProfileMenu(false); });
+      box.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { setProfileMenu(false); const b = $('#homeProfileBtn'); if (b) b.focus(); } });
     }
-    const openBtn = $('#btnCustomConfigCreate');
-    if (openBtn) openBtn.addEventListener('click', () => openCustomConfigModal('create'));
     const homeSaveBtn = $('#btnHomeSavePreset');
     if (homeSaveBtn) homeSaveBtn.addEventListener('click', () => openCustomConfigModal('create'));
     const m = $('#customConfigModal');
@@ -9053,7 +9106,8 @@
   function startOnlinePoll() {
     if (onlineTimer) return;
     onlineTimer = setInterval(() => {
-      if (onlinePaused()) return;
+      if (document.hidden || (onlinePaused() && Date.now() - lastOnlineTick < 30000)) return;
+      lastOnlineTick = Date.now();
       if (!onlineState) { loadOnline(false); return; }
       if (activeTab === 'online' || activeTab === 'friends' || activeTab === 'home' || onlineActive()) loadOnline(false);
       else if (onlineState.discord && (onlineState.discord.login_pending || onlineState.discord.logged_in)) loadOnline(false);
@@ -9253,6 +9307,8 @@
   // ------------------------------------------------------------------ estado en vivo
   let pollTimer = 0;
   let pollBusy = false;
+  let lastPoll = 0;
+  let lastOnlineTick = 0;
 
   let uiBuilt = false;
   function buildFromState() {
@@ -9316,6 +9372,8 @@
 
   async function pollState() {
     if (pollBusy || launching || document.hidden) return;
+    if (document.documentElement.classList.contains('fx-paused') && Date.now() - lastPoll < 30000) return;
+    lastPoll = Date.now();
     pollBusy = true;
     try { await refreshState(false); } finally { pollBusy = false; }
   }
@@ -9332,6 +9390,7 @@
     if (backupsLoaded && activeTab === 'backups') renderBackups();
     if (savesLoaded && activeTab === 'backups') renderSaves();
     if (modsLoaded && activeTab === 'mods') renderMods();
+    if (state.custom_active) customActive = state.custom_active;
     if (customConfigsLoaded) renderCustomConfigs();
     renderOnlineBanner();
   }
@@ -9462,12 +9521,13 @@
     initHomeCheats();
 
     // Arranque rapido: sin inyeccion del servidor, aplicar la cache local antes de esperar a /api/prefs.
-    if (!window.__BEASE_SERVER_BOOT__) {
-      const cachedPrefs = readBootPrefs();
-      if (cachedPrefs) {
-        prefs = cachedPrefs;
-        applyPrefs();
-      }
+    const cachedPrefs = readBootPrefs();
+    if (cachedPrefs && !window.__BEASE_SERVER_BOOT__) {
+      prefs = cachedPrefs;
+      applyPrefs();
+    } else if (cachedPrefs) {  // el servidor ya pinta el tema: la apariencia propia sale de la copia
+      for (const k of ['accent', 'btn_shape', 'btn_style', 'anim']) prefs[k] = cachedPrefs[k];
+      applyLook();
     }
 
     initIntroSkip();
@@ -9506,6 +9566,8 @@
 
     if (state) buildFromState();
     tickClock();
+    initLookEvents();
+    initBackgroundPause();
     setInterval(tickClock, 20000);
     pollTimer = setInterval(pollState, 5000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { tickClock(); pollState(); } });

@@ -1331,6 +1331,23 @@
   "En una sala online los cheats los controla la sala, no este botón.": "In an online room the room controls cheats, not this button.",
   "Cheats activados para la próxima partida en solitario.": "Cheats enabled for your next solo game.",
   "Cheats desactivados.": "Cheats disabled.",
+  "Modificado": "Modified",
+  "Color propio": "Custom colour",
+  "Sustituye al color del tema, también en el menú del juego.": "Replaces the theme colour, in the game menu too.",
+  "El del tema": "Theme colour",
+  "Elegir cualquier color": "Pick any colour",
+  "Forma de los botones": "Button shape",
+  "Cuadrados": "Square",
+  "Píldora": "Pill",
+  "Estilo de los botones": "Button style",
+  "Relieve": "Raised",
+  "Planos": "Flat",
+  "Contorno": "Outline",
+  "Neón": "Neon",
+  "Animaciones": "Animations",
+  "Suaves": "Subtle",
+  "Ninguna": "None",
+  "Normal": "Normal",
   "Cheats de la sala: ON": "Room cheats: ON",
   "Cheats de la sala: OFF": "Room cheats: OFF",
   "Cheats: según la sala": "Cheats: set by the room",
@@ -2050,7 +2067,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.16', en: 'Bease · VODKA Control 0.6.16' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.17', en: 'Bease · VODKA Control 0.6.17' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

@@ -33,9 +33,15 @@ _SOLID = {
 }
 
 
-def colours(design: str, theme: str) -> dict:
+def colours(design: str, theme: str, accent: str = "") -> dict:
     table = _SOLID if design == "solid" else _SNOW
     main, light = table.get(theme) or table["light-blue"]
+    if len(accent) == 7 and accent[0] == "#":  # color propio elegido en Ajustes
+        try:
+            main = tuple(int(accent[i:i + 2], 16) for i in (1, 3, 5))
+            light = tuple(round(c + (255 - c) * 0.3) for c in main)
+        except ValueError:
+            pass
     luma = 0.299 * main[0] + 0.587 * main[1] + 0.114 * main[2]
     ink = (15, 23, 42) if luma > 135 else (255, 255, 255)
     parts = {"titlebox": (main, 250), "accent": (light, 255), "selectionhi": (main, 245),
@@ -209,7 +215,7 @@ def apply(stuff: str, data_dir: str, prefs: dict) -> bool:
                         pass
                 _remove_sounds(sounds)
                 return True
-            look = colours(design, str(prefs.get("theme") or ""))
+            look = colours(design, str(prefs.get("theme") or ""), str(prefs.get("accent") or ""))
             if not os.path.isfile(theme_file) and not os.path.isfile(os.path.join(stuff, _BEFORE)):
                 before = {"colours": get_ini(text, "colours", look), "audio": get_ini(text, "audio", ("enabled", "volume"))}
                 _write(os.path.join(stuff, _BEFORE), json.dumps(before).encode("utf-8"))

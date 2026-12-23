@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.6.16</title>
+  <title>Bease · VODKA Control 0.6.17</title>
   <link rel="icon" type="image/png" href="assets/bease.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="anim.css">
@@ -129,7 +129,7 @@
         <span class="gold-text intro-edition">SNOW EDITION</span>
         <i class="gold-line"></i>
       </div>
-      <div class="intro-sub">VODKA CONTROL · 0.6.16</div>
+      <div class="intro-sub">VODKA CONTROL · 0.6.17</div>
       <div class="intro-bar"><i></i></div>
       <div class="intro-hint">clic para entrar</div>
     </div>
@@ -190,7 +190,7 @@
             <circle cx="12" cy="3.2" r="1.7" fill="#ffd45c"/>
           </svg>
         </span>
-        <span class="tb-ver" id="tbVer">v0.6.16 · Launcher —</span>
+        <span class="tb-ver" id="tbVer">v0.6.17 · Launcher —</span>
       </div>
       <div class="tb-drag" id="tbDrag" title="Arrastra la ventana"></div>
       <div class="tb-controls no-drag">
@@ -228,7 +228,7 @@
         </div>
         <div class="brand-text">
           <h1>BEASE</h1>
-          <span>VODKA CONTROL · v0.6.16</span>
+          <span>VODKA CONTROL · v0.6.17</span>
         </div>
       </div>
 
@@ -268,7 +268,7 @@
         </button>
         <button class="tab" data-tab="updates" role="tab" data-sfx="tab">
           <svg viewBox="0 0 24 24"><path d="M12 3v12M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg>
-          Novedades
+          <span data-updates-label data-no-i18n>Actualizar</span>
         </button>
       </nav>
 
@@ -396,8 +396,13 @@
                 <span class="stat-foot" id="homeFriendsFoot">Añade amigos en la pestaña Amigos</span>
               </div>
               <div class="stat-card span-2 soft">
-                <div class="stat-row"><label class="stat-label" for="homeProfileSelect">Perfiles guardados</label></div>
-                <select class="mods-input" id="homeProfileSelect" style="width:100%;flex:none;margin-top:8px" disabled><option value="">No hay perfiles guardados</option></select>
+                <div class="stat-row"><label class="stat-label">Perfiles guardados</label></div>
+                <div class="profile-dd" id="homeProfile">
+                  <button type="button" class="profile-dd-btn" id="homeProfileBtn" aria-haspopup="true" aria-expanded="false" data-sfx="click" disabled>
+                    <span id="homeProfileName">No hay perfiles guardados</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  <ul class="profile-dd-list" id="homeProfileList" hidden></ul>
+                </div>
               </div>
               <div class="stat-card span-2 soft">
                 <div class="stat-row"><span class="stat-label">Guardar preset</span></div>
@@ -426,19 +431,6 @@
           <div id="homePerfBody"><div class="mini-note">Detectando componentes del PC…</div></div>
         </div>
 
-        <div class="section-card glass" id="customConfigsCard">
-          <div class="card-head">
-            <div>
-              <span class="kicker plain" style="margin-bottom:4px">CONFIGURACIONES PERSONALIZADAS</span>
-              <strong style="font-family:var(--display);font-size:16px">Guarda tu configuración actual y aplícala cuando quieras</strong>
-            </div>
-            <div class="head-actions">
-              <button class="btn btn-primary btn-mini" id="btnCustomConfigCreate" type="button" data-sfx="click">Guardar configuración actual</button>
-            </div>
-          </div>
-          <div id="customConfigsList" class="custom-configs-list"><div class="mini-note">Cargando configuraciones…</div></div>
-          <div class="mini-note custom-configs-note">Se guardan en Bease (no en VODKA). Al aplicar se crea una copia de seguridad de settings.ini.</div>
-        </div>
       </section>
 
       <!-- ============================== ONLINE ============================== -->
@@ -1208,7 +1200,7 @@
         <div class="panel-head">
           <div>
             <span class="kicker plain">ACTUALIZACIONES E HISTORIAL</span>
-            <h2>Novedades</h2>
+            <h2 data-updates-label data-no-i18n>Actualizar</h2>
             <p>Historial de cambios de Bease y comprobación de nuevas versiones.</p>
           </div>
           <div class="head-actions">
@@ -1280,7 +1272,7 @@
       <span class="foot-brand">BEASE</span>
       <span class="foot-gold gold-text">VODKA CONTROL</span>
       <span class="dot-sep"></span>
-      <span id="footVersion">v0.6.16</span>
+      <span id="footVersion">v0.6.17</span>
       <span class="dot-sep"></span>
       <span id="footVodka">Launcher —</span>
       <span class="dot-sep"></span>
@@ -1345,6 +1337,44 @@
         <button class="chip-btn" type="button" data-win-mode="preset" data-sfx="select">Ventana normal</button>
         <button class="chip-btn" type="button" data-win-mode="resize" data-sfx="select">Modificar ventana</button>
         <button class="chip-btn" type="button" data-win-mode="full" data-sfx="winclick">Pantalla completa</button>
+      </div>
+    </div>
+    <div class="pop-row col">
+      <div class="pop-info"><strong>Color propio</strong><span>Sustituye al color del tema, también en el menú del juego.</span></div>
+      <div class="pop-chips accent-row">
+        <button class="chip-btn" type="button" data-accent="" data-sfx="select">El del tema</button>
+        <button class="accent-dot" type="button" data-accent="#ef4444" data-sfx="select" title="#ef4444" aria-label="#ef4444" style="--dot:#ef4444"></button>
+        <button class="accent-dot" type="button" data-accent="#f97316" data-sfx="select" title="#f97316" aria-label="#f97316" style="--dot:#f97316"></button>
+        <button class="accent-dot" type="button" data-accent="#eab308" data-sfx="select" title="#eab308" aria-label="#eab308" style="--dot:#eab308"></button>
+        <button class="accent-dot" type="button" data-accent="#14b8a6" data-sfx="select" title="#14b8a6" aria-label="#14b8a6" style="--dot:#14b8a6"></button>
+        <button class="accent-dot" type="button" data-accent="#8b5cf6" data-sfx="select" title="#8b5cf6" aria-label="#8b5cf6" style="--dot:#8b5cf6"></button>
+        <button class="accent-dot" type="button" data-accent="#ec4899" data-sfx="select" title="#ec4899" aria-label="#ec4899" style="--dot:#ec4899"></button>
+        <input type="color" id="accentPicker" class="accent-picker" value="#7cb518" title="Elegir cualquier color" aria-label="Elegir cualquier color">
+      </div>
+    </div>
+    <div class="pop-row col">
+      <div class="pop-info"><strong>Forma de los botones</strong></div>
+      <div class="pop-chips">
+        <button class="chip-btn" type="button" data-look="btn_shape" data-value="default" data-sfx="select">Normal</button>
+        <button class="chip-btn" type="button" data-look="btn_shape" data-value="square" data-sfx="select">Cuadrados</button>
+        <button class="chip-btn" type="button" data-look="btn_shape" data-value="pill" data-sfx="select">Píldora</button>
+      </div>
+    </div>
+    <div class="pop-row col">
+      <div class="pop-info"><strong>Estilo de los botones</strong></div>
+      <div class="pop-chips">
+        <button class="chip-btn" type="button" data-look="btn_style" data-value="default" data-sfx="select">Relieve</button>
+        <button class="chip-btn" type="button" data-look="btn_style" data-value="flat" data-sfx="select">Planos</button>
+        <button class="chip-btn" type="button" data-look="btn_style" data-value="outline" data-sfx="select">Contorno</button>
+        <button class="chip-btn" type="button" data-look="btn_style" data-value="neon" data-sfx="select">Neón</button>
+      </div>
+    </div>
+    <div class="pop-row col">
+      <div class="pop-info"><strong>Animaciones</strong></div>
+      <div class="pop-chips">
+        <button class="chip-btn" type="button" data-look="anim" data-value="full" data-sfx="select">Todas</button>
+        <button class="chip-btn" type="button" data-look="anim" data-value="soft" data-sfx="select">Suaves</button>
+        <button class="chip-btn" type="button" data-look="anim" data-value="off" data-sfx="select">Ninguna</button>
       </div>
     </div>
     <div class="pop-row col">

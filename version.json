@@ -1,9 +1,21 @@
 {
-  "version": "0.6.16",
+  "version": "0.6.17",
   "date": "2026-12-23",
-  "notes": "Hotfix: contraseña al entrar por IP.",
+  "notes": "Personaliza Bease y gestiona tus perfiles.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.17",
+      "date": "2026-12-23",
+      "title": "Personaliza Bease y gestiona tus perfiles",
+      "changes": [
+        "El desplegable de perfiles de Inicio marca cuál estás usando (o si lo has modificado) y permite renombrarlo con el lápiz o borrarlo con la papelera. La tarjeta de perfiles de Gráficos desaparece.",
+        "Ajustes de apariencia: color propio (también en el menú del juego), forma y estilo de los botones y nivel de animaciones.",
+        "Los botones de color tienen brillo y movimiento.",
+        "Con Bease en segundo plano se paran las animaciones y consulta mucho menos.",
+        "La pestaña Novedades pasa a llamarse Actualizar."
+      ]
+    },
     {
       "version": "0.6.16",
       "date": "2026-12-23",
@@ -574,6 +586,18 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.17",
+      "date": "2026-12-23",
+      "title": "Make Bease yours and manage your profiles",
+      "changes": [
+        "The profile dropdown on Home shows which one is in use (or modified) and lets you rename it with the pencil or delete it with the bin. The profiles card in Graphics is gone.",
+        "Appearance settings: custom colour (in the game menu too), button shape and style, and animation level.",
+        "Coloured buttons now shine and move.",
+        "With Bease in the background, animations stop and it polls much less.",
+        "The News tab is now called Update."
+      ]
+    },
     {
       "version": "0.6.16",
       "date": "2026-12-23",

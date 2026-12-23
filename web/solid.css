@@ -1834,3 +1834,62 @@ html.design-swap.design-swap-out::after { animation: swap-out .48s ease-out both
   html body select option:checked { background: var(--accent-soft); color: var(--accent-hi); font-weight: 600; }
   html body select option:disabled { opacity: .5; cursor: default; }
 }
+
+/* ---------- perfiles guardados: desplegable con lapiz y papelera ---------- */
+.profile-dd { width: 100%; margin-top: 8px; }
+.profile-dd-btn { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 40px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(var(--accent-rgb), .25); background: rgba(var(--accent-rgb), .06); color: inherit; font: 600 13.5px var(--font); text-align: left; cursor: pointer; }
+.profile-dd-btn:disabled { opacity: .55; cursor: default; }
+.profile-dd-btn svg { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .2s; }
+.profile-dd.open .profile-dd-btn svg { transform: rotate(180deg); }
+.profile-dd.in-use .profile-dd-btn { border-color: rgba(var(--accent-rgb), .85); box-shadow: 0 0 0 2px rgba(var(--accent-rgb), .18); }
+#homeProfileName { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; white-space: nowrap; }
+#homeProfileName strong { overflow: hidden; text-overflow: ellipsis; }
+#homeProfileName em { flex: none; font: 700 10px var(--font); font-style: normal; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; background: rgba(var(--accent-rgb), .22); }
+.profile-dd-list { list-style: none; margin: 6px 0 0; padding: 4px; max-height: 240px; overflow-y: auto; border-radius: 10px; border: 1px solid rgba(var(--accent-rgb), .22); }
+.profile-dd-list[hidden] { display: none; }
+.profile-row { display: flex; align-items: center; gap: 4px; border-radius: 8px; }
+.profile-row.active { background: rgba(var(--accent-rgb), .14); }
+.profile-row button { border: 0; background: none; color: inherit; font: 600 13.5px var(--font); cursor: pointer; border-radius: 8px; }
+.profile-row button:hover:not(:disabled) { background: rgba(var(--accent-rgb), .18); }
+.profile-row button:disabled { opacity: .5; cursor: default; }
+.profile-apply { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding: 8px; text-align: left; }
+.profile-apply i { width: 14px; flex: none; font-style: normal; font-weight: 800; }
+.profile-apply span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.profile-icon { display: grid; flex: none; place-items: center; width: 32px; height: 32px; }
+.profile-icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.profile-icon.danger:hover { color: #e0483d; }
+
+/* ---------- apariencia: color propio y botones ---------- */
+.accent-row { align-items: center; }
+.accent-dot { width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: var(--dot); cursor: pointer; }
+.accent-dot.active { border-color: currentColor; box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .35); }
+.accent-picker { width: 34px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+body.btn-shape-square .btn, body.btn-shape-square .chip-btn, body.btn-shape-square .seg-btn { border-radius: 3px !important; }
+body.btn-shape-pill .btn, body.btn-shape-pill .chip-btn, body.btn-shape-pill .seg-btn { border-radius: 999px !important; }
+body.btn-style-flat .btn { box-shadow: none !important; text-shadow: none; }
+body.btn-style-flat .btn::after { display: none; }
+body.btn-style-outline .btn-primary { background: transparent !important; border: 2px solid var(--blue) !important; color: var(--blue) !important; box-shadow: none !important; text-shadow: none; }
+body.btn-style-outline .btn-primary:hover:not(:disabled) { background: rgba(var(--accent-rgb), .14) !important; }
+body.btn-style-neon .btn-primary { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .9), 0 0 16px rgba(var(--accent-rgb), .75), 0 0 40px rgba(var(--accent-rgb), .4) !important; }
+body.btn-style-neon .btn-ghost { box-shadow: 0 0 0 1px rgba(var(--accent-rgb), .55), 0 0 10px rgba(var(--accent-rgb), .3) !important; }
+
+/* ---------- botones de color con vida ---------- */
+@keyframes btnBreathe { 50% { filter: brightness(1.12) saturate(1.12); } }
+@keyframes btnIcon { 30% { transform: scale(1.22) rotate(-8deg); } 60% { transform: scale(1.08) rotate(5deg); } }
+.btn-primary:hover:not(:disabled) svg { animation: btnIcon .55s ease; }
+.btn-primary:active:not(:disabled) { scale: .975; }
+html:not(.anim-soft):not(.anim-off) .btn-primary:not(:disabled):not(:hover),
+html:not(.anim-soft):not(.anim-off) .btn.side-btn.glow:not(:hover) { animation: btnBreathe 2.8s ease-in-out infinite; }
+
+/* ---------- animaciones apagadas y ventana en segundo plano ---------- */
+html.anim-off *, html.anim-off *::before, html.anim-off *::after { animation: none !important; transition: none !important; }
+html.fx-paused *, html.fx-paused *::before, html.fx-paused *::after { animation-play-state: paused !important; }
+
+/* barrido de luz sobre los botones de color (Snow ya tiene el suyo al pasar el raton) */
+@keyframes btnShine { 0%, 62% { background-position: 160% 0; } 100% { background-position: -60% 0; } }
+html:not(.anim-soft):not(.anim-off) body:not(.btn-style-outline):not(.btn-style-flat) .btn-primary:not(:disabled) {
+  background-image: linear-gradient(110deg, transparent 40%, rgba(255, 255, 255, .34) 50%, transparent 60%); background-size: 250% 100%; background-repeat: no-repeat; }
+html:not(.anim-soft):not(.anim-off) body:not(.btn-style-outline):not(.btn-style-flat) .btn-primary:not(:disabled):not(:hover) { animation: btnShine 3.6s ease-in-out infinite, btnBreathe 2.8s ease-in-out infinite; }
+
+/* los planos y el neon no borran el borde de «Cheats activados» */
+body.btn-style-flat .btn.btn-cheats[aria-pressed="true"], body.btn-style-neon .btn.btn-cheats[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--good) !important; }

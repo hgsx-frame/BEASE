@@ -315,7 +315,7 @@
     }
 
     function canRun() {
-      return !document.hidden && !blurred && !root.classList.contains('fx-paused');
+      return !document.hidden && !blurred && !root.classList.contains('fx-paused') && !root.classList.contains('anim-off');
     }
 
     function resize() {
@@ -363,6 +363,10 @@
     }
 
     function syncLoop() {
+      if (root.classList.contains('anim-off')) {  // sin animaciones no quedan chispas congeladas
+        parts.length = 0;
+        if (ctx) ctx.clearRect(0, 0, W, H);
+      }
       if (dustOn || parts.length) {
         if (canRun()) ensureLoop();
         else stopLoop();
@@ -444,7 +448,7 @@
     }
 
     function burst(x, y, opts = {}) {
-      if (!ctx) return;
+      if (!ctx || root.classList.contains('anim-off')) return;
       if (W === 0) resize();
       const count = opts.count || 46;
       const spread = opts.spread || 360;

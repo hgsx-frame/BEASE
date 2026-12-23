@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.6.17",
+    "date": "2026-12-23",
+    "title": "Make Bease yours and manage your profiles",
+    "changes": [
+      "The profile dropdown on Home shows which one is in use (or modified) and lets you rename it with the pencil or delete it with the bin. The profiles card in Graphics is gone.",
+      "Appearance settings: custom colour (in the game menu too), button shape and style, and animation level.",
+      "Coloured buttons now shine and move.",
+      "With Bease in the background, animations stop and it polls much less.",
+      "The News tab is now called Update."
+    ]
+  },
+  {
     "version": "0.6.16",
     "date": "2026-12-23",
     "title": "Hotfix: password when joining by IP",
