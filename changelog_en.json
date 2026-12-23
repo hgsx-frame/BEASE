@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.5",
+    "date": "2026-12-23",
+    "title": "Window mode and animations",
+    "changes": [
+      "Normal window, Resizable window and Full screen are now in Settings (Solid Edition) and in the personalise button (Snow Edition).",
+      "Opening and closing animations, different in each design.",
+      "In Solid Edition, icons move when you press buttons."
+    ]
+  },
+  {
     "version": "0.6.4",
     "date": "2026-12-23",
     "title": "Hotfix: online friends and their room details",

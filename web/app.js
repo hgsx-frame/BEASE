@@ -323,7 +323,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.4';
+      const v = (state && state.version) ? state.version : '0.6.5';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1016,6 +1016,30 @@
       b.classList.toggle('selected', on);
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
+    syncWinMode();
+  }
+
+  function syncWinMode() {
+    const cur = isBigWindow() ? 'full' : (prefs.ui_resize === true ? 'resize' : 'preset');
+    $$('[data-win-mode]').forEach(b => {
+      const on = b.dataset.winMode === cur;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  async function setWinMode(mode) {
+    if (mode === 'preset') {
+      if (prefs.ui_resize === true || isBigWindow()) await setUiResize(false);
+    } else if (mode === 'resize') {
+      if (prefs.ui_resize !== true) await setUiResize(true);
+      else if (isBigWindow()) await windowCall('toggle_maximize');   // vuelve al tamaño que tenías
+    } else if (!isBigWindow()) {
+      // pantalla completa necesita la ventana modificable: se activa sola
+      if (prefs.ui_resize !== true) await setUiResize(true);
+      if (prefs.ui_resize === true) await windowCall('toggle_maximize');
+    }
+    syncWinMode();
   }
 
   async function setUiSize(size) {
@@ -1036,6 +1060,7 @@
   function initUiSizeEvents() {
     const sw = $('#wizResize'); if (sw) sw.addEventListener('change', () => setUiResize(sw.checked));
     $$('[data-ui-size]').forEach(b => b.addEventListener('click', () => setUiSize(b.dataset.uiSize)));
+    $$('[data-win-mode]').forEach(b => b.addEventListener('click', () => setWinMode(b.dataset.winMode)));
     window.addEventListener('pywebviewready', syncUiSize);
     syncUiSize();
   }
@@ -1060,7 +1085,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.4' : 'Bease · VODKA Control 0.6.4';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.5' : 'Bease · VODKA Control 0.6.5';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -1710,6 +1735,31 @@
     }, 120);
   }
 
+  // ------------------------------------------------------------------ animaciones de la ventana
+  const motionOff = () => document.documentElement.classList.contains('no-motion')
+    || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function playOpenFx() {
+    const root = document.documentElement;
+    if (motionOff() || root.classList.contains('design-swap')) return;   // el cambio de diseño ya tiene la suya
+    root.classList.add('fx-open');
+    setTimeout(() => root.classList.remove('fx-open'), 1400);
+  }
+
+  function initWindowFx() {
+    if (!SOLID) return;
+    document.documentElement.classList.add('fx-solid');
+    playOpenFx();
+    document.addEventListener('click', (ev) => {
+      const b = ev.target.closest && ev.target.closest('button, .btn, [role="tab"]');
+      if (!b || motionOff() || b.disabled || b.closest('[data-design-toggle]')) return;
+      b.classList.remove('fx-kick');
+      void b.offsetWidth;   // reinicia la animación si se pulsa seguido
+      b.classList.add('fx-kick');
+      setTimeout(() => b.classList.remove('fx-kick'), 600);
+    }, true);
+  }
+
   // ------------------------------------------------------------------ intro
   function finishIntro(fromClick) {
     if (introFinished) return;
@@ -1717,6 +1767,7 @@
     clearTimeout(introTimer);
     document.body.classList.remove('booting');
     document.body.classList.add('ready');
+    if (!SOLID) playOpenFx();   // Solid la lanza nada más cargar; en Snow sale al irse la intro
     if (fromClick) { unlockAudio(); sfx('sparkle'); }
     setTimeout(() => { const i = $('#intro'); if (i) i.classList.add('gone'); }, 950);
     if (pendingFeedback) scheduleFeedback(1300);
@@ -1914,9 +1965,17 @@
 
   function closeApp() {
     const go = () => {
-      const p = hostApi('close');
-      if (p) return;
-      toast('Cierra esta ventana para salir de Bease.', '');
+      const api = window.pywebview && window.pywebview.api;
+      if (!api || typeof api.close !== 'function') { toast('Cierra esta ventana para salir de Bease.', ''); return; }
+      const root = document.documentElement;
+      if (root.classList.contains('fx-close')) return;   // ya se está cerrando
+      const animate = !motionOff();
+      if (animate) { root.classList.remove('fx-open'); root.classList.add('fx-close'); }
+      // si la ventana no llega a cerrarse, la interfaz vuelve
+      setTimeout(() => {
+        Promise.resolve(hostApi('close')).catch(() => root.classList.remove('fx-close'));
+        setTimeout(() => root.classList.remove('fx-close'), 2500);
+      }, animate ? 540 : 0);
     };
     if (state && !state.game_running && isDirty()) {
       openModal({
@@ -1938,6 +1997,7 @@
     document.body.classList.toggle('win-max', big);
     const b = $('#winMax'); if (b) b.title = big ? 'Restaurar ventana' : 'Pantalla completa';
     const w = $('#btnWizFull'); if (w) w.textContent = big ? 'Restaurar ventana' : 'Pantalla completa';
+    syncWinMode();
   }
 
   async function windowCall(name, arg) {
@@ -2609,7 +2669,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.4';
+    const curB = (state && state.version) || (check && check.current) || '0.6.5';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -9368,6 +9428,7 @@
       try { window.BeaseFX.initInteractions(); } catch (_) { /* noop */ }
     }
 
+    initWindowFx();
     initDelegation();
     initKeys();
     initModal();

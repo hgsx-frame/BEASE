@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.6.4</title>
+  <title>Bease · VODKA Control 0.6.5</title>
   <link rel="icon" type="image/png" href="assets/anvil-green.png">
   <link rel="stylesheet" href="solid.css">
+  <link rel="stylesheet" href="anim.css">
   <script>
     /* Viniendo del otro diseño: seguir tapado hasta que este arranque (con tope por si algo falla). */
     (function () {
@@ -86,7 +87,7 @@
         <button class="logo-switch" type="button" data-design-toggle data-sfx="open" title="Cambiar diseño de interfaz" aria-label="Cambiar diseño de interfaz"><img class="brand-logo" src="assets/anvil-green.png" alt="" width="30" height="30" decoding="async"></button>
         <div class="brand-text">
           <strong>Bease</strong>
-          <span class="tb-ver" id="tbVer">v0.6.4</span>
+          <span class="tb-ver" id="tbVer">v0.6.5</span>
         </div>
       </div>
 
@@ -143,7 +144,7 @@
           <span id="statusText">En espera</span>
         </div>
         <div class="side-meta" id="footVodka">Launcher —</div>
-        <div class="side-meta"><span id="footVersion">v0.6.4</span><span id="clock">—</span></div>
+        <div class="side-meta"><span id="footVersion">v0.6.5</span><span id="clock">—</span></div>
       </div>
     </aside>
 
@@ -1165,6 +1166,14 @@
                     <button class="chip-btn" type="button" data-ui-size="small" data-sfx="select">Pequeña</button>
                     <button class="chip-btn" type="button" data-ui-size="normal" data-sfx="select">Normal</button>
                     <button class="chip-btn" type="button" data-ui-size="large" data-sfx="select">Grande</button>
+                  </div>
+                </div>
+                <div class="pop-row col ui-size-row" hidden>
+                  <div class="pop-info"><strong>Ventana</strong><span>Con «Modificar ventana» la estiras desde los bordes. F11 oculta también la barra de tareas.</span></div>
+                  <div class="pop-chips">
+                    <button class="chip-btn" type="button" data-win-mode="preset" data-sfx="select">Ventana normal</button>
+                    <button class="chip-btn" type="button" data-win-mode="resize" data-sfx="select">Modificar ventana</button>
+                    <button class="chip-btn" type="button" data-win-mode="full" data-sfx="winclick">Pantalla completa</button>
                   </div>
                 </div>
               </div>

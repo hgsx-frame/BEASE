@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.5",
+    "date": "2026-12-23",
+    "title": "Modo de ventana y animaciones",
+    "changes": [
+      "Ventana normal, Modificar ventana y Pantalla completa están ahora en Ajustes (Solid Edition) y en el botón de personalizar (Snow Edition).",
+      "Animación al abrir y al cerrar Bease, distinta en cada diseño.",
+      "En Solid Edition los iconos se mueven al pulsar los botones."
+    ]
+  },
+  {
     "version": "0.6.4",
     "date": "2026-12-23",
     "title": "Hotfix: amigos conectados y datos de su sala",

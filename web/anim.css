@@ -1,0 +1,61 @@
+/* Apertura y cierre de la ventana (Snow y Solid) y reacción de los botones de Solid.
+   Las clases fx-open / fx-close / fx-kick las pone app.js. */
+
+html.fx-close { pointer-events: none; }
+
+/* ---------------- Snow Edition: la interfaz cae en su sitio como nieve y se recoge en un copo ---------------- */
+html.fx-open:not(.fx-solid) .titlebar { animation: fx-drop .5s cubic-bezier(.22, 1.2, .36, 1) .05s backwards; }
+html.fx-open:not(.fx-solid) .brand { animation: fx-from-left .6s cubic-bezier(.22, 1.3, .36, 1) .14s backwards; }
+html.fx-open:not(.fx-solid) .tabs .tab { animation: fx-drop .55s cubic-bezier(.22, 1.4, .36, 1) backwards; }
+html.fx-open:not(.fx-solid) .tabs .tab:nth-of-type(1) { animation-delay: .20s; }
+html.fx-open:not(.fx-solid) .tabs .tab:nth-of-type(2) { animation-delay: .25s; }
+html.fx-open:not(.fx-solid) .tabs .tab:nth-of-type(3) { animation-delay: .30s; }
+html.fx-open:not(.fx-solid) .tabs .tab:nth-of-type(4) { animation-delay: .35s; }
+html.fx-open:not(.fx-solid) .tabs .tab:nth-of-type(5) { animation-delay: .40s; }
+html.fx-open:not(.fx-solid) .tabs .tab:nth-of-type(n+6) { animation-delay: .46s; }
+html.fx-open:not(.fx-solid) main { animation: fx-assemble .75s cubic-bezier(.22, 1, .36, 1) .24s backwards; }
+html.fx-open:not(.fx-solid) .footer { animation: fx-rise .55s cubic-bezier(.22, 1.2, .36, 1) .4s backwards; }
+
+html.fx-close:not(.fx-solid) .app { animation: fx-snow-close .52s cubic-bezier(.6, 0, .8, .4) forwards; }
+
+/* ---------------- Solid Edition: las piezas encajan desde los lados y se desmontan al salir ---------------- */
+html.fx-open.fx-solid .side { animation: fx-from-left .55s cubic-bezier(.22, 1, .36, 1) backwards; }
+html.fx-open.fx-solid .topbar { animation: fx-drop .45s cubic-bezier(.22, 1, .36, 1) .12s backwards; }
+html.fx-open.fx-solid main { animation: fx-rise .6s cubic-bezier(.22, 1, .36, 1) .18s backwards; }
+html.fx-open.fx-solid .nav .tab { animation: fx-from-left .45s cubic-bezier(.22, 1.3, .36, 1) backwards; }
+html.fx-open.fx-solid .nav .tab:nth-of-type(1) { animation-delay: .16s; }
+html.fx-open.fx-solid .nav .tab:nth-of-type(2) { animation-delay: .20s; }
+html.fx-open.fx-solid .nav .tab:nth-of-type(3) { animation-delay: .24s; }
+html.fx-open.fx-solid .nav .tab:nth-of-type(4) { animation-delay: .28s; }
+html.fx-open.fx-solid .nav .tab:nth-of-type(5) { animation-delay: .32s; }
+html.fx-open.fx-solid .nav .tab:nth-of-type(6) { animation-delay: .36s; }
+html.fx-open.fx-solid .nav .tab:nth-of-type(n+7) { animation-delay: .40s; }
+html.fx-open.fx-solid .side-foot { animation: fx-rise .5s cubic-bezier(.22, 1, .36, 1) .34s backwards; }
+
+html.fx-close.fx-solid .side { animation: fx-out-left .42s cubic-bezier(.6, 0, .8, .4) .05s forwards; }
+html.fx-close.fx-solid .topbar { animation: fx-out-up .36s cubic-bezier(.6, 0, .8, .4) forwards; }
+html.fx-close.fx-solid main { animation: fx-out-down .46s cubic-bezier(.6, 0, .8, .4) .04s forwards; }
+
+@keyframes fx-drop { from { opacity: 0; transform: translateY(-26px); } }
+@keyframes fx-rise { from { opacity: 0; transform: translateY(30px); } }
+@keyframes fx-from-left { from { opacity: 0; transform: translateX(-48px); } }
+@keyframes fx-assemble { from { opacity: 0; transform: translateY(22px) scale(.93); filter: blur(10px); } }
+@keyframes fx-snow-close {
+  from { opacity: 1; transform: none; filter: none; clip-path: circle(120% at 50% 50%); }
+  35% { opacity: 1; transform: scale(1.02); }
+  to { opacity: 0; transform: scale(.82) rotate(-2deg); filter: blur(8px) brightness(1.5); clip-path: circle(0% at 50% 50%); }
+}
+@keyframes fx-out-left { to { opacity: 0; transform: translateX(-100%); } }
+@keyframes fx-out-up { to { opacity: 0; transform: translateY(-100%); } }
+@keyframes fx-out-down { to { opacity: 0; transform: translateY(60px) scale(.96); } }
+
+/* ---------------- Solid: el icono reacciona al clic ---------------- */
+/* translate/rotate/scale sueltos para no pisar el transform que ya tenga el botón */
+.fx-solid .fx-kick > svg, .fx-solid .fx-kick > img { animation: fx-wiggle .5s ease; transform-origin: center; }
+.fx-solid .nav .tab.fx-kick > svg { animation: fx-hop .55s cubic-bezier(.3, 1.6, .5, 1); }
+.fx-solid .side-help .fx-kick > svg, .fx-solid .tb-btn.fx-kick > svg { animation: fx-spin .55s cubic-bezier(.3, 1.3, .5, 1); }
+.fx-solid .fx-kick:not(:has(> svg, > img)) { animation: fx-pop .32s ease; }
+@keyframes fx-wiggle { 20% { rotate: -16deg; scale: 1.2; } 45% { rotate: 13deg; } 70% { rotate: -7deg; } }
+@keyframes fx-hop { 35% { translate: 0 -5px; rotate: -12deg; scale: 1.25; } 65% { translate: 0 1px; rotate: 8deg; } }
+@keyframes fx-spin { from { rotate: 0deg; } 50% { scale: 1.25; } to { rotate: 360deg; } }
+@keyframes fx-pop { 45% { scale: .93; } 75% { scale: 1.04; } }
