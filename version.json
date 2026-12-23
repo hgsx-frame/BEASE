@@ -1,9 +1,23 @@
 {
-  "version": "0.5.4",
-  "date": "2026-12-22",
-  "notes": "Hotfix: AmericasM bloqueado en GitHub.",
+  "version": "0.6",
+  "date": "2026-12-23",
+  "notes": "Solid Edition, invitaciones y amigos conectados.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6",
+      "date": "2026-12-23",
+      "title": "Solid Edition, invitaciones y amigos conectados",
+      "changes": [
+        "Dos diseños en un mismo Bease: Snow Edition y la nueva Solid Edition, más ligera. Se cambia pulsando el icono de arriba a la izquierda.",
+        "Vuelven las invitaciones: cada amigo tiene un botón Invitar para tu sala de Menyoo. Le llega en alrededor de un minuto.",
+        "En Amigos se ve quién está conectado y con qué port juega.",
+        "Discord muestra el port y distingue sala, SixM, AmericasM, historia y launcher. Una sala a la que te unes ya no se olvida a los 15 minutos.",
+        "Todos los botones tienen sonido.",
+        "VODKA 0.9 y VODKA-RDNA han sido retirados de GitHub (DMCA): Bease lo avisa. Si ya los tienes instalados, siguen funcionando.",
+        "Para invitar y ver el port, tus amigos también tienen que actualizar."
+      ]
+    },
     {
       "version": "0.5.4",
       "date": "2026-12-22",
@@ -414,6 +428,20 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6",
+      "date": "2026-12-23",
+      "title": "Solid Edition, invites and online friends",
+      "changes": [
+        "Two designs in one Bease: Snow Edition and the new, lighter Solid Edition. Switch by clicking the icon at the top left.",
+        "Invites are back: each friend has an Invite button for your Menyoo room. It arrives within about a minute.",
+        "Friends shows who is online and which port they are playing.",
+        "Discord shows the port and tells apart room, SixM, AmericasM, story and launcher. A room you joined is no longer forgotten after 15 minutes.",
+        "Every button now has a sound.",
+        "VODKA 0.9 and VODKA-RDNA have been removed from GitHub (DMCA): Bease tells you. If they are already installed, they keep working.",
+        "To invite and see the port, your friends need to update too."
+      ]
+    },
     {
       "version": "0.5.4",
       "date": "2026-12-22",

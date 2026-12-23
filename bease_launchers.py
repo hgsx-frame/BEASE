@@ -14,16 +14,17 @@ import zipfile
 CATALOG = {
     "vodka": {
         "name": "VODKA 0.8.1", "repo": "skuza-oss/vodka", "asset": "", "exe": "vodka.exe",
+        "gone": True,  # el repositorio tambien, pero se instala la copia incluida en Bease
         "gpus": ["NVIDIA", "AMD"], "note": "VODKA modificado, incluido en Bease. NVIDIA RTX probado; AMD RX 6000 o superior es experimental.",
     },
     "vodka-beta": {
         "name": "VODKA 0.9", "repo": "skuza-oss/vodka", "asset": "vodka-win64.zip", "exe": "vodka.exe",
-        "channel": "v0.9.", "gpus": ["NVIDIA", "AMD"],
+        "channel": "v0.9.", "gpus": ["NVIDIA", "AMD"], "gone": True,  # HTTP 451 (DMCA), 2026-12-23
         "note": "Release oficial 0.9. NVIDIA RTX probado; AMD Radeon RX 6000 o superior es experimental según su autor. Usa una copia de tus partidas: lo que juegues en ella no pasa a la 0.8.1.",
     },
     "vodka-rdna": {
         "name": "VODKA-RDNA", "repo": "VGLALALA/vodka-rdna", "asset": "vodka-rdna-win64.zip", "exe": "vodka.exe",
-        "gpus": ["AMD"], "note": "Fork de VODKA para AMD Radeon. Temprano: su autor solo lo ha probado en una RX 7900 XTX.",
+        "gpus": ["AMD"], "gone": True, "note": "Fork de VODKA para AMD Radeon. Temprano: su autor solo lo ha probado en una RX 7900 XTX.",
     },
     "tequila": {
         "name": "Tequila", "repo": "recompdev/tequila", "asset": "tequila-win64.zip", "exe": "tequila.exe",
@@ -50,6 +51,13 @@ MAX_UNPACKED = 900 * 1024 * 1024
 KEEP = ("launcher-config.json", "bindings.ini")
 USER_FILES = KEEP + ("mods", "menyooStuff", "scripts", "shader-replace-backup", "hispano-respaldo", "data")
 _BUSY = threading.Lock()
+
+
+def removed_msg(srv, name: str) -> str:
+    return srv._t("%s no está disponible: lo han retirado de GitHub (reclamación DMCA). No se puede descargar ni "
+                  "actualizar; si ya lo tienes instalado, sigue funcionando." % name,
+                  "%s is not available: it has been removed from GitHub (DMCA claim). It can't be downloaded or "
+                  "updated; if you already have it installed, it keeps working." % name)
 
 
 def _vendor(srv) -> str:
@@ -147,7 +155,8 @@ def catalog(srv) -> dict:
                       "site": c.get("host", "https://github.com").split("//")[1] + "/" + c["repo"],
                       "gpus": c["gpus"], "note": c["note"],
                       "compatible": vendor not in ("AMD", "NVIDIA") or vendor in c["gpus"],
-                      "recommended": RECOMMENDED.get(vendor) == lid,
+                      "recommended": RECOMMENDED.get(vendor) == lid and (bool(dest) or lid == "vodka" or not c.get("gone")),
+                      "gone": bool(c.get("gone")), "bundled": lid == "vodka",
                       "installed": bool(dest), "dest": dest, "active": bool(dest) and _norm(dest) == current,
                       "removable": bool(dest) and _same_launcher(dest, lid),
                       "updatable": bool(dest) and _updatable(dest, lid)})
@@ -389,7 +398,7 @@ def auto_amd(srv) -> None:
     """En AMD, VODKA-RDNA queda puesto una sola vez, si no habias elegido otro launcher."""
     try:
         cfg = srv.read_config()
-        if cfg.get("amd_default_done"):
+        if CATALOG["vodka-rdna"].get("gone") or cfg.get("amd_default_done"):
             return
         hw = srv.detect_hardware()
         if str(hw.get("gpu_vendor") or "").upper() != "AMD" or str(hw.get("rdna") or "") not in ("rdna2", "rdna3", "rdna4"):
@@ -445,6 +454,8 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
         ok, msg, _st = srv.install_vodka(dest)
         if ok:
             _remember(srv, lid, dest)
+            msg = srv._t("Lo han retirado de GitHub y ya no habrá versiones nuevas: se ha puesto la copia incluida en Bease. ",
+                         "It has been removed from GitHub, so there will be no new versions: the copy bundled with Bease was installed. ") + msg
         return ok, msg
     err = srv._check_launcher_paths(dest, srv.gta_dir())
     if err:
@@ -521,6 +532,8 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
                           "Abre larp-launcher.exe una sola vez si quieres que cree el lmb.toml y aplique el arreglo de shaders de NVIDIA." % (c["name"], asset["tag"]))
         return True, "%s %s instalado. Abre su launcher una vez para bajar runtimes y shaders." % (c["name"], asset["tag"])
     except Exception as exc:  # noqa: BLE001
+        if getattr(exc, "code", None) in (404, 410, 451):  # repositorio o release borrados
+            return False, removed_msg(srv, c["name"])
         return False, "No se pudo instalar %s: %s" % (c["name"], exc)
     finally:
         _BUSY.release()

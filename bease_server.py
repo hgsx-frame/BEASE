@@ -82,6 +82,8 @@ RECENT_SEARCH_FILE = os.path.join(DATA_DIR, "search_recent.json")
 DEFAULT_PREFS: dict = {
     "christmas": True, "sounds": True, "volume": 0.7, "snow": True,
     "theme": "light-blue", "ui_size": "normal", "ui_resize": False, "font_pack": "turbo", "sound_pack": "snow", "lang": "es",
+    # Diseño de interfaz: Snow (animado, index.html) o Solid (plano, solid.html), cada uno con sus letras y sonidos.
+    "ui_design": "snow", "font_pack_solid": "clara", "sound_pack_solid": "suave",
     "overlay_style": "classic",
     "overlay_theme": "auto",
     "overlay_lang": "auto",
@@ -95,6 +97,22 @@ PREFS_THEMES = ("light-blue", "light-pink", "light-green", "dark-blue", "dark-pi
 PREFS_UI_SIZES = ("small", "normal", "large")
 PREFS_FONTS = ("turbo", "elegante", "moderna", "terminal", "ligera")
 PREFS_SOUNDS = ("snow", "crystal", "wood", "scifi", "bubble", "retro")
+UI_DESIGNS = ("snow", "solid")
+PREFS_FONTS_SOLID = ("clara", "firme", "humana", "libro", "codigo", "fina")
+PREFS_SOUNDS_SOLID = ("suave", "teclas", "gota", "cinta", "piano", "pulso")
+# Nombre que cada diseño da a las páginas citadas en los avisos: (español, inglés).
+PAGE_NAMES = {
+    "snow": {
+        "graphics": ("Ajustes", "Settings"), "the_graphics": ("los Ajustes", "Settings"),
+        "advanced": ("Config libre", "Free config"), "backups": ("Copias", "Backups"),
+        "launcher_folder": ("Ajustes", "Settings"), "launcher_switch": ("Novedades", "News"),
+    },
+    "solid": {
+        "graphics": ("Gráficos", "Graphics"), "the_graphics": ("Gráficos", "Graphics"),
+        "advanced": ("Avanzado (F10)", "Advanced (F10)"), "backups": ("Partidas", "Saves"),
+        "launcher_folder": ("Launchers", "Launchers"), "launcher_switch": ("Launchers", "Launchers"),
+    },
+}
 PREFS_LANGS = ("es", "en")
 OVERLAY_STYLES = ("classic",)  # overlay 2 (Bease) retirado: VODKA usa siempre su overlay clasico
 OVERLAY_THEMES = ("auto", "light-blue", "light-pink", "light-green", "dark-blue", "dark-pink", "dark-green")
@@ -1476,6 +1494,12 @@ def read_prefs() -> dict:
             prefs[key] = val
         elif key == "sound_pack" and val in PREFS_SOUNDS:
             prefs[key] = val
+        elif key == "ui_design" and val in UI_DESIGNS:
+            prefs[key] = val
+        elif key == "font_pack_solid" and val in PREFS_FONTS_SOLID:
+            prefs[key] = val
+        elif key == "sound_pack_solid" and val in PREFS_SOUNDS_SOLID:
+            prefs[key] = val
         elif key == "lang" and val in PREFS_LANGS:
             prefs[key] = val
         elif key == "overlay_style" and val in OVERLAY_STYLES:
@@ -1527,6 +1551,15 @@ def save_prefs(changes: object) -> tuple[bool, object]:
             elif key == "sound_pack":
                 if val not in PREFS_SOUNDS:
                     return False, _t("Paquete de sonidos no válido.", "Invalid sound pack.")
+            elif key == "ui_design":
+                if val not in UI_DESIGNS:
+                    return False, _t("Diseño no válido.", "Invalid design.")
+            elif key == "font_pack_solid":
+                if val not in PREFS_FONTS_SOLID:
+                    return False, _t("Paquete de fuentes no válido.", "Invalid font pack.")
+            elif key == "sound_pack_solid":
+                if val not in PREFS_SOUNDS_SOLID:
+                    return False, _t("Paquete de sonidos no válido.", "Invalid sound pack.")
             elif key == "lang":
                 if val not in PREFS_LANGS:
                     return False, _t("Idioma no válido.", "Invalid language.")
@@ -1564,39 +1597,64 @@ def save_prefs(changes: object) -> tuple[bool, object]:
     return True, prefs
 
 
+def _ui_design() -> str:
+    return read_prefs()["ui_design"]
+
+
+def _page_file() -> str:
+    """HTML del diseño elegido; si falta solid.html se sirve el de siempre."""
+    if _ui_design() == "solid" and os.path.isfile(os.path.join(WEB_DIR, "solid.html")):
+        return "solid.html"
+    return "index.html"
+
+
+def _page_names() -> dict[str, str]:
+    """Cómo llaman a cada página el diseño y el idioma activos, para los avisos."""
+    prefs = read_prefs()
+    lang = 1 if prefs["lang"] == "en" else 0
+    return {page: names[lang] for page, names in PAGE_NAMES[prefs["ui_design"]].items()}
+
+
 # ----------------------------------------------------------------------------- arranque (HTML inyectado)
 _BOOT_BODY_MARKER = b'<body class="christmas-on booting">'
+_BOOT_BODY_MARKER_SOLID = b'<body class="booting">'
 
 
-def _boot_body_class(prefs: dict) -> str:
+def _boot_body_class(prefs: dict, solid: bool = False) -> str:
     theme = _canon_theme(prefs.get("theme", "light-blue"))
     classes = [f"theme-{theme}"]
-    if prefs.get("christmas"):
-        classes.append("christmas-on")
-    if prefs.get("snow") is False:
-        classes.append("snow-off")
-    font = prefs.get("font_pack")
-    if font not in PREFS_FONTS:
-        font = "turbo"
+    if not solid:
+        if prefs.get("christmas"):
+            classes.append("christmas-on")
+        if prefs.get("snow") is False:
+            classes.append("snow-off")
+    key, fonts = ("font_pack_solid", PREFS_FONTS_SOLID) if solid else ("font_pack", PREFS_FONTS)
+    font = prefs.get(key)
+    if font not in fonts:
+        font = DEFAULT_PREFS[key]
     classes.append(f"font-{font}")
     classes.append("booting")
     return " ".join(classes)
 
 
 def inject_boot_html(html: bytes) -> bytes:
-    """Inyecta tema/acento guardados en la respuesta de index.html (nunca en el archivo fisico).
+    """Inyecta tema/acento guardados en la respuesta de index.html o solid.html (nunca en el archivo fisico).
 
-    Si falta el marcador o algo falla, devuelve el HTML original sin romper la respuesta.
+    El marcador de <body> dice qué diseño es la página. Si falta o algo falla, devuelve el HTML original
+    sin romper la respuesta.
     """
     try:
         prefs = read_prefs()
         theme = _canon_theme(prefs.get("theme", "light-blue"))
         accent = "pink" if theme.endswith("-pink") else "green" if theme.endswith("-green") else "blue"
-        if _BOOT_BODY_MARKER not in html:
+        solid = _BOOT_BODY_MARKER_SOLID in html
+        marker = _BOOT_BODY_MARKER_SOLID if solid else _BOOT_BODY_MARKER
+        if marker not in html:
             return html
-        body = ('<body class="' + _boot_body_class(prefs) + '">').encode("utf-8")
-        out = html.replace(_BOOT_BODY_MARKER, body)
-        out = out.replace(b"assets/bease.png", f"assets/bease-{accent}.png".encode("utf-8"))
+        body = ('<body class="' + _boot_body_class(prefs, solid) + '">').encode("utf-8")
+        out = html.replace(marker, body)
+        default_image, family = (b"assets/anvil-green.png", "anvil") if solid else (b"assets/bease.png", "bease")
+        out = out.replace(default_image, f"assets/{family}-{accent}.png".encode("utf-8"))
         return out
     except Exception:  # noqa: BLE001
         return html
@@ -2731,9 +2789,10 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
         expected = _clean_exe_name(cfg.get("launcher_exe"))
         if not expected:
             expected = f"{kind_cfg}.exe" if kind_cfg in ("vodka", "tequila", "larp") else "vodka.exe"
+        where = _page_names()["launcher_folder"]
         return False, _t(
-            f"No se encontró {expected} en {base}. Revisa la carpeta del launcher en Ajustes.",
-            f"{expected} was not found in {base}. Check the launcher folder in Settings.",
+            f"No se encontró {expected} en {base}. Revisa la carpeta del launcher en {where}.",
+            f"{expected} was not found in {base}. Check the launcher folder in {where}.",
         )
     if game_running():
         return False, _t(f"{display} ya está abierto.", f"{display} is already running.")
@@ -2971,7 +3030,9 @@ def _make_issue(issue_id: str, severity: str, title: str, detail: str, count: in
         if len(fx) >= _ISSUE_FIXES_MAX:
             break
     if not fx:
-        fx.append({"text": _t("Revisa Ajustes y Config libre.", "Check Settings and Free config."),
+        page = _page_names()
+        fx.append({"text": _t(f"Revisa {page['graphics']} y {page['advanced']}.",
+                              f"Check {page['graphics']} and {page['advanced']}."),
                    "action": "settings"})
     try:
         n = int(count)
@@ -3006,6 +3067,7 @@ def _read_tail_lines(path: str, max_bytes: int = _LOG_CRASH_TAIL) -> tuple[list[
 
 def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
     """Clasifica el final del log de la ultima sesion en issues estables y acotados."""
+    page = _page_names()
     buckets: dict[str, dict] = {}
     src_lines = [str(ln) for ln in (lines or [])]
     settings_hits: list[tuple[str, str]] = []
@@ -3080,8 +3142,8 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
             _t(f"{len(settings_hits)} l\u00edneas de settings.ini con claves que VODKA ignora: {key_txt}.",
                f"{len(settings_hits)} line(s) in settings.ini with keys that VODKA ignores: {key_txt}."),
             len(settings_hits), [h[0] for h in settings_hits[-_ISSUE_EXAMPLES_MAX:]],
-            [{"text": _t("Quita o corrige esas claves en Config libre",
-                         "Remove or fix those keys in Free config"), "action": "raw"}],
+            [{"text": _t(f"Quita o corrige esas claves en {page['advanced']}",
+                         f"Remove or fix those keys in {page['advanced']}"), "action": "raw"}],
         )
         buckets["settings_unknown_keys"]["keys"] = keys
     if dlss_hits:
@@ -3091,11 +3153,11 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
             _t(f"{len(dlss_hits)} avisos de Streamline/DLSS en la \u00faltima sesi\u00f3n (backbuffer o generaci\u00f3n de fotogramas).",
                f"{len(dlss_hits)} Streamline/DLSS warnings in the last session (backbuffer or frame generation)."),
             len(dlss_hits), dlss_hits[-_ISSUE_EXAMPLES_MAX:],
-            [{"text": _t("Ajusta DLSS y la generaci\u00f3n de fotogramas en Ajustes, o prueba sin FG",
-                         "Adjust DLSS and frame generation in Settings, or try without FG"),
+            [{"text": _t(f"Ajusta DLSS y la generaci\u00f3n de fotogramas en {page['graphics']}, o prueba sin FG",
+                         f"Adjust DLSS and frame generation in {page['graphics']}, or try without FG"),
               "action": "settings"},
-             {"text": _t("Revisa las claves de DLSS/Streamline en Config libre",
-                         "Check the DLSS/Streamline keys in Free config"), "action": "raw"}],
+             {"text": _t(f"Revisa las claves de DLSS/Streamline en {page['advanced']}",
+                         f"Check the DLSS/Streamline keys in {page['advanced']}"), "action": "raw"}],
         )
     if gpu_hits:
         buckets["gpu_pipeline"] = _make_issue(
@@ -3104,10 +3166,10 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
             _t(f"{len(gpu_hits)} avisos de pipeline/descriptores (root signature, host view heap u over-budget).",
                f"{len(gpu_hits)} pipeline/descriptor warnings (root signature, host view heap or over-budget)."),
             len(gpu_hits), gpu_hits[-_ISSUE_EXAMPLES_MAX:],
-            [{"text": _t("Revisa Ajustes y Config libre, y reinicia VODKA",
-                         "Check Settings and Free config, then restart VODKA"), "action": "settings"},
-             {"text": _t("Comprueba que no haya claves raras en Config libre",
-                         "Make sure there are no strange keys in Free config"), "action": "raw"}],
+            [{"text": _t(f"Revisa {page['graphics']} y {page['advanced']}, y reinicia VODKA",
+                         f"Check {page['graphics']} and {page['advanced']}, then restart VODKA"), "action": "settings"},
+             {"text": _t(f"Comprueba que no haya claves raras en {page['advanced']}",
+                         f"Make sure there are no strange keys in {page['advanced']}"), "action": "raw"}],
         )
     if shader_hits:
         buckets["shader_policy"] = _make_issue(
@@ -3116,8 +3178,8 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
             _t(f"{len(shader_hits)} avisos de shaders o DLL rechazados por la pol\u00edtica del host.",
                f"{len(shader_hits)} warnings about shaders or DLLs rejected by the host policy."),
             len(shader_hits), shader_hits[-_ISSUE_EXAMPLES_MAX:],
-            [{"text": _t("Revisa la carpeta shader-replace y Config libre",
-                         "Check the shader-replace folder and Free config"), "action": "raw"},
+            [{"text": _t(f"Revisa la carpeta shader-replace y {page['advanced']}",
+                         f"Check the shader-replace folder and {page['advanced']}"), "action": "raw"},
              {"text": _t("Revisa los mods instalados si el aviso viene de una DLL",
                          "Check the installed mods if the warning comes from a DLL"), "action": "mods"}],
         )
@@ -3142,8 +3204,8 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
             _t("; ".join(parts) + " en la \u00faltima sesi\u00f3n.",
                "; ".join(en_parts) + " in the last session."),
             count, ex_lines,
-            [{"text": _t("Baja el preset o la calidad en Ajustes",
-                         "Lower the preset or quality in Settings"), "action": "settings"}],
+            [{"text": _t(f"Baja el preset o la calidad en {page['graphics']}",
+                         f"Lower the preset or quality in {page['graphics']}"), "action": "settings"}],
         )
     card = info.get("card") if isinstance(info, dict) else None
     if isinstance(card, dict):
@@ -3161,8 +3223,8 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
                    "The latest memory card shows VRAM pressure: ")
                 + ", ".join(f"{k}={v}" for k, v in vals) + ".",
                 max(v for _k, v in vals), [card_line] if card_line else [],
-                [{"text": _t("Baja texturas, resoluci\u00f3n o generaci\u00f3n de fotogramas en Ajustes",
-                             "Lower textures, resolution or frame generation in Settings"),
+                [{"text": _t(f"Baja texturas, resoluci\u00f3n o generaci\u00f3n de fotogramas en {page['graphics']}",
+                             f"Lower textures, resolution or frame generation in {page['graphics']}"),
                   "action": "settings"}],
             )
     if dualsense_hits:
@@ -3182,8 +3244,8 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
                f"{len(error_hits)} unclassified ERROR lines in the last session."),
             len(error_hits), error_hits[-_ISSUE_EXAMPLES_MAX:],
             [{"text": _t("Exporta los logs para revisarlos", "Export the logs to review them"), "action": "logs"},
-             {"text": _t("Revisa los Ajustes en busca de valores raros",
-                         "Check Settings for strange values"), "action": "settings"}],
+             {"text": _t(f"Revisa {page['the_graphics']} en busca de valores raros",
+                         f"Check {page['the_graphics']} for strange values"), "action": "settings"}],
         )
 
     # crashes.log: mismo directorio que SETTINGS; solo si es de esta sesion (o no hay log).
@@ -3198,8 +3260,8 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
                     _t(f"{len(hits)} excepci\u00f3n(es) no controlada(s) en crashes.log de la \u00faltima sesi\u00f3n.",
                        f"{len(hits)} unhandled exception(s) in crashes.log from the last session."),
                     len(hits), hits[-_ISSUE_EXAMPLES_MAX:],
-                    [{"text": _t("Restaura una copia de seguridad de settings.ini en Copias",
-                                 "Restore a settings.ini backup in Backups"), "action": "backups"},
+                    [{"text": _t(f"Restaura una copia de seguridad de settings.ini en {page['backups']}",
+                                 f"Restore a settings.ini backup in {page['backups']}"), "action": "backups"},
                      {"text": _t("Exporta los logs para revisarlos", "Export the logs to review them"),
                       "action": "logs"}],
                 )
@@ -3218,10 +3280,10 @@ def _classify_log_issues(lines, log_mtime, info) -> list[dict]:
                     _t(f"{len(hits)} marcas de stall en stalls.log de la \u00faltima sesi\u00f3n.",
                        f"{len(hits)} stall markers in stalls.log from the last session."),
                     len(hits), hits[-_ISSUE_EXAMPLES_MAX:],
-                    [{"text": _t("Baja los ajustes en Ajustes", "Lower the settings in Settings"),
+                    [{"text": _t(f"Baja los ajustes en {page['graphics']}", f"Lower the settings in {page['graphics']}"),
                       "action": "settings"},
-                     {"text": _t("Restaura una copia de seguridad en Copias",
-                                 "Restore a backup in Backups"), "action": "backups"}],
+                     {"text": _t(f"Restaura una copia de seguridad en {page['backups']}",
+                                 f"Restore a backup in {page['backups']}"), "action": "backups"}],
                 )
     except Exception:  # noqa: BLE001
         pass
@@ -7218,8 +7280,9 @@ def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
         return False, err, vodka_install_status()
     other = bease_launchers.foreign_name(dest)
     if other:
-        return False, _t(f"Esa carpeta es de {other}: cambia a VODKA en Novedades o elige otra carpeta.",
-                         f"That folder belongs to {other}: switch to VODKA in News or pick another folder."), vodka_install_status()
+        where = _page_names()["launcher_switch"]
+        return False, _t(f"Esa carpeta es de {other}: cambia a VODKA en {where} o elige otra carpeta.",
+                         f"That folder belongs to {other}: switch to VODKA in {where} or pick another folder."), vodka_install_status()
     payload_exe = "vodka.exe"
     try:
         launcher_bytes = {
@@ -7686,7 +7749,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.5.4"
+    server_version = "Bease/0.6"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -7881,6 +7944,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, b"bad path", "text/plain")
             return
         rel = "index.html" if decoded in ("/", "") else decoded.lstrip("/")
+        if rel == "index.html":
+            rel = _page_file()
         segs = rel.split("/")
         if (
             not decoded.startswith("/")
@@ -7908,7 +7973,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             with open(full, "rb") as fh:
                 body = fh.read()
-            if rel == "index.html":
+            if rel in ("index.html", "solid.html"):
                 body = inject_boot_html(body)
             self._send(200, body, ctype)
         except OSError:

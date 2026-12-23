@@ -1,6 +1,10 @@
-/* Bease · interfaz v0.2.0 (Snow Edition) */
+/* Bease · interfaz v0.2.0. Un solo script para Snow Edition (index.html) y Solid Edition (solid.html) */
 (() => {
   'use strict';
+
+  // Solid Edition: menú lateral, sin intro, nieve ni efectos.
+  const SOLID = document.documentElement.dataset.ui === 'solid';
+  const PAGE_DESIGN = SOLID ? 'solid' : 'snow';
 
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -95,7 +99,8 @@
   ];
 
   const DEFAULT_PREFS = {
-    christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light-blue', ui_size: 'normal', ui_resize: false, font_pack: 'turbo', sound_pack: 'snow', lang: 'es',
+    christmas: true, sounds: true, volume: 0.7, snow: true, theme: 'light-blue', ui_size: 'normal', ui_resize: false, lang: 'es',
+    ui_design: 'snow', font_pack: SOLID ? 'clara' : 'turbo', sound_pack: SOLID ? 'suave' : 'snow',
     overlay_style: 'classic', overlay_theme: 'auto', overlay_lang: 'auto',
     overlay_scale: 100, overlay_position: 'center', overlay_logo: true, overlay_radius: 18, overlay_shadow: true,
   };
@@ -124,7 +129,7 @@
     return m ? m[1] : 'blue';
   }
   function applyThemeLogos() {
-    const src = 'assets/bease-' + themeAccent(prefs.theme) + '.png';
+    const src = (SOLID ? 'assets/anvil-' : 'assets/bease-') + themeAccent(prefs.theme) + '.png';
     for (const img of $$('img.brand-logo, img.tb-logo, img.intro-logo')) {
       if (img.getAttribute('src') !== src) img.setAttribute('src', src);
     }
@@ -132,8 +137,8 @@
     if (icon && icon.getAttribute('href') !== src) icon.setAttribute('href', src);
     syncWindowIcon();
   }
-  const BOOT_PREFS_KEY = 'bease.bootPrefs.v1';
-  const BOOT_PREF_FIELDS = ['ui_size', 'ui_resize', 'theme', 'christmas', 'snow', 'font_pack', 'lang', 'sound_pack', 'volume'];
+  const BOOT_PREFS_KEY = SOLID ? 'bease.nuevo.boot' : 'bease.bootPrefs.v1';
+  const BOOT_PREF_FIELDS = ['ui_size', 'ui_resize', 'theme', 'font_pack', 'lang', 'sound_pack', 'volume'].concat(SOLID ? [] : ['christmas', 'snow']);
   function readBootPrefs() {
     try {
       const raw = localStorage.getItem(BOOT_PREFS_KEY);
@@ -160,10 +165,26 @@
     }
     out.theme = normalizeTheme(src.theme);
     out.overlay_theme = normalizeOvTheme(src.overlay_theme);
+    if (src.ui_design !== 'snow' && src.ui_design !== 'solid') out.ui_design = PAGE_DESIGN;
+    if (SOLID) {
+      // El servidor manda font_pack_solid/sound_pack_solid; la copia de arranque ya trae los de Solid en font_pack/sound_pack.
+      const pick = (labels, ...values) => values.find(v => Object.prototype.hasOwnProperty.call(labels, v));
+      out.font_pack = pick(FONT_LABELS, src.font_pack_solid, src.font_pack, DEFAULT_PREFS.font_pack);
+      out.sound_pack = pick(SOUND_LABELS, src.sound_pack_solid, src.sound_pack, DEFAULT_PREFS.sound_pack);
+    }
     return out;
   }
-  const FONT_LABELS = { turbo: 'Turbo', elegante: 'Elegante', moderna: 'Moderna', terminal: 'Terminal', ligera: 'Ligera' };
-  const SOUND_LABELS = { snow: 'Nieve', crystal: 'Cristal', wood: 'Marimba', scifi: 'Nave', bubble: 'Burbujas', retro: 'Retro 8-bit' };
+  // En memoria las dos ediciones usan font_pack/sound_pack; Solid los guarda en el servidor con el sufijo _solid.
+  const SERVER_PREF_KEYS = SOLID ? { font_pack: 'font_pack_solid', sound_pack: 'sound_pack_solid' } : {};
+  function toServerPrefs(changes) {
+    return Object.fromEntries(Object.entries(changes).map(([k, v]) => [SERVER_PREF_KEYS[k] || k, v]));
+  }
+  const FONT_LABELS = SOLID
+    ? { clara: 'Clara', firme: 'Firme', humana: 'Humana', libro: 'Libro', codigo: 'Código', fina: 'Fina' }
+    : { turbo: 'Turbo', elegante: 'Elegante', moderna: 'Moderna', terminal: 'Terminal', ligera: 'Ligera' };
+  const SOUND_LABELS = SOLID
+    ? { suave: 'Suave', teclas: 'Teclas', gota: 'Gota', cinta: 'Cinta', piano: 'Piano', pulso: 'Pulso' }
+    : { snow: 'Nieve', crystal: 'Cristal', wood: 'Marimba', scifi: 'Nave', bubble: 'Burbujas', retro: 'Retro 8-bit' };
 
   // ------------------------------------------------------------------ estado global
   let LANG = 'es';
@@ -181,7 +202,7 @@
   let state = null;
   let catalog = [];
   let catalogAllowed = {};
-  let prefs = { ...DEFAULT_PREFS };
+  let prefs = { ...DEFAULT_PREFS, ui_design: PAGE_DESIGN };
   let draft = {};
   let draftStream = null;
   let profile = 'x';
@@ -221,7 +242,7 @@
   let modsState = null;
   let modsLoaded = false;
   let vodkaStatus = null;
-  let wizard = { open: false, step: 0, first: false, theme: 'light-blue', font: 'snow', sound: 'snow', preset: null, origGta: '', origVodka: '', origSaves: '', savesTouched: false, packUltimate: false, packVice: false, packsTouched: false, hw: null };
+  let wizard = { open: false, step: 0, first: false, theme: 'light-blue', font: SOLID ? 'clara' : 'snow', sound: SOLID ? 'suave' : 'snow', preset: null, origGta: '', origVodka: '', origSaves: '', savesTouched: false, packUltimate: false, packVice: false, packsTouched: false, hw: null };
   let wizInited = false;
 
   // ------------------------------------------------------------------ launcher generico (VODKA, Tequila, LARP, GUI/custom)
@@ -302,7 +323,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.5.4';
+      const v = (state && state.version) ? state.version : '0.6';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -312,7 +333,7 @@
     if (uv) uv.textContent = 'v' + (ver || '—');
     const sub = $('#btnLaunch .btn-labels small');
     if (sub && !launching) {
-      const s = label + ' · clima dinámico';
+      const s = SOLID ? label : label + ' · clima dinámico';
       if (sub.textContent !== s) sub.textContent = s;
     }
   }
@@ -338,7 +359,8 @@
     }
   }
 
-  function sfx(kind) { try { if (window.SFX) window.SFX.play(kind); } catch (_) { /* noop */ } }
+  let sfxCount = 0;
+  function sfx(kind) { if (kind !== 'hover') sfxCount++; try { if (window.SFX) window.SFX.play(kind); } catch (_) { /* noop */ } }
 
   function toast(msg, kind = '') {
     const el = $('#toast');
@@ -379,6 +401,7 @@
     const s = String(text);
     if (el.textContent !== s) {
       el.textContent = s;
+      if (SOLID) return;
       el.classList.remove('bump');
       void el.offsetWidth;
       el.classList.add('bump');
@@ -874,6 +897,13 @@
   function rawDraftWarningText() {
     return rawDirty ? '\n\nTienes cambios sin guardar en el editor de texto libre: se conservarán, pero no incluirán este cambio. Recárgalo después si quieres ver el settings.ini actualizado.' : '';
   }
+  // Aplicar un modo o una configuración relee settings.ini y descarta lo que no se haya guardado.
+  function dirtyDraftWarningText() {
+    if (!isDirty()) return '';
+    return SOLID
+      ? '\n\nTienes cambios sin guardar en Gráficos: se perderán al aplicarlo.'
+      : '\n\nTienes cambios sin guardar en Ajustes: se perderán al aplicarlo.';
+  }
   function markRawDirty() {
     rawDirty = true;
     const b = $('#btnSaveRaw');
@@ -959,10 +989,10 @@
       b.setAttribute('aria-checked', on ? 'true' : 'false');
     });
     syncUiSize();
-    $$('#fontPackChips [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === (prefs.font_pack || 'turbo')));
-    $$('#soundPackChips [data-sound]').forEach(b => b.classList.toggle('active', b.dataset.sound === (prefs.sound_pack || 'snow')));
-    const fl = $('#fontPackLabel'); if (fl) fl.textContent = FONT_LABELS[prefs.font_pack] || 'Turbo';
-    const sl = $('#soundPackLabel'); if (sl) sl.textContent = SOUND_LABELS[prefs.sound_pack] || SOUND_LABELS.snow;
+    $$('#fontPackChips [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === (prefs.font_pack || DEFAULT_PREFS.font_pack)));
+    $$('#soundPackChips [data-sound]').forEach(b => b.classList.toggle('active', b.dataset.sound === (prefs.sound_pack || DEFAULT_PREFS.sound_pack)));
+    const fl = $('#fontPackLabel'); if (fl) fl.textContent = FONT_LABELS[prefs.font_pack] || FONT_LABELS[DEFAULT_PREFS.font_pack];
+    const sl = $('#soundPackLabel'); if (sl) sl.textContent = SOUND_LABELS[prefs.sound_pack] || SOUND_LABELS[DEFAULT_PREFS.sound_pack];
     syncWizStyle();
   }
 
@@ -1030,22 +1060,25 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.5.4' : 'Bease · VODKA Control 0.5.4';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6' : 'Bease · VODKA Control 0.6';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
-    document.body.classList.toggle('christmas-on', !!prefs.christmas);
-    document.body.classList.toggle('snow-off', !prefs.snow);
+    if (!SOLID) {
+      document.body.classList.toggle('christmas-on', !!prefs.christmas);
+      document.body.classList.toggle('snow-off', !prefs.snow);
+    }
     prefs.theme = normalizeTheme(prefs.theme);
     for (const t of THEME_KEYS) {
       document.body.classList.toggle('theme-' + t, prefs.theme === t);
     }
     applyThemeLogos();
     if (activeTab === 'monitor') drawSparkline();
-    for (const f of Object.keys(FONT_LABELS)) document.body.classList.toggle('font-' + f, (FONT_LABELS[prefs.font_pack] ? prefs.font_pack : 'turbo') === f);
+    for (const f of Object.keys(FONT_LABELS)) document.body.classList.toggle('font-' + f, (FONT_LABELS[prefs.font_pack] ? prefs.font_pack : DEFAULT_PREFS.font_pack) === f);
     if (window.SFX) {
-      if (window.SFX.setPack) window.SFX.setPack(prefs.sound_pack || 'snow');
+      if (window.SFX.setPack) window.SFX.setPack(prefs.sound_pack || DEFAULT_PREFS.sound_pack);
       window.SFX.setEnabled(!!prefs.sounds); window.SFX.setVolume(prefs.volume);
     }
     updateVolUI();
+    syncDesignUI();
     syncLangSelectors();
     syncOverlayUI();
     if (window.BeaseFX) window.BeaseFX.setDust(!!prefs.christmas);
@@ -1066,7 +1099,7 @@
     const before = beforeOverride ? { ...beforeOverride } : { ...prefs };
     Object.assign(prefs, changes);
     applyPrefs();
-    const r = await api('/api/prefs', 'POST', { changes });
+    const r = await api('/api/prefs', 'POST', { changes: toServerPrefs(changes) });
     if (!r || !r.ok) {
       prefs = before;
       applyPrefs();
@@ -1077,6 +1110,93 @@
     prefs = normalizeLoadedPrefs(r.prefs);
     applyPrefs();
     return true;
+  }
+
+  // ------------------------------------------------------------------ diseño de interfaz (Snow / Solid)
+  let designBusy = false;
+  function syncDesignUI() {
+    $$('[data-design]').forEach(b => {
+      const on = b.dataset.design === prefs.ui_design;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
+  // El servidor entrega index.html o solid.html según la preferencia: basta con guardarla y recargar.
+  async function switchDesign(design) {
+    if (designBusy || launching) return;
+    designBusy = true;
+    const r = await api('/api/prefs', 'POST', { changes: { ui_design: design } });
+    if (r && r.ok) {
+      if (document.documentElement.classList.contains('no-motion')) { location.reload(); return; }
+      coverAndReload();
+      return;
+    }
+    designBusy = false;
+    toast((r && r.error) || 'No se pudo cambiar el diseño de interfaz.', 'bad');
+    sfx('error');
+  }
+
+  // Un circulo sale del icono, tapa la ventana y en la otra edicion se recoge hacia su icono.
+  function coverAndReload() {
+    const logo = $$('[data-design-toggle]').find(b => b.offsetWidth > 0);
+    const box = logo ? logo.getBoundingClientRect() : null;
+    const spot = {
+      x: box ? Math.round(box.left + box.width / 2) : 24,
+      y: box ? Math.round(box.top + box.height / 2) : 24,
+      bg: getComputedStyle(document.body).backgroundColor,
+    };
+    try { sessionStorage.setItem('bease.swap', JSON.stringify(spot)); } catch (_) { /* noop */ }
+    const root = document.documentElement;
+    root.style.setProperty('--sx', spot.x + 'px');
+    root.style.setProperty('--sy', spot.y + 'px');
+    root.style.setProperty('--swap-bg', spot.bg);
+    root.classList.add('design-swap', 'design-swap-in');
+    try { hostApi('set_theme_icon', themeAccent(prefs.theme)); } catch (_) { /* noop */ }
+    setTimeout(() => location.reload(), 380);
+  }
+
+  function uncoverDesign() {
+    const root = document.documentElement;
+    if (!root.classList.contains('design-swap')) return;
+    const logo = $$('[data-design-toggle]').find(b => b.offsetWidth > 0);
+    if (logo) {
+      const box = logo.getBoundingClientRect();
+      root.style.setProperty('--sx', Math.round(box.left + box.width / 2) + 'px');
+      root.style.setProperty('--sy', Math.round(box.top + box.height / 2) + 'px');
+    }
+    root.classList.add('design-swap-out');
+    setTimeout(() => root.classList.remove('design-swap', 'design-swap-out'), 520);
+  }
+
+  function requestDesign(design) {
+    if (design !== 'snow' && design !== 'solid') return;
+    if (launching || (design === PAGE_DESIGN && design === prefs.ui_design)) return;
+    if (!isDirty() && !rawDirty) { switchDesign(design); return; }
+    openModal({
+      title: '¿Cambiar el diseño de interfaz?',
+      text: 'Tienes cambios sin guardar: se perderán al cambiar de diseño.',
+      confirm: 'Cambiar diseño', cancel: 'Cancelar',
+      onConfirm: () => switchDesign(design),
+    });
+  }
+
+  function initDesignEvents() {
+    document.addEventListener('click', async (ev) => {
+      const btn = ev.target instanceof Element ? ev.target.closest('[data-bease-friend-invite]') : null;
+      if (!btn || btn.disabled) return;
+      btn.disabled = true;
+      const r = await api('/api/online/friends/invite', 'POST', { pub: btn.dataset.beaseFriendInvite });
+      btn.disabled = false;
+      toast((r && (r.message || r.error)) || 'No se pudo enviar la invitación.', r && r.ok ? 'good' : 'bad');
+      sfx(r && r.ok ? 'select' : 'error');
+      if (r && r.error === 'no_room') switchTab('online');
+    });
+    document.addEventListener('click', (ev) => {
+      const el = ev.target instanceof Element ? ev.target.closest('[data-design]') : null;
+      if (el && !el.disabled) requestDesign(el.dataset.design);
+      else if (ev.target instanceof Element && ev.target.closest('[data-design-toggle]')) requestDesign(SOLID ? 'snow' : 'solid');
+    });
   }
 
   function setChristmas(next) {
@@ -1197,15 +1317,15 @@
       pickTheme(themeBtns[ni].dataset.theme);
     }));
     $$('#fontPackChips [data-font]').forEach(b => b.addEventListener('click', () => {
-      const f = b.dataset.font || 'snow';
-      if ((prefs.font_pack || 'turbo') === f) return;
+      const f = b.dataset.font || DEFAULT_PREFS.font_pack;
+      if ((prefs.font_pack || DEFAULT_PREFS.font_pack) === f) return;
       prefs.font_pack = f; applyPrefs();
       sfx('tick');
       persistPrefs({ font_pack: f });
     }));
     $$('#soundPackChips [data-sound]').forEach(b => b.addEventListener('click', () => {
-      const s = b.dataset.sound || 'snow';
-      if ((prefs.sound_pack || 'snow') === s) return;
+      const s = b.dataset.sound || DEFAULT_PREFS.sound_pack;
+      if ((prefs.sound_pack || DEFAULT_PREFS.sound_pack) === s) return;
       unlockAudio();
       prefs.sound_pack = s; applyPrefs();
       if (prefs.sounds) sfx('sparkle');
@@ -1598,8 +1718,8 @@
     setTimeout(() => { const i = $('#intro'); if (i) i.classList.add('gone'); }, 950);
     if (pendingFeedback) scheduleFeedback(1300);
     scheduleStartupUpdate();
-    // primera apertura: asistente de configuración (tras desvanecerse la intro)
-    setTimeout(maybeOpenWizard, 1250);
+    // primera apertura: asistente de configuración (tras desvanecerse la intro; Solid no tiene)
+    setTimeout(maybeOpenWizard, SOLID ? 0 : 1250);
   }
   function maybeOpenWizard() {
     if (state && !state.setup_done && !wizard.open) openWizard(true);
@@ -1629,6 +1749,8 @@
   function runIntro() {
     introDataReady = true;
     setShellInert(false);
+    // viniendo del otro diseño no se repite la intro: se destapa
+    if (document.documentElement.classList.contains('design-swap')) { document.body.classList.add('intro-skipped'); finishIntro(false); setTimeout(uncoverDesign, 120); return; }
     // saltada durante la carga: el asistente esperaba a tener el estado
     if (introFinished) { setTimeout(maybeOpenWizard, 700); return; }
     if (!$('#intro') || document.documentElement.classList.contains('no-motion')) { finishIntro(false); return; }
@@ -1659,14 +1781,22 @@
     });
     $$('main .panel').forEach(p => p.classList.toggle('active', p === panel));
     panel.scrollTop = 0;
-    if (name === 'settings') loadMenyooCaps();
+    if (name === 'settings') {
+      if (SOLID) {
+        // Gráficos de Solid: también lleva los modos recomendados y las configuraciones guardadas.
+        if (!presetsList.length) loadPresets(); else renderPresetGrids();
+        loadCustomConfigs();
+      } else loadMenyooCaps();
+    }
+    if (name === 'launchers') { loadVodkaStatus(); loadLaunchers(); }
+    if (name === 'appearance') { loadMenyooCaps(); syncDsUi(); }
     positionIndicator();
     if (name === 'home') { if (!hwReport) loadHardware(false); if (!presetsLoaded) loadPresets(); }
     if (name === 'mods') loadMods();
     if (name === 'backups') { loadSaves(); if (!backupsLoaded) loadBackups(); else renderBackups(); }
-    if (name === 'updates') { if (!updatesData) loadUpdatesData(); loadVodkaStatus(); loadLaunchers(); }
+    if (name === 'updates') { if (!updatesData) loadUpdatesData(); loadVodkaStatus(); if (!SOLID) loadLaunchers(); }
     if (name === 'freedom') { if (!rawLoaded) loadRaw(); applyF10Filter(); }
-    if (name === 'monitor') renderMonitor(state && state.log);
+    if (name === 'monitor') { if (SOLID && !hwReport) loadHardware(false); renderMonitor(state && state.log); }
     if (name === 'online' || name === 'friends') loadOnline(true);
     if (name === 'online' && onlineSubMode === 'sixm') loadSixm(true);
   }
@@ -1682,14 +1812,19 @@
       void ind.offsetWidth;
       ind.style.transition = '';
     });
+    // La tarjeta de rendimiento solo se pliega en Snow (Solid no tiene el botón).
     const perfCard = $('#perfCard'), perfToggle = $('#btnPerfToggle');
-    const openPerf = open => {
-      perfCard.classList.toggle('collapsed', !open);
-      perfToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    };
-    perfToggle.addEventListener('click', () => openPerf(perfCard.classList.contains('collapsed')));
-    // El buscador puede llevar a algo de dentro: se despliega antes de desplazarse.
-    document.addEventListener('bease:search-go', e => { if (perfCard.contains(e.detail)) openPerf(true); });
+    if (perfCard && perfToggle) {
+      const openPerf = open => {
+        perfCard.classList.toggle('collapsed', !open);
+        perfToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      };
+      perfToggle.addEventListener('click', () => openPerf(perfCard.classList.contains('collapsed')));
+      // El buscador puede llevar a algo de dentro: se despliega antes de desplazarse.
+      document.addEventListener('bease:search-go', e => { if (perfCard.contains(e.detail)) openPerf(true); });
+    }
+    // En ventanas estrechas el menú de Solid queda solo con iconos: el nombre se ve al pasar el ratón.
+    if (SOLID) $$('#tabs .tab').forEach(el => { el.title = el.textContent.replace(/\s+/g, ' ').trim(); });
     // El buscador necesita pintado lo que normalmente se carga al abrir cada pestaña.
     document.addEventListener('bease:search-open', () => {
       if (!rawLoaded) loadRaw();
@@ -1702,12 +1837,14 @@
       if (t) switchTab(t.dataset.tab);
     });
     tabs.addEventListener('keydown', (ev) => {
-      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      // El menú de Solid es vertical.
+      const next = ev.key === 'ArrowRight' || (SOLID && ev.key === 'ArrowDown');
+      if (!next && ev.key !== 'ArrowLeft' && !(SOLID && ev.key === 'ArrowUp')) return;
       const list = $$('#tabs .tab');
       const i = list.indexOf(document.activeElement);
       if (i < 0) return;
       ev.preventDefault();
-      const ni = (i + (ev.key === 'ArrowRight' ? 1 : -1) + list.length) % list.length;
+      const ni = (i + (next ? 1 : -1) + list.length) % list.length;
       list[ni].focus();
       switchTab(list[ni].dataset.tab);
     });
@@ -1806,30 +1943,33 @@
     try { showWindowMode(await (arg === undefined ? a[name]() : a[name](arg))); } catch (_) { /* la ventana se esta cerrando */ }
   }
 
+  function bindWindowDrag(drag) {
+    let lastDown = 0, lastX = 0, lastY = 0;
+    drag.addEventListener('pointerdown', (ev) => {
+      if (ev.button !== 0 || !document.body.classList.contains('host')) return;
+      if (ev.target.closest('[data-design-toggle]')) return;   // el icono no arrastra: cambia de diseño
+      ev.preventDefault();
+      // doble clic de verdad: rapido y sin que la ventana se haya movido entre los dos
+      const still = Math.abs(ev.screenX - lastX) + Math.abs(ev.screenY - lastY) < 6;
+      if (ev.timeStamp - lastDown < 400 && still && prefs.ui_resize === true) { lastDown = 0; windowCall('toggle_maximize'); return; }
+      lastDown = ev.timeStamp; lastX = ev.screenX; lastY = ev.screenY;
+      if (!isBigWindow()) { hostApi('start_drag'); return; }
+      const x = ev.screenX, y = ev.screenY;
+      const move = (e) => {
+        if (Math.abs(e.screenX - x) + Math.abs(e.screenY - y) < 6) return;
+        stop();
+        showWindowMode('preset');
+        windowCall('start_drag');   // devuelve el modo real (preset o estirada)
+      };
+      const stop = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', stop); };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', stop);
+    });
+  }
+
   function initWindowControls() {
-    const drag = $('#tbDrag');
-    if (drag) {
-      let lastDown = 0, lastX = 0, lastY = 0;
-      drag.addEventListener('pointerdown', (ev) => {
-        if (ev.button !== 0 || !document.body.classList.contains('host')) return;
-        ev.preventDefault();
-        // doble clic de verdad: rapido y sin que la ventana se haya movido entre los dos
-        const still = Math.abs(ev.screenX - lastX) + Math.abs(ev.screenY - lastY) < 6;
-        if (ev.timeStamp - lastDown < 400 && still && prefs.ui_resize === true) { lastDown = 0; windowCall('toggle_maximize'); return; }
-        lastDown = ev.timeStamp; lastX = ev.screenX; lastY = ev.screenY;
-        if (!isBigWindow()) { hostApi('start_drag'); return; }
-        const x = ev.screenX, y = ev.screenY;
-        const move = (e) => {
-          if (Math.abs(e.screenX - x) + Math.abs(e.screenY - y) < 6) return;
-          stop();
-          showWindowMode('preset');
-          windowCall('start_drag');   // devuelve el modo real (preset o estirada)
-        };
-        const stop = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', stop); };
-        window.addEventListener('pointermove', move);
-        window.addEventListener('pointerup', stop);
-      });
-    }
+    // Snow arrastra por #tbDrag; Solid además por la marca del menú lateral (data-drag).
+    new Set([$('#tbDrag'), ...$$('[data-drag]')].filter(Boolean)).forEach(bindWindowDrag);
     $$('.win-grip').forEach(g => g.addEventListener('pointerdown', (ev) => {
       if (ev.button !== 0) return;
       ev.preventDefault();
@@ -1885,7 +2025,7 @@
       const mins = Math.floor(((state && state.playtime_s) || 0) / 60);
       hrs.textContent = mins < 60 ? mins + ' min' : Math.floor(mins / 60) + ' h ' + (mins % 60) + ' m';
     }
-    if (sub) sub.textContent = launching ? 'Preparando el lanzador' : launcherLabel() + ' · clima dinámico';
+    if (sub) sub.textContent = launching ? 'Preparando el lanzador' : SOLID ? launcherLabel() : launcherLabel() + ' · clima dinámico';
     if (btn) { btn.disabled = running || launching; btn.classList.toggle('busy', launching); }
     const stop = $('#btnStop'); if (stop) stop.disabled = !running && !launching;
     const cb = $('#btnHomeCheats');
@@ -1927,7 +2067,7 @@
     if (card) card.classList.remove('success', 'error');
     const t = $('#launchTitle'), s = $('#launchSub');
     if (t) t.textContent = 'Iniciando ' + launchNameUpper();
-    if (s) s.textContent = 'Perfil ' + lbl + ' · clima dinámico';
+    if (s) s.textContent = SOLID ? 'Perfil ' + lbl : 'Perfil ' + lbl + ' · clima dinámico';
     $$('#launchSteps .lstep').forEach((el, i) => {
       el.classList.remove('done'); el.classList.toggle('active', i === 0);
       if (i === 1) { const tx = el.querySelector('span:last-child'); if (tx) tx.textContent = 'Arrancando ' + launchNameUpper(); }
@@ -2016,7 +2156,7 @@
         setTimeout(() => refreshState(false), 1500);
         return;
       }
-      setVeilStep(3, 100, launchNameUpper() + ' en marcha', profileName() + ' · clima dinámico · buena partida');
+      setVeilStep(3, 100, launchNameUpper() + ' en marcha', profileName() + (SOLID ? '' : ' · clima dinámico') + ' · buena partida');
       const card = $('#launchVeil .launch-card'); if (card) card.classList.add('success');
       sfx('launchDone');
       if (window.BeaseFX) window.BeaseFX.celebrate();
@@ -2154,6 +2294,10 @@
   function initHelperEvents() {
     const on = (sel, fn) => { const el = $(sel); if (el) el.addEventListener('click', fn); };
     on('#btnHelper', () => setHelperOpen(true));
+    $$('[data-go-tab]').forEach(b => b.addEventListener('click', () => {
+      const tab = $('#tabs .tab[data-tab="' + b.dataset.goTab + '"]');
+      if (tab) tab.click();
+    }));
     on('#helperClose', () => setHelperOpen(false));
     on('#helperSetup', () => { setHelperOpen(false); openWizard(false); });
     on('#helperProblems', () => {
@@ -2224,6 +2368,7 @@
     toast(msgs.join(' ') || 'Guardado.', 'good');
     if (window.BeaseFX) window.BeaseFX.burst(window.innerWidth / 2, window.innerHeight * 0.36, { count: 30, power: 470, life: 0.95 });
     await refreshState(true);
+    if (SOLID) loadPresets(); // las tarjetas de modos están en la misma página: que no queden desfasadas
   }
 
   function discardChanges() {
@@ -2461,7 +2606,7 @@
   }
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.5.4';
+    const curB = (state && state.version) || (check && check.current) || '0.6';
     const curV = launcherVersionFromState() || (check && check.vodka && check.vodka.current) || '';
     const vv = $('#updVodkaVer'); if (vv) vv.textContent = 'v' + (curV || '—');
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
@@ -2909,7 +3054,7 @@
     if (r) r.addEventListener('click', async () => {
       await refreshState(false);
       renderMonitor(state && state.log);
-      toast('Monitor actualizado.', '');
+      toast(SOLID ? 'Rendimiento actualizado.' : 'Monitor actualizado.', '');
       sfx('select');
     });
     const solver = $('#monSolver');
@@ -3397,7 +3542,9 @@
     const items = [];
     const l = normalizeLauncher(cfgInfo || {});
     if (!l.found) {
-      items.push({ text: 'No se detecta VODKA. Configúralo en Ajustes.', tab: 'settings', kind: 'warn' });
+      items.push(SOLID
+        ? { text: 'No se detecta VODKA. Configúralo en Launchers.', tab: 'launchers', kind: 'warn' }
+        : { text: 'No se detecta VODKA. Configúralo en Ajustes.', tab: 'settings', kind: 'warn' });
     }
     if (cfgInfo && cfgInfo.other_data) {
       items.push({ text: 'También hay partidas en otra carpeta: ' + cfgInfo.other_data, tab: 'backups', kind: 'info' });
@@ -3410,7 +3557,7 @@
     const wl = vodkaStatus && vodkaStatus.launcher;
     const external = !!(wl && wl.found && !wl.managed); // launcher propio: no se le insiste
     if (!external && payload && payload.available && payload.version && !versionAtLeast(curV, payload.version)) {
-      items.push({ text: 'VODKA incluida v' + payload.version + ' sin instalar.', tab: 'updates', kind: 'info' });
+      items.push({ text: 'VODKA incluida v' + payload.version + ' sin instalar.', tab: SOLID ? 'launchers' : 'updates', kind: 'info' });
     }
     const mm = state && (state.menyoo || (onlineState && onlineState.menyoo));
     if (mm && mm.installed === false) {
@@ -3418,7 +3565,7 @@
     }
     const log = state && state.log;
     if (log && Array.isArray(log.issues) && log.issues.some(x => x && x.severity === 'bad')) {
-      items.push({ text: 'La última sesión tuvo errores. Revisa el Monitor.', tab: 'monitor', kind: 'bad' });
+      items.push({ text: SOLID ? 'La última sesión tuvo errores. Revisa Rendimiento.' : 'La última sesión tuvo errores. Revisa el Monitor.', tab: 'monitor', kind: 'bad' });
     }
     return items;
   }
@@ -3684,9 +3831,9 @@
   }
 
   const MON_ACTION_LABELS = {
-    settings: 'Ir a Ajustes',
-    raw: 'Abrir Config libre',
-    backups: 'Ver Copias',
+    settings: SOLID ? 'Ir a Gráficos' : 'Ir a Ajustes',
+    raw: SOLID ? 'Abrir Avanzado (F10)' : 'Abrir Config libre',
+    backups: SOLID ? 'Ver Partidas' : 'Ver Copias',
     mods: 'Ir a Mods',
     logs: 'Exportar logs',
   };
@@ -3816,6 +3963,7 @@
     const accentBright = (cs.getPropertyValue('--blue-bright') || '').trim() || '#57a0ff';
     const accentDeep = (cs.getPropertyValue('--blue-deep') || '').trim() || '#0a3fd0';
     const accentMuted = (cs.getPropertyValue('--muted') || '').trim() || '#64748b';
+    const family = (SOLID && cs.fontFamily) || '"Segoe UI", sans-serif'; // Solid: el paquete de letras elegido
     ctx.strokeStyle = 'rgba(' + accentRgb + ', .22)';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 4]);
@@ -3827,7 +3975,7 @@
     const hist = (state && state.log && Array.isArray(state.log.fps_history)) ? state.log.fps_history : [];
     if (!hist.length) {
       ctx.fillStyle = accentMuted;
-      ctx.font = '600 12px "Segoe UI", sans-serif';
+      ctx.font = '600 12px ' + family;
       ctx.textAlign = 'center';
       ctx.fillText('Sin historial de fps todavía', w / 2, h / 2 + 4);
       return;
@@ -3855,7 +4003,7 @@
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.shadowColor = 'rgba(' + accentRgb + ', .45)';
-    ctx.shadowBlur = 10;
+    ctx.shadowBlur = SOLID ? 0 : 10;
     ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.lineTo(px(data.length - 1), y1);
@@ -3871,14 +4019,14 @@
     ctx.arc(lx, ly, 4.2, 0, Math.PI * 2);
     ctx.fillStyle = '#fff';
     ctx.shadowColor = 'rgba(' + accentRgb + ', .85)';
-    ctx.shadowBlur = 12;
+    ctx.shadowBlur = SOLID ? 0 : 12;
     ctx.fill();
     ctx.shadowBlur = 0;
     ctx.lineWidth = 2.4;
     ctx.strokeStyle = accentBlue;
     ctx.stroke();
     ctx.fillStyle = accentDeep;
-    ctx.font = '700 10px "Segoe UI", sans-serif';
+    ctx.font = '700 10px ' + family;
     ctx.textAlign = 'left';
     ctx.fillText(max.toFixed(1) + ' fps', 12, 13);
     ctx.fillText(min.toFixed(1) + ' fps', 12, h - 4);
@@ -3948,6 +4096,8 @@
     hwReport = r;
     $$('.setting-row[data-amd-only]').forEach(row => { row.hidden = !vendorIsAmd(); });
     renderHardwareHome();
+    // En Solid los modos están fijos en Gráficos: con la tarjeta detectada cambia cuáles admite AMD.
+    if (SOLID) renderPresetGrids();
     renderWizHardware();
     return r;
   }
@@ -4036,17 +4186,22 @@
       return;
     }
     const hw = hwReport.hardware || {};
+    // Solid ya trae su propio #homePresetGrid en Gráficos (#presetsCard): aquí solo se enlaza.
+    const staticPresets = !!$('#presetsCard');
     host.innerHTML =
       '<div class="hw-grid">' + renderHwChips(hw) + '</div>' +
       '<div id="homeAmdNote">' + amdHomeHtml() + '</div>' +
       '<div class="perf-table-wrap glass-soft">' + perfTableHtml(hwReport.estimates) + '</div>' +
       '<div class="mini-note" style="margin-top:8px">' + escapeHtml(hwReport.note || '') + '</div>' +
       '<div class="card-actions" style="margin-top:10px"><span class="mini-note" style="flex:1 1 240px">Modos de juego: se aplican a <code>settings.ini</code> con copia de seguridad. Hay 6 modos disponibles; el lanzador usa el presupuesto de VRAM de su familia (Series X 2600 · Series S 3200).</span>' +
+      (staticPresets ? '<button class="btn btn-primary btn-mini" id="btnGoPresets" type="button" data-sfx="tab">Ir a Gráficos</button>' : '') +
       '<button class="btn btn-ghost btn-mini" id="btnOpenWizard2" type="button" data-sfx="click">Abrir asistente</button></div>' +
-      '<div class="preset-grid" id="homePresetGrid">' + presetsHtml(null) + '</div>';
+      (staticPresets ? '' : '<div class="preset-grid" id="homePresetGrid">' + presetsHtml(null) + '</div>');
     const ow = $('#btnOpenWizard2');
     if (ow) ow.addEventListener('click', () => openWizard(false));
-    bindPresetButtons($('#homePresetGrid'));
+    const gp = $('#btnGoPresets');
+    if (gp) gp.addEventListener('click', () => switchTab('settings'));
+    if (!staticPresets) bindPresetButtons($('#homePresetGrid'));
   }
 
   // ------------------------------------------------------------------ modos de juego (6 perfiles recomendados)
@@ -4273,7 +4428,7 @@
     if (!target) return;
     openModal({
       title: '¿Aplicar la configuración «' + String(target.name || '') + '»?',
-      text: 'Se aplicarán sus ajustes a settings.ini con copia de seguridad. Se aplica al relanzar VODKA.' + rawDraftWarningText(),
+      text: 'Se aplicarán sus ajustes a settings.ini con copia de seguridad. Se aplica al relanzar VODKA.' + dirtyDraftWarningText() + rawDraftWarningText(),
       confirm: 'Aplicar configuración',
       cancel: 'Cancelar',
       onConfirm: async () => {
@@ -4369,7 +4524,9 @@
 
   function renderPresetGrids() {
     const home = $('#homePresetGrid');
-    if (home) { home.innerHTML = presetsHtml(null); bindPresetButtons(home); }
+    // La fija de Solid solo se repinta si cambia: el buscador guarda referencias a sus tarjetas.
+    if (home && SOLID) setHTMLIfChanged(home, presetsHtml(null), bindPresetButtons);
+    else if (home) { home.innerHTML = presetsHtml(null); bindPresetButtons(home); }
     const wiz = $('#wizPresetGrid');
     if (wiz) { wiz.innerHTML = presetsHtml(wizard.preset || (presetsList.find(p => p.matches) || {}).id || 'x'); bindPresetButtons(wiz); }
   }
@@ -4398,7 +4555,7 @@
       : 'Se cambiarán ' + (p.differences || 0) + ' ajustes de settings.ini para dejar los valores del perfil ' + p.name + '.\nAntes se guarda una copia de seguridad. Se aplica al relanzar VODKA.';
     openModal({
       title: '¿Aplicar el modo ' + p.name + '?',
-      text: bodyTxt + rawDraftWarningText(),
+      text: bodyTxt + dirtyDraftWarningText() + rawDraftWarningText(),
       confirm: 'Aplicar modo', cancel: 'Cancelar',
       onConfirm: async () => {
         const r = await api('/api/preset/apply', 'POST', { preset: pid });
@@ -5859,12 +6016,16 @@
     const tags = (x.active ? '<span class="otag good">' + escapeHtml(t('En uso')) + '</span> ' : '') +
       (x.recommended ? '<span class="otag good">' + escapeHtml(t('Recomendado para tu GPU')) + '</span> ' : '') +
       (x.gpus || []).map(g => '<span class="otag">' + escapeHtml(g) + '</span>').join(' ') +
-      (x.compatible ? '' : ' <span class="otag bad">' + escapeHtml(t('No compatible con tu GPU')) + '</span>');
+      (x.compatible ? '' : ' <span class="otag bad">' + escapeHtml(t('No compatible con tu GPU')) + '</span>') +
+      (x.gone ? ' <span class="otag warn">' + escapeHtml(t(x.bundled ? 'Retirado de GitHub: se usa la copia incluida' : 'Port retirado de GitHub')) + '</span>' : '');
     const btn = (act, label, cls, off) => '<button class="btn ' + cls + ' btn-mini" type="button" data-sfx="click" data-lact="' + act +
       '" data-launcher="' + escapeHtml(x.id) + '"' + (launcherBusy || off ? ' disabled' : '') + '>' + escapeHtml(t(label)) + '</button>';
     let actions = '';
     if (launcherBusy === x.id) actions = btn('install', 'Descargando…', 'btn-primary', true);
-    else if (!x.installed) actions = btn('install', 'Descargar', 'btn-primary', !x.compatible);
+    else if (!x.installed) {
+      const gone = x.gone && !x.bundled;
+      actions = btn('install', gone ? 'No disponible' : 'Descargar', 'btn-primary', !x.compatible || gone);
+    }
     else {
       if (!x.active) actions += btn('select', 'Usar', 'btn-primary', !x.compatible);
       if (x.updatable) actions += btn('install', 'Actualizar', 'btn-ghost', !x.compatible);
@@ -6075,7 +6236,7 @@
     const grid = $('#wizHwGrid'), wrap = $('#wizPerfWrap'), note = $('#wizPerfNote'), amdHost = $('#wizAmdNote');
     if (!grid || !wrap) return;
     if (!hwReport) {
-      grid.innerHTML = '<div class="mini-note" style="grid-column:1/-1">' + (hwLoading ? 'Detectando componentes del PC…' : 'Pulsa «Volver a detectar» en Inicio o espera un momento.') + '</div>';
+      grid.innerHTML = '<div class="mini-note" style="grid-column:1/-1">' + (hwLoading ? 'Detectando componentes del PC…' : SOLID ? 'Pulsa «Volver a detectar» en Rendimiento o espera un momento.' : 'Pulsa «Volver a detectar» en Inicio o espera un momento.') + '</div>';
       wrap.innerHTML = '';
       if (note) note.textContent = '';
       if (amdHost) amdHost.innerHTML = '';
@@ -6146,8 +6307,8 @@
     wizard.step = 0;
     wizard.first = !!first;
     wizard.theme = normalizeTheme(prefs.theme);
-    wizard.font = prefs.font_pack || 'turbo';
-    wizard.sound = prefs.sound_pack || 'snow';
+    wizard.font = prefs.font_pack || DEFAULT_PREFS.font_pack;
+    wizard.sound = prefs.sound_pack || DEFAULT_PREFS.sound_pack;
     wizard.preset = null;
     wizard.savesTouched = false;
     wizard.packsTouched = false;
@@ -6210,8 +6371,8 @@
       if (step === 0) {
         const changes = {};
         if (normalizeTheme(prefs.theme) !== wizard.theme) changes.theme = wizard.theme;
-        if ((prefs.font_pack || 'turbo') !== wizard.font) changes.font_pack = wizard.font;
-        if ((prefs.sound_pack || 'snow') !== wizard.sound) changes.sound_pack = wizard.sound;
+        if ((prefs.font_pack || DEFAULT_PREFS.font_pack) !== wizard.font) changes.font_pack = wizard.font;
+        if ((prefs.sound_pack || DEFAULT_PREFS.sound_pack) !== wizard.sound) changes.sound_pack = wizard.sound;
         if (Object.keys(changes).length) {
           const ok = await persistPrefs(changes);
           if (!ok) return;
@@ -6449,22 +6610,22 @@
       else syncWizStyle();
     }));
     $$('#wizFontGrid [data-wiz-font]').forEach(b => b.addEventListener('click', async () => {
-      wizard.font = b.dataset.wizFont || 'snow';
+      wizard.font = b.dataset.wizFont || DEFAULT_PREFS.font_pack;
       syncWizStyle();
       const ok = await persistPrefs({ font_pack: wizard.font });
-      if (!ok) { wizard.font = prefs.font_pack || 'turbo'; syncWizStyle(); }
+      if (!ok) { wizard.font = prefs.font_pack || DEFAULT_PREFS.font_pack; syncWizStyle(); }
     }));
     $$('#wizSoundGrid [data-wiz-sound]').forEach(b => b.addEventListener('click', async () => {
-      wizard.sound = b.dataset.wizSound || 'snow';
+      wizard.sound = b.dataset.wizSound || DEFAULT_PREFS.sound_pack;
       syncWizStyle();
       const ok = await persistPrefs({ sound_pack: wizard.sound });
-      if (!ok) { wizard.sound = prefs.sound_pack || 'snow'; syncWizStyle(); }
+      if (!ok) { wizard.sound = prefs.sound_pack || DEFAULT_PREFS.sound_pack; syncWizStyle(); }
       unlockAudio();
       if (ok && prefs.sounds) sfx('sparkle');
     }));
     const test = $('#btnWizTestSound');
     if (test) test.addEventListener('click', () => {
-      if (!prefs.sounds) { toast('Los sonidos están desactivados (actívalos en Ambiente).', 'bad'); return; }
+      if (!prefs.sounds) { toast(SOLID ? 'Los sonidos están desactivados (actívalos en Ajustes).' : 'Los sonidos están desactivados (actívalos en Ambiente).', 'bad'); return; }
       unlockAudio();
       sfx('sparkle');
       setTimeout(() => sfx('save'), 240);
@@ -6918,7 +7079,7 @@
     onlineIncomingId = inc.id;
     const friend = inc.kind === 'friend';
     openModal({
-      title: friend ? '¿Agregar este amigo de Discord?' : '¿Unirte a esta sala de Discord?',
+      title: friend ? '¿Agregar este amigo de Discord?' : (inc.kind === 'finvite' ? '¿Unirte a la sala de tu amigo?' : '¿Unirte a esta sala de Discord?'),
       text: inc.label,
       confirm: friend ? 'Agregar' : 'Unirme y jugar', cancel: 'Cancelar',
       onConfirm: async () => {
@@ -8206,6 +8367,10 @@
     const pct = max && max > 0 ? Math.max(0, Math.min(100, Math.round(100 * (players || 0) / max))) : 0;
     const mode = room ? String(room.password_mode || '') : '';
     const custom = mode === 'custom';
+    const connected = !!room || f.status === 'launcher' || f.status === 'story' || f.status === 'online';
+    const offline = !connected && f.status === 'offline';
+    const state = '<span class="friend-state ' + (connected ? 'on' : (offline ? 'off' : '')) + '"><i></i>' +
+      (connected ? 'Conectado' : (offline ? 'Desconectado' : 'Sin datos')) + '</span>';
     const tags = [];
     if (room) {
       tags.push('<span class="otag good">Jugando en ' + escapeHtml(roomName || 'una sala de Bease') + '</span>');
@@ -8218,11 +8383,8 @@
       if (f.status_room) tags.push('<span class="otag gold">' + escapeHtml(String(f.status_room)) + '</span>');
     } else if (f.status === 'launcher') {
       tags.push('<span class="otag">En el launcher</span>');
-    } else if (f.status === 'offline') {
-      tags.push('<span class="otag">Desconectado</span>');
-    } else {
-      tags.push('<span class="otag">Sin sala activa</span>');
     }
+    if (connected && f.port) tags.push('<span class="otag">' + escapeHtml(String(f.port)) + '</span>');
     const side = [];
     let joinHtml = '';
     if (playing && room) {
@@ -8245,7 +8407,7 @@
     const msg = beaseFriendMsg[pub] ? '<div class="online-status bad bease-row-msg" data-bease-friend-msg="' + escapeHtml(pub) + '">' + escapeHtml(beaseFriendMsg[pub]) + '</div>' : '';
     return '<div class="online-row bease-friend-row" data-bease-friend-row="' + escapeHtml(pub) + '">' +
       avatarHtml(f.avatar_url, name, 'online-row-ico bease-initial ' + beaseInitialColor(pub)) +
-      '<div class="online-row-main"><div class="online-row-title"><strong>' + escapeHtml(name) + '</strong></div>' +
+      '<div class="online-row-main"><div class="online-row-title"><strong>' + escapeHtml(name) + '</strong>' + state + '</div>' +
       '<div class="online-row-sub">@' + escapeHtml(pub) + (f.alias && f.card_name ? ' · ' + escapeHtml(String(f.card_name)) : '') + '</div>' +
       (beaseNickEdit === pub
         ? '<div class="bease-nick-row"><input type="text" class="bease-pass-input" data-bease-nick-input="' + escapeHtml(pub) + '" maxlength="32" spellcheck="false" autocomplete="off" placeholder="Apodo (vacío = su nombre)" aria-label="Apodo">' +
@@ -8253,6 +8415,7 @@
         : '') +
       '<div class="online-tags">' + tags.join('') + '</div></div>' +
       '<div class="online-row-side bease-row-side">' + side.join('') + joinHtml + msg +
+      '<button class="btn btn-primary btn-mini" type="button" data-bease-friend-invite="' + escapeHtml(pub) + '" data-sfx="click"' + (offline ? ' disabled title="Está desconectado"' : '') + '>Invitar</button>' +
       '<button class="btn btn-ghost btn-mini" type="button" data-bease-friend-nick="' + escapeHtml(pub) + '" data-sfx="click">Apodo</button>' +
       '<button class="btn btn-ghost btn-mini bease-remove-btn" type="button" data-bease-friend-remove="' + escapeHtml(pub) + '" data-sfx="click">Quitar</button></div></div>';
   }
@@ -8269,13 +8432,15 @@
     }
     const items = beaseFriendsData().items;
     const playing = items.filter(x => x && x.playing).length;
+    const isOn = x => !!x && (x.playing || x.status === 'launcher' || x.status === 'story' || x.status === 'online');
+    const connected = items.filter(isOn).length;
     if (meta) meta.textContent = items.length
-      ? items.length + (items.length === 1 ? ' amigo' : ' amigos') + ' · ' + playing + ' jugando ahora'
+      ? items.length + (items.length === 1 ? ' amigo' : ' amigos') + ' · ' + connected + (connected === 1 ? ' conectado · ' : ' conectados · ') + playing + ' jugando'
       : '0 amigos · pega un código para añadir a alguien';
     const active = document.activeElement;
     const activePass = active && active.dataset ? active.dataset.beaseFriendPass : null;
     const html = items.length
-      ? items.map(beaseFriendRowHtml).join('')
+      ? items.slice().sort((a, b) => Number(isOn(b)) - Number(isOn(a))).map(beaseFriendRowHtml).join('')
       : '<div class="online-empty">Aún no tienes amigos Bease. Copia tu código de arriba y pásaselo a un amigo, o pega el suyo en «Añadir amigo» para empezar.</div>';
     const nickInp = $$('[data-bease-nick-input]', host)[0];
     const nickDraft = nickInp ? { pub: nickInp.dataset.beaseNickInput, value: nickInp.value, focus: active === nickInp } : null;
@@ -9160,24 +9325,28 @@
       if (!el || el.disabled) return;
       installMenyoo();
     });
+    // Todo lo que se pulsa suena. Se mira en captura (antes de que el boton se deshabilite o pare el
+    // evento) y se decide despues: si su manejador ya sono algo, no se repite.
+    const CLICKABLE = '[data-sfx], button, a[href], summary, select, label.switch, input[type="checkbox"], input[type="radio"], [role="button"], .mw-combo-option';
     document.addEventListener('click', (ev) => {
-      const el = ev.target instanceof Element ? ev.target.closest('[data-sfx]') : null;
-      if (!el || el.disabled) return;
-      const kind = el.dataset.sfx;
-      if (!kind || kind === 'none') return;
-      sfx(kind === 'toggle' ? 'select' : kind);
-    });
-    let lastHover = null;
-    document.addEventListener('pointerover', (ev) => {
-      const el = ev.target instanceof Element
-        ? ev.target.closest('button, .tab, .dropdown, .f10-link, .seg-btn, .backup-row, .switch, .range, .chip-btn')
-        : null;
-      if (!el || el === lastHover) return;
-      lastHover = el;
-      if (el.disabled || el.classList.contains('disabled')) return;
-      sfx('hover');
-    });
-    document.addEventListener('pointerout', (ev) => { if (!ev.relatedTarget) lastHover = null; }, true);
+      const el = ev.target instanceof Element ? ev.target.closest(CLICKABLE) : null;
+      if (!el || el.disabled || el.classList.contains('disabled') || el.closest('.dropdown')) return;   // los desplegables suenan solos
+      const before = sfxCount, kind = el.dataset.sfx;
+      setTimeout(() => { if (sfxCount === before) sfx(!kind || kind === 'none' ? 'click' : (kind === 'toggle' ? 'select' : kind)); }, 0);
+    }, true);
+    if (!SOLID) { // Solid no suena al pasar el ratón
+      let lastHover = null;
+      document.addEventListener('pointerover', (ev) => {
+        const el = ev.target instanceof Element
+          ? ev.target.closest('button, .tab, .dropdown, .f10-link, .seg-btn, .backup-row, .switch, .range, .chip-btn')
+          : null;
+        if (!el || el === lastHover) return;
+        lastHover = el;
+        if (el.disabled || el.classList.contains('disabled')) return;
+        sfx('hover');
+      });
+      document.addEventListener('pointerout', (ev) => { if (!ev.relatedTarget) lastHover = null; }, true);
+    }
     document.addEventListener('pointerdown', unlockAudio, true);
     document.addEventListener('keydown', unlockAudio, true);
   }
@@ -9203,6 +9372,7 @@
     initRawEvents();
     initAmbienceEvents();
     initLangEvents();
+    initDesignEvents();
     initOverlayEvents();
     initUpdatesEvents();
     initConfigEvents();
@@ -9229,6 +9399,14 @@
 
     initIntroSkip();
 
+    // solid.html vuelve a Snow si el script no llega hasta aquí.
+    window.__BEASE_UI_STARTED__ = true;
+    try {
+      if (!SOLID && sessionStorage.getItem('bease.solidFailed')) {
+        sessionStorage.removeItem('bease.solidFailed');
+        setTimeout(() => toast('La Solid Edition no pudo arrancar: se ha vuelto a Snow Edition.', 'bad'), 2600);
+      }
+    } catch (_) { /* sin sessionStorage no se avisa */ }
     const [st, cat, pr, up, cfg] = await Promise.all([
       api('/api/state'),
       api('/api/catalog'),

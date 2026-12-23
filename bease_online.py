@@ -34,7 +34,7 @@ import bease_portmap
 import bease_presence
 import bease_toast
 
-VERSION = "0.5.4"
+VERSION = "0.6"
 CREATE_NO_WINDOW = 0x08000000
 CREATE_NEW_PROCESS_GROUP = 0x00000200
 
@@ -1122,6 +1122,9 @@ def _incoming_answer(data):
     if inc["kind"] == "friend":
         _handle_friend_offer(inc["secret"])
     else:
+        if inc["kind"] == "finvite" and _require_discord():
+            _notify(_t("Conecta Discord para entrar en la sala de tu amigo.",
+                       "Connect Discord to join your friend's room."), "bad")
         _process_incoming()
     return 200, {"ok": True}
 
@@ -1179,15 +1182,28 @@ def _friend_offer(data):
         "Ready for 10 minutes: in the Discord chat press + and “Invite to play Bease”. Whoever presses Join gets your friend code, so only send it in a private chat.")}
 
 
+def _join_from_invite(secret):
+    _, pub, room_code = (secret.split(":") + ["", ""])[:3]
+    code, res = _friends_join({"pub": pub})
+    if res.get("error") == "friend_not_playing" and room_code:  # sala registrada o de un tercero
+        code, res = _join_request({"kind": "code", "code": room_code})
+    return code, res
+
+
 def _handle_incoming_join(secret):
     global _INCOMING
     try:
-        code, res = _join_request({"kind": "code", "code": secret})
+        if secret.startswith("finvite:"):
+            code, res = _join_from_invite(secret)
+        else:
+            code, res = _join_request({"kind": "code", "code": secret})
     except Exception as exc:  # noqa: BLE001
         code, res = 500, {"ok": False, "error": "join_failed", "message": str(exc)}
+    if res.get("error") == "friend_room_password_required":
+        res = dict(res, message=res["message"] + _t(" Hazlo en su ficha, en Amigos.", " Do it on their card, in Friends."))
     with _LOCK:
         if _INCOMING is not None and _INCOMING.get("secret") == secret:
-            if code == 200 and res.get("ok"):
+            if (code == 200 and res.get("ok")) or secret.startswith("finvite:"):
                 _INCOMING = None
             else:
                 _INCOMING["error"] = str(res.get("error") or res.get("message") or "join_failed")
@@ -1286,6 +1302,7 @@ def _parse_relationships(items, source):
             activities = [presence["activity"]]
         playing = False
         kind = ""  # "room" | "solo" | "launcher"
+        port = ""
         room_name = ""
         room_code = ""
         join_code = ""
@@ -1307,12 +1324,15 @@ def _parse_relationships(items, source):
                 (cid and app_id == cid)
                 or "bease" in name.lower()
                 or large_image == "bease"
-                or large_text == "bease"
+                or large_text.startswith("bease")
                 or "bease" in details.lower()
                 or bool(jc)
             )
             if not is_bease:
                 continue
+            text = str(assets.get("large_text") or "")
+            if text.startswith("Bease \u00b7 "):
+                port = text[len("Bease \u00b7 "):][:40]
             party_id = str(party.get("id") or "")
             size = party.get("size") if isinstance(party.get("size"), list) else []
             has_party = bool(party_id or size)
@@ -1331,6 +1351,9 @@ def _parse_relationships(items, source):
                     max_players = 8
                 join_code = jc
                 room_code = party_id or jc
+            elif "americasm" in details.lower() or "sixm" in details.lower():
+                kind = "room"
+                room_name = details
             elif details.lower().startswith(("el juego", "the game", "gta")):
                 kind = "solo"
             else:
@@ -1347,6 +1370,7 @@ def _parse_relationships(items, source):
             "status": status,
             "playing": bool(playing),
             "kind": kind,
+            "port": port,
             "room_name": room_name,
             "room_code": room_code,
             "join_code": join_code,
@@ -1424,7 +1448,7 @@ def _http_json(url, method="GET", headers=None, data=None, timeout=10.0):
 def _fetch_user_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.5.4"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6"})
     if st != 200 or not isinstance(obj, dict):
         return None, err or f"http_{st}"
     uid = str(obj.get("id") or "")
@@ -1458,7 +1482,7 @@ def _refresh_oauth_token_if_needed():
     body = urllib.parse.urlencode({"client_id": cid, "grant_type": "refresh_token", "refresh_token": rt}).encode()
     st, obj, _err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.5.4"})
+        "User-Agent": "Bease/0.6"})
     if st == 200 and isinstance(obj, dict) and obj.get("access_token"):
         newtok = {"access_token": obj["access_token"], "refresh_token": obj.get("refresh_token") or rt,
                   "token_type": obj.get("token_type") or "Bearer",
@@ -1480,7 +1504,7 @@ def _refresh_oauth_token_if_needed():
 def _fetch_relationships_rest(token):
     base = _api_base()
     st, obj, err = _http_json(base + "/api/users/@me/relationships", headers={
-        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.5.4"})
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "Bease/0.6"})
     if st == 200 and isinstance(obj, list):
         return obj, None, False
     if st in (401, 403):
@@ -1608,7 +1632,7 @@ def _exchange_oauth_code(mgr, code):
     }).encode("utf-8")
     st, obj, err = _http_json(_api_base() + "/oauth2/token", method="POST", data=body, headers={
         "Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json",
-        "User-Agent": "Bease/0.5.4"}, timeout=12.0)
+        "User-Agent": "Bease/0.6"}, timeout=12.0)
     if st != 200 or not isinstance(obj, dict) or not obj.get("access_token"):
         raise _RPCError("token_exchange_failed" + (":" + str(err)[:60] if err else ""))
     return {"access_token": str(obj["access_token"]),
@@ -2013,10 +2037,63 @@ def _game_running_cached():
     return _GAME_RUNNING_CACHE[1]
 
 
+_PORT_CACHE = [0.0, ""]
+
+
+def _port_name():
+    """Nombre del port elegido en Launchers (VODKA 0.9, Tequila, Larp More Better...)."""
+    now = time.time()
+    if now - _PORT_CACHE[0] > 5.0:
+        name = ""
+        try:
+            import bease_launchers
+            srv = _srv()
+            base = srv.base_dir()
+            lid = bease_launchers._identify(base)
+            entry = bease_launchers.CATALOG.get(lid or "")
+            if lid == "vodka" and not any(os.path.isfile(os.path.join(base, m))
+                                          for m in (bease_launchers.MARKER, ".bease-vodka.json")):
+                name = "VODKA"  # un vodka.exe tuyo: no se sabe que version es
+            elif entry:
+                name = str(entry["name"])
+            else:
+                name = str(srv._launcher_details(None, srv.read_config()).get("name") or "")
+                if name == "Launcher":
+                    name = ""
+        except Exception:  # noqa: BLE001
+            name = ""
+        _PORT_CACHE[0], _PORT_CACHE[1] = now, name
+    return _PORT_CACHE[1]
+
+
+def _other_online():
+    """Online que no pasa por las salas de Menyoo de Bease: SixM o AmericasM ("" si ninguno)."""
+    try:
+        import bease_sixm
+        join = bease_sixm._join_public()
+        if join.get("active"):
+            server = str(join.get("server_name") or "")
+            return "SixM \u00b7 " + server if server else "SixM"
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        srv = _srv()
+        if srv.LAUNCH_CHEATS == "americasm" and _game_running_cached():
+            return "AmericasM"
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def _with_port(act):
+    port = _port_name()
+    if act and port:
+        act["state"] = _truncate_utf8(str(act.get("state") or "") + " \u00b7 " + port, 128)
+        act["assets"] = dict(act.get("assets") or {}, large_text=_truncate_utf8("Bease \u00b7 " + port, 128))
+    return act
+
+
 def _solo_activity():
-    if _srv().LAUNCH_CHEATS == "americasm":
-        return {"details": "AmericasM", "state": _t("Jugando online", "Playing online"),
-                "assets": {"large_image": "bease", "large_text": "Bease"}, "instance": True}
     return {
         "details": _t("The game \u2014 Historia", "The game \u2014 Story"),
         "state": _t("Jugando en solitario", "Playing solo"),
@@ -2093,17 +2170,22 @@ def _current_presence_activity():
         pend = _PENDING
     if room:
         players = _room_players(room, internal) if internal and internal.get("db_path") else 1
-        return _build_activity(room.get("id"), room.get("name"), bool(room.get("public")),
-                               players, room.get("max_players"), room.get("invite_code") or "")
+        return _with_port(_build_activity(room.get("id"), room.get("name"), bool(room.get("public")),
+                                          players, room.get("max_players"), room.get("invite_code") or ""))
     if pend:
-        return _build_activity(pend.get("id") or pend.get("mode"), pend.get("server_name") or "Online",
-                               bool(pend.get("public")), pend.get("players") or 1,
-                               pend.get("max_players") or 8, pend.get("invite_code") or "")
+        return _with_port(_build_activity(pend.get("id") or pend.get("mode"), pend.get("server_name") or "Online",
+                                          bool(pend.get("public")), pend.get("players") or 1,
+                                          pend.get("max_players") or 8, pend.get("invite_code") or ""))
     if time.time() < _FRIEND_OFFER_UNTIL and _SESSION.get("user"):
         return _friend_offer_activity()
+    other = _other_online()
+    if other:
+        return _with_port({"details": _truncate_utf8("The game \u2014 " + other, 128),
+                           "state": _t("Jugando online", "Playing online"),
+                           "assets": {"large_image": "bease", "large_text": "Bease"}, "instance": True})
     if _game_running_cached():
-        return _solo_activity()
-    return _launcher_activity()
+        return _with_port(_solo_activity())
+    return _with_port(_launcher_activity())
 
 
 def _sync_presence(force=False):
@@ -2465,6 +2547,7 @@ def _friend_view_item(it, servers):
            "playing": False, "room": None, "can_join": False}
     entry, bp = _find_friend_server(it["pub"], servers)
     if entry is not None:
+        out["port"] = str((bease_presence.lookup(it["secret"]) or {}).get("p") or "")
         room = _friend_room_view(entry, bp)
         out["playing"] = True
         out["room"] = room
@@ -2477,6 +2560,7 @@ def _friend_view_item(it, servers):
     if seen:
         out["status"] = seen["s"]
         out["status_room"] = seen["r"]
+        out["port"] = str(seen.get("p") or "")
         out["playing"] = seen["s"] in ("story", "online")
     return out
 
@@ -2489,7 +2573,111 @@ def _discord_status_of(avatar_url):
     with _LOCK:
         f = next((f for f in (_SESSION.get("friends") or []) if f.get("id") == m.group(1)), None)
     s = {"room": "online", "solo": "story", "launcher": "launcher"}.get((f or {}).get("kind"))
-    return {"s": s, "r": str(f.get("room_name") or "") if s == "online" else ""} if s else None
+    return {"s": s, "r": str(f.get("room_name") or "") if s == "online" else "",
+            "p": str(f.get("port") or "")} if s else None
+
+
+INVITE_SECS = 150.0  # lo que dura publicada una invitacion
+_INVITE_OUT = {"code": "", "seq": secrets.randbelow(256), "targets": {}}  # targets: hash4 -> (caduca, n)
+_INVITE_SEEN: dict = {}
+_INVITE_CHECK = [0.0]
+
+
+def _invite_tag(secret):
+    return bease_presence.presence_id(secret)[:4]
+
+
+def _session_code():
+    """Codigo de la sala en la que estoy ("" si ninguna o si se entro por ip:puerto)."""
+    return _normalize_room_code((_ROOM or {}).get("code") or (_PENDING or {}).get("room_code") or "") or ""
+
+
+def _invite_field():
+    """"codigo@" + hash4 y numero de cada invitado, mientras sigas en esa sala."""
+    now = time.time()
+    with _LOCK:
+        alive = {k: v for k, v in _INVITE_OUT["targets"].items() if v[0] > now}
+        if _session_code() != _INVITE_OUT["code"]:
+            alive = {}
+        _INVITE_OUT["targets"] = alive
+        if not alive:
+            return ""
+        return _INVITE_OUT["code"] + "@" + "".join(k + "%02x" % v[1] for k, v in list(alive.items())[-3:])
+
+
+def _friend_invite(data):
+    """POST /api/online/friends/invite {pub}: invita a un amigo de Bease a mi sala de Menyoo."""
+    pub = str((data or {}).get("pub") or "")
+    with _FRIENDS_LOCK:
+        friend = next((dict(i) for i in _friends_load() if i["pub"] == pub), None)
+    if friend is None:
+        return 404, {"ok": False, "error": "friend_not_found",
+                     "message": _t("Ese amigo no está en tu lista.", "That friend is not in your list.")}
+    with _LOCK:
+        room, pend = _ROOM, _PENDING
+    if not (room or pend):
+        return 409, {"ok": False, "error": "no_room",
+                     "message": _t("Primero crea una sala o únete a una en Multijugador.",
+                                   "Create or join a room in Multiplayer first.")}
+    if not bease_presence.url():
+        return 503, {"ok": False, "error": "presence_off",
+                     "message": _t("El servicio de amigos no está disponible.", "The friends service is not available.")}
+    name = friend.get("alias") or friend.get("name") or pub
+    with _LOCK:
+        code = _session_code()
+        if not code:
+            return 409, {"ok": False, "error": "no_room_code",
+                         "message": _t("Esta sesión no tiene código de sala y no se puede invitar.",
+                                       "This session has no room code, so it can't be invited to.")}
+        if code != _INVITE_OUT["code"]:
+            _INVITE_OUT["code"], _INVITE_OUT["targets"] = code, {}
+        _INVITE_OUT["seq"] = (_INVITE_OUT["seq"] + 1) % 256
+        tag = _invite_tag(friend["secret"])
+        _INVITE_OUT["targets"].pop(tag, None)  # al final: es la mas reciente
+        _INVITE_OUT["targets"][tag] = (time.time() + INVITE_SECS, _INVITE_OUT["seq"])
+    _PRESENCE_DIRTY.set()
+    return 200, {"ok": True, "message": _t(f"Invitación enviada a {name}. Le llega en menos de un minuto.",
+                                           f"Invite sent to {name}. It arrives within a minute.")}
+
+
+def _check_friend_invites():
+    """Mira si algun amigo me ha invitado; nada se hace hasta que acepto."""
+    global _INCOMING
+    now = time.time()
+    if now - _INVITE_CHECK[0] < 3.0:
+        return
+    _INVITE_CHECK[0] = now
+    with _FRIENDS_LOCK:
+        friends = _friends_load()
+        if not friends:
+            return
+        mine = _invite_tag(_friend_identity_load()["secret"])
+    for friend in friends:
+        seen = bease_presence.lookup(friend["secret"]) or {}
+        match = re.fullmatch(r"([A-Z0-9]{6})@((?:[0-9a-f]{6}){1,3})", str(seen.get("i") or ""))
+        seq = dict(re.findall("(....)(..)", match.group(2))).get(mine) if match else None
+        if seq is None:
+            continue
+        key = (friend["pub"], match.group(1), seq)
+        for old, when in list(_INVITE_SEEN.items()):
+            if now - when > 600:
+                del _INVITE_SEEN[old]
+        if key in _INVITE_SEEN:
+            continue
+        name = friend.get("alias") or friend.get("name") or friend["pub"]
+        label = name + (" \u00b7 " + seen["r"] if seen.get("r") else "")
+        with _LOCK:
+            cur = _INCOMING
+            if cur is not None and not cur.get("accepted") and now - cur["received_at"] < 120:
+                return
+            _INCOMING = {"id": secrets.token_hex(6), "kind": "finvite", "label": label,
+                         "secret": "finvite:%s:%s" % (friend["pub"], match.group(1)),
+                         "received_at": now, "error": None, "accepted": False, "started": False}
+        _INVITE_SEEN[key] = now
+        bease_toast.show(_t("Invitación de un amigo", "Friend invite"),
+                         _t(f"{name} te invita a su sala. Acéptala en Bease.",
+                            f"{name} invites you to their room. Accept it in Bease."))
+        return
 
 
 def _sync_friend_presence():
@@ -2498,17 +2686,18 @@ def _sync_friend_presence():
     with _FRIENDS_LOCK:
         if not _friends_load():  # sin amigos no se envia nada: ni se crea la identidad de presencia
             return
+    _check_friend_invites()
     with _LOCK:
         room, pend = _ROOM, _PENDING
     name = ""
     if room or pend:
         status, name = "online", str((room or {}).get("name") or (pend or {}).get("server_name") or "")
     else:
-        status = "story" if _game_running_cached() else "launcher"
-        if status == "story" and _srv().LAUNCH_CHEATS == "americasm":
-            status, name = "online", "AmericasM"
+        name = _other_online()
+        status = "online" if name else ("story" if _game_running_cached() else "launcher")
+    packed = bease_presence.pack(_port_name(), name, _invite_field())
 
-    if not bease_presence.due(status, name):
+    if not bease_presence.due(status, packed):
         return
 
     def secrets_of_friends():
@@ -2517,7 +2706,7 @@ def _sync_friend_presence():
 
     with _FRIENDS_LOCK:
         secret = _friend_identity_load()["secret"]
-    bease_presence.tick(secret, status, name, secrets_of_friends)
+    bease_presence.tick(secret, status, packed, secrets_of_friends)
 
 
 def _friends_view():
@@ -3563,7 +3752,7 @@ def _cleanup_state():
             _LAST_GAME_RUNNING_AT = now
     if pending:
         clear = False
-        if now > float(pending.get("expires_at") or 0):
+        if not pending.get("seen_running") and now > float(pending.get("expires_at") or 0):
             clear = True
         elif running is not None:
             if pending.get("already_running") or pending.get("seen_running"):
@@ -3718,6 +3907,8 @@ def dispatch(method, path, data=None):
             return _set_own_nick(data)
         if path == "/api/online/friends/rotate":
             return _friend_rotate(data)
+        if path == "/api/online/friends/invite":
+            return _friend_invite(data)
         if path == "/api/online/friends/join":
             return _friends_join(data)
         return 404, {"ok": False, "error": "not_found"}

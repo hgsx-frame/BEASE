@@ -2732,3 +2732,27 @@ body.font-terminal .tab { font-size: 12px; }
 .ini-find-info code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.8rem; }
 .ini-find-info small { opacity: 0.7; }
 .ini-find.hidden, .ini-find .hidden { display: none !important; }
+
+/* ---- selector de diseño de interfaz (Snow / Solid) ---- */
+.design-seg .seg-btn { min-width: 0; align-items: center; text-align: center; }
+#ambPop .design-seg { width: 100%; }
+#ambPop .design-seg .seg-btn { flex: 1 1 0; }
+.config-tools .design-seg { align-self: center; }
+
+
+/* ---- icono que cambia de diseño + transicion ---- */
+.logo-switch { display: grid; place-items: center; flex: none; padding: 0; border: 0; border-radius: 10px; background: transparent; cursor: pointer; -webkit-app-region: no-drag; transition: transform .15s, filter .15s; }
+.logo-switch:hover { transform: scale(1.12) rotate(-6deg); filter: brightness(1.15); }
+.logo-switch:active { transform: scale(.94); }
+html.design-swap::after { content: ""; position: fixed; inset: 0; z-index: 99999; background: var(--swap-bg, #0d0e10); clip-path: circle(150% at var(--sx) var(--sy)); }
+html.design-swap.design-swap-in::after { animation: swap-in .36s ease-in both; }
+html.design-swap.design-swap-out::after { animation: swap-out .48s ease-out both; }
+@keyframes swap-in { from { clip-path: circle(0 at var(--sx) var(--sy)); } to { clip-path: circle(150% at var(--sx) var(--sy)); } }
+@keyframes swap-out { from { clip-path: circle(150% at var(--sx) var(--sy)); } to { clip-path: circle(0 at var(--sx) var(--sy)); } }
+
+/* ---- amigos conectados ---- */
+.friend-state { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; font-size: 12px; font-weight: 600; }
+.friend-state i { width: 8px; height: 8px; border-radius: 50%; background: #8b929c; }
+.friend-state.on { color: #22a55b; }
+.friend-state.on i { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, .8); }
+.friend-state.off { opacity: .65; }

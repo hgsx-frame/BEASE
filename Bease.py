@@ -42,9 +42,15 @@ ICON_FILES = {
     "pink": os.path.join(HERE, "assets", "bease-pink.ico"),
     "green": os.path.join(HERE, "assets", "bease-green.ico"),
 }
+# Solid Edition: el yunque sustituye al copo de Snow.
+SOLID_ICON_FILES = {
+    "blue": os.path.join(HERE, "assets", "anvil-blue.ico"),
+    "pink": os.path.join(HERE, "assets", "anvil-pink.ico"),
+    "green": os.path.join(HERE, "assets", "anvil-green.ico"),
+}
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.5.4"
+APP_TITLE = "Bease · VODKA Control 0.6"
 
 
 def theme_accent(theme) -> str:
@@ -65,9 +71,22 @@ def icon_accent(value) -> str:
     return theme_accent(name)
 
 
+def solid_design() -> bool:
+    return srv.read_prefs().get("ui_design") == "solid"
+
+
+def window_background() -> str:
+    """Color de la ventana antes de que pinte la página: el de siempre en Snow, el fondo del tema en Solid."""
+    prefs = srv.read_prefs()
+    if prefs.get("ui_design") != "solid":
+        return "#eaf2ff"
+    return "#f3f4f6" if str(prefs.get("theme", "")).startswith("light-") else "#0e0f11"
+
+
 def icon_path_for(accent) -> str:
-    """Ruta del ICO del acento; si el archivo falta, cae a assets\\bease.ico."""
-    path = ICON_FILES.get(icon_accent(accent), "")
+    """Ruta del ICO del acento según el diseño (copo o yunque); si el archivo falta, cae a assets\\bease.ico."""
+    files = SOLID_ICON_FILES if solid_design() else ICON_FILES
+    path = files.get(icon_accent(accent), "")
     if path and os.path.isfile(path):
         return path
     return ICON_FILE
@@ -297,6 +316,14 @@ def fit_to_screen(form) -> None:
 
 
 # ----------------------------------------------------------------------------- nativa (pywebview)
+def apply_window_background(form, color: str) -> None:
+    """Fondo de la ventana y de WebView2 ya creadas (cambian con el diseño y, en Solid, con el tema)."""
+    from System.Drawing import ColorTranslator
+    value = ColorTranslator.FromHtml(color)
+    form.BackColor = value
+    form.webview.DefaultBackgroundColor = value
+
+
 def run_native(port: int) -> None:
     import webview
 
@@ -469,6 +496,10 @@ def run_native(port: int) -> None:
 
             def go(form, hwnd):
                 state["ok"] = bool(apply_window_icon(form, hwnd, name))
+                try:  # al cambiar de diseño, que la recarga no parpadee con el color anterior
+                    apply_window_background(form, window_background())
+                except Exception as exc:  # noqa: BLE001
+                    log("window background: " + repr(exc))
 
             try:
                 invoked = bool(self._invoke(go))
@@ -535,7 +566,7 @@ def run_native(port: int) -> None:
     url = f"http://127.0.0.1:{port}/?host=1"
     win = webview.create_window(
         APP_TITLE, url, js_api=api, frameless=True, easy_drag=False,
-        width=1270, height=850, background_color="#eaf2ff",
+        width=1270, height=850, background_color=window_background(),
         resizable=False, shadow=True, text_select=True, zoomable=False,
     )
     srv.WINDOW = win
@@ -555,10 +586,15 @@ def run_native(port: int) -> None:
                     pass
                 apply_window_icon(form, int(form.Handle.ToInt32()), accent)
                 try:
+                    apply_window_background(form, window_background())
+                except Exception as exc:  # noqa: BLE001
+                    log("fondo de ventana: " + repr(exc))
+                try:
                     fit_to_screen(form)
                 except Exception as exc:  # noqa: BLE001
                     log("ajuste a pantalla: " + repr(exc))
                 try:
+                    bease_taskbar.APP_ID = "Bease.SolidEdition.1" if solid_design() else "Bease.SnowEdition.1"
                     bease_taskbar.apply(int(form.Handle.ToInt32()), os.path.abspath(__file__), icon_path_for(accent))
                 except Exception as exc:  # noqa: BLE001
                     log("anclado a la barra de tareas: " + repr(exc))
@@ -572,7 +608,7 @@ def run_native(port: int) -> None:
 
     try:
         win.events.shown += on_shown
-        win.events.loaded += on_shown
+        win.events.loaded += on_shown  # también al recargar: cambiar de diseño reaplica icono y fondo
     except Exception as exc:  # noqa: BLE001
         log("no se pudieron enganchar eventos: " + repr(exc))
 
@@ -620,6 +656,7 @@ def main() -> int:
     threading.Thread(target=srv.bease_launchers.auto_amd, args=(srv,), daemon=True).start()
     try:
         import bease_toast
+        bease_toast.prefs_source = srv.read_prefs  # icono de la tarjeta según diseño y tema
         bease_toast.watch(lambda: [os.path.join(d, "bease_toasts.jsonl") for d in
                                    (srv.menyoo_stuff_dir(),
                                     os.path.join(srv.gta_dir(), "menyooStuff"))])

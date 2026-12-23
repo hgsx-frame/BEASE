@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.6",
+    "date": "2026-12-23",
+    "title": "Solid Edition, invitaciones y amigos conectados",
+    "changes": [
+      "Dos diseños en un mismo Bease: Snow Edition y la nueva Solid Edition, más ligera. Se cambia pulsando el icono de arriba a la izquierda.",
+      "Vuelven las invitaciones: cada amigo tiene un botón Invitar para tu sala de Menyoo. Le llega en alrededor de un minuto.",
+      "En Amigos se ve quién está conectado y con qué port juega.",
+      "Discord muestra el port y distingue sala, SixM, AmericasM, historia y launcher. Una sala a la que te unes ya no se olvida a los 15 minutos.",
+      "Todos los botones tienen sonido.",
+      "VODKA 0.9 y VODKA-RDNA han sido retirados de GitHub (DMCA): Bease lo avisa. Si ya los tienes instalados, siguen funcionando.",
+      "Para invitar y ver el port, tus amigos también tienen que actualizar."
+    ]
+  },
+  {
     "version": "0.5.4",
     "date": "2026-12-22",
     "title": "Hotfix: AmericasM bloqueado en GitHub",

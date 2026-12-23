@@ -14,13 +14,18 @@
   let results = [], sel = 0, recent = [];
 
   const tabs = document.getElementById('tabs');
+  // Solid lleva el menú a un lado: el buscador no estrecha las pestañas ni hay indicador que recolocar.
+  const SOLID = document.documentElement.dataset.ui === 'solid';
   // Las pestañas cambian de ancho: se recoloca solo el indicador. Un 'resize' falso repintaba la guirnalda y movía la barra.
-  const relayout = () => document.dispatchEvent(new CustomEvent('bease:tabs-resized'));
+  const relayout = () => { if (!SOLID) document.dispatchEvent(new CustomEvent('bease:tabs-resized')); };
   // En modo icono el nombre solo se ve como ayuda al pasar el ratón.
-  const nameTabs = on => tabs.querySelectorAll('.tab[data-tab]').forEach(el => {
-    if (on) el.title = el.textContent.replace(/\s+/g, ' ').trim();
-    else el.removeAttribute('title');
-  });
+  const nameTabs = on => {
+    if (SOLID) return;
+    tabs.querySelectorAll('.tab[data-tab]').forEach(el => {
+      if (on) el.title = el.textContent.replace(/\s+/g, ' ').trim();
+      else el.removeAttribute('title');
+    });
+  };
   const fold = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   const clean = s => (s || '').replace(/\s+/g, ' ').trim();
   const t = s => (window.BeaseI18n ? window.BeaseI18n.translate(s, document.documentElement.lang) : s);
@@ -98,7 +103,7 @@
       a.textContent = r.title;
       b.textContent = r.tabName;
       li.append(a, b);
-      li.addEventListener('mousedown', ev => { ev.preventDefault(); go(i); });
+      li.addEventListener('mousedown', ev => { ev.preventDefault(); if (window.SFX) window.SFX.play('select'); go(i); });
       li.addEventListener('mousemove', () => { if (sel !== i) select(i); });
       list.appendChild(li);
     });
@@ -126,16 +131,22 @@
       a.textContent = title;
       b.textContent = note;
       li.append(a, b);
-      if (fn) li.addEventListener('mousedown', ev => { ev.preventDefault(); fn(); });
+      if (fn) li.addEventListener('mousedown', ev => { ev.preventDefault(); if (window.SFX) window.SFX.play('select'); fn(); });
       recentList.appendChild(li);
     };
     recent.forEach(x => {
       // Si ese apartado ya no está pintado, al menos se abre su pestaña.
-      const tab = tabs.querySelector('.tab[data-tab="' + CSS.escape(x.tab) + '"]');
+      let tab = tabs.querySelector('.tab[data-tab="' + CSS.escape(x.tab) + '"]');
+      // Guardado en una pestaña que solo tiene la otra edición: se busca dónde está en esta.
+      if (!tab) tab = (buildIndex().find(r => r.title === x.title || r.title === shownTitle(x.title)) || {}).tab;
       if (!tab) return;
       // Se busca al pulsar: los ajustes se repintan y un elemento guardado antes puede no estar ya.
-      row('search-item', x.title, clean(tab.textContent),
-          () => visit(buildIndex().find(r => r.tab === tab && (r.title === x.title || r.title === shownTitle(x.title))) || { title: x.title, tab, el: null }));
+      // El historial lo comparten las dos ediciones, donde el apartado puede estar en pestañas distintas.
+      row('search-item', x.title, clean(tab.textContent), () => {
+        const all = buildIndex();
+        const same = r => r.title === x.title || r.title === shownTitle(x.title);
+        visit(all.find(r => r.tab === tab && same(r)) || all.find(same) || { title: x.title, tab, el: null });
+      });
     });
     if (!recentList.children.length) row('search-empty', t('Aún no hay búsquedas'), '');
     else row('search-item recent-clear', t('Borrar historial'), '', async () => { await sync({ clear: true }); showRecent(true); });
@@ -212,7 +223,7 @@
     else if (ev.key === 'Enter') { ev.preventDefault(); go(sel); }
     else if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(); btn.focus(); }
   });
-  document.addEventListener('pointerdown', ev => { if (!box.contains(ev.target) && !tabs.contains(ev.target)) close(); });
+  document.addEventListener('pointerdown', ev => { if (!box.contains(ev.target) && (SOLID || !tabs.contains(ev.target))) close(); });
   tabs.addEventListener('click', close);
   document.addEventListener('keydown', ev => {
     if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k' && !document.querySelector('.modal.show')) {

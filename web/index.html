@@ -3,9 +3,25 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.5.4</title>
+  <title>Bease · VODKA Control 0.6</title>
   <link rel="icon" type="image/png" href="assets/bease.png">
   <link rel="stylesheet" href="style.css">
+  <script>
+    /* Viniendo del otro diseño: seguir tapado hasta que este arranque (con tope por si algo falla). */
+    (function () {
+      try {
+        var s = JSON.parse(sessionStorage.getItem('bease.swap') || 'null');
+        if (!s) return;
+        sessionStorage.removeItem('bease.swap');
+        var root = document.documentElement;
+        root.style.setProperty('--sx', s.x + 'px');
+        root.style.setProperty('--sy', s.y + 'px');
+        root.style.setProperty('--swap-bg', s.bg);
+        root.classList.add('design-swap');
+        setTimeout(function () { root.classList.remove('design-swap', 'design-swap-out'); }, 5000);
+      } catch (_) { /* noop */ }
+    })();
+  </script>
 </head>
 <body class="christmas-on booting">
   <script>
@@ -112,7 +128,7 @@
         <span class="gold-text intro-edition">SNOW EDITION</span>
         <i class="gold-line"></i>
       </div>
-      <div class="intro-sub">VODKA CONTROL · 0.5.4</div>
+      <div class="intro-sub">VODKA CONTROL · 0.6</div>
       <div class="intro-bar"><i></i></div>
       <div class="intro-hint">clic para entrar</div>
     </div>
@@ -163,7 +179,7 @@
     <!-- barra de titulo propia (solo ventana nativa) -->
     <div class="titlebar" id="titlebar">
       <div class="tb-left">
-        <span class="tb-flake"><img class="tb-logo" src="assets/bease.png" alt="" width="22" height="22" decoding="async"></span>
+        <span class="tb-flake"><button class="logo-switch tb-switch" type="button" data-design-toggle data-sfx="open" title="Cambiar diseño de interfaz" aria-label="Cambiar diseño de interfaz"><img class="tb-logo" src="assets/bease.png" alt="" width="22" height="22" decoding="async"></button></span>
         <span class="tb-name">BEASE</span>
         <span class="tb-gold gold-text">SNOW EDITION</span>
         <span class="tb-tree" id="tbTree" title="Feliz Navidad">
@@ -173,7 +189,7 @@
             <circle cx="12" cy="3.2" r="1.7" fill="#ffd45c"/>
           </svg>
         </span>
-        <span class="tb-ver" id="tbVer">v0.5.4 · Launcher —</span>
+        <span class="tb-ver" id="tbVer">v0.6 · Launcher —</span>
       </div>
       <div class="tb-drag" id="tbDrag" title="Arrastra la ventana"></div>
       <div class="tb-controls no-drag">
@@ -200,8 +216,8 @@
     <!-- topbar -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <img class="brand-logo" src="assets/bease.png" alt="" width="48" height="48" decoding="async">
+        <div class="brand-mark">
+          <button class="logo-switch" type="button" data-design-toggle data-sfx="open" title="Cambiar diseño de interfaz" aria-label="Cambiar diseño de interfaz"><img class="brand-logo" src="assets/bease.png" alt="" width="48" height="48" decoding="async"></button>
           <svg class="santa-hat" viewBox="0 0 72 64">
             <path d="M15 46 C23 26 37 12 58 7 C52 19 50 34 54 48 C41 42 28 42 15 46 Z" fill="url(#gHat)"/>
             <path d="M26 38 C31 26 40 16 51 11" fill="none" stroke="#fff" stroke-opacity=".38" stroke-width="3" stroke-linecap="round"/>
@@ -211,7 +227,7 @@
         </div>
         <div class="brand-text">
           <h1>BEASE</h1>
-          <span>VODKA CONTROL · v0.5.4</span>
+          <span>VODKA CONTROL · v0.6</span>
         </div>
       </div>
 
@@ -887,6 +903,17 @@
           </div>
         </div>
 
+        <div class="card glass config-tools" id="designCard">
+          <div class="config-tools-info">
+            <strong>Diseño de interfaz</strong>
+            <span>Snow: animado. Solid: plano y ligero.</span>
+          </div>
+          <div class="segmented pop-seg design-seg" data-design-group role="radiogroup" aria-label="Diseño de interfaz">
+            <button class="seg-btn active" type="button" role="radio" aria-checked="true" data-design="snow" data-sfx="select"><strong>Snow Edition</strong></button>
+            <button class="seg-btn" type="button" role="radio" aria-checked="false" data-design="solid" data-sfx="select"><strong>Solid Edition</strong></button>
+          </div>
+        </div>
+
         <div class="card glass ds-card" id="dsCard">
           <div class="ds-card-info">
             <strong>Mando DualSense</strong>
@@ -1251,7 +1278,7 @@
       <span class="foot-brand">BEASE</span>
       <span class="foot-gold gold-text">VODKA CONTROL</span>
       <span class="dot-sep"></span>
-      <span id="footVersion">v0.5.4</span>
+      <span id="footVersion">v0.6</span>
       <span class="dot-sep"></span>
       <span id="footVodka">Launcher —</span>
       <span class="dot-sep"></span>
@@ -1282,6 +1309,13 @@
       <div class="segmented pop-seg" id="langSeg" role="radiogroup" aria-label="Idioma">
         <button class="seg-btn" type="button" role="radio" aria-checked="false" data-lang="es" data-sfx="select"><strong>Español</strong></button>
         <button class="seg-btn" type="button" role="radio" aria-checked="false" data-lang="en" data-sfx="select"><strong>English</strong></button>
+      </div>
+    </div>
+    <div class="pop-row col">
+      <div class="pop-info"><strong>Diseño de interfaz</strong><span>Snow: animado. Solid: plano y ligero.</span></div>
+      <div class="segmented pop-seg design-seg" data-design-group role="radiogroup" aria-label="Diseño de interfaz">
+        <button class="seg-btn active" type="button" role="radio" aria-checked="true" data-design="snow" data-sfx="select"><strong>Snow Edition</strong></button>
+        <button class="seg-btn" type="button" role="radio" aria-checked="false" data-design="solid" data-sfx="select"><strong>Solid Edition</strong></button>
       </div>
     </div>
     <div class="pop-row col">

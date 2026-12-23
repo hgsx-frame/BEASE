@@ -18,16 +18,42 @@ from ctypes import wintypes as w
 WIDTH, HEIGHT, PAD, GAP, MARGIN = 380, 96, 20, 0, 4
 SECONDS, MAX_VISIBLE, ENTER, LEAVE = 6.0, 4, 0.28, 0.25
 
-_queue: "queue.Queue[tuple[str, str, str]]" = queue.Queue()
+_queue: "queue.Queue[tuple[str, str, str, str | None]]" = queue.Queue()
 _lock = threading.Lock()
 _thread: threading.Thread | None = None
 _watcher: threading.Thread | None = None
 
 _COLORS = {"info": (0x57, 0xA0, 0xFF), "ok": (0x3D, 0xDC, 0x97), "bad": (0xFF, 0x6B, 0x6B)}
 
+# Solid Edition: (fondo del tema, tinta) y silueta 0..1 del yunque, las mismas que tools/make_anvil_icons.py.
+_ANVIL_COLORS = {"blue": (0xFF3B82F6, 0xFFFFFFFF), "pink": (0xFFD9468F, 0xFFFFFFFF), "green": (0xFF7CB518, 0xFF0C1500)}
+_ANVIL = (
+    (0.085, 0.335), (0.165, 0.300), (0.255, 0.280), (0.350, 0.270), (0.895, 0.270), (0.895, 0.420),
+    (0.760, 0.440), (0.680, 0.485), (0.645, 0.545), (0.660, 0.615), (0.760, 0.650), (0.800, 0.690),
+    (0.800, 0.775), (0.230, 0.775), (0.230, 0.690), (0.270, 0.650), (0.375, 0.615), (0.390, 0.545),
+    (0.355, 0.485), (0.270, 0.450), (0.170, 0.395),
+)
+
+# Bease.py lo conecta a bease_server.read_prefs: diseño y tema con los que dibujar el icono.
+prefs_source = None
+
 
 def enabled() -> bool:
     return os.name == "nt" and os.environ.get("BEASE_NO_TOASTS") != "1"
+
+
+def anvil_accent() -> str | None:
+    """Color del yunque si el diseño es Solid; None = copo de Snow (también si no hay preferencias)."""
+    if prefs_source is None:
+        return None
+    try:
+        prefs = prefs_source()
+        if prefs.get("ui_design") != "solid":
+            return None
+        theme = str(prefs.get("theme", ""))
+    except Exception:  # noqa: BLE001 - un aviso nunca debe fallar por el icono
+        return None
+    return "pink" if theme.endswith("-pink") else "green" if theme.endswith("-green") else "blue"
 
 
 def show(title: str, body: str = "", kind: str = "info") -> bool:
@@ -37,7 +63,7 @@ def show(title: str, body: str = "", kind: str = "info") -> bool:
     body = " ".join(str(body or "").split())[:200]
     if not enabled() or not (title or body):
         return False
-    _queue.put((title, body, kind if kind in _COLORS else "info"))
+    _queue.put((title, body, kind if kind in _COLORS else "info", anvil_accent()))
     with _lock:
         if _thread is None or not _thread.is_alive():
             _thread = threading.Thread(target=_run, name="bease-toast", daemon=True)
@@ -126,6 +152,9 @@ def _run() -> None:
     class RECTF(ctypes.Structure):
         _fields_ = [("x", F), ("y", F), ("width", F), ("height", F)]
 
+    class POINTF(ctypes.Structure):
+        _fields_ = [("x", F), ("y", F)]
+
     def sig(fn, res, *args):
         fn.restype, fn.argtypes = res, list(args)
 
@@ -161,6 +190,7 @@ def _run() -> None:
         "GdipSetPenLineCap197819": (P, ctypes.c_int, ctypes.c_int, ctypes.c_int),
         "GdipDrawLine": (P, P, F, F, F, F), "GdipSetClipPath": (P, P, ctypes.c_int), "GdipResetClip": (P,),
         "GdipFillRectangle": (P, P, F, F, F, F),
+        "GdipFillPolygon": (P, P, ctypes.POINTER(POINTF), ctypes.c_int, ctypes.c_int),
         "GdipCreateFontFamilyFromName": (w.LPCWSTR, P, PP), "GdipDeleteFontFamily": (P,),
         "GdipCreateFont": (P, F, ctypes.c_int, ctypes.c_int, PP),
         "GdipCreateStringFormat": (ctypes.c_int, w.WORD, PP), "GdipSetStringFormatTrimming": (P, ctypes.c_int),
@@ -242,6 +272,12 @@ def _run() -> None:
                 gp.GdipDrawLine(g, p, bx, by, bx + r * 0.34 * math.cos(a + side), by + r * 0.34 * math.sin(a + side))
         gp.GdipDeletePen(p)
 
+    def anvil(g, x, y, size, color):
+        points = (POINTF * len(_ANVIL))(*((x + ax * size, y + ay * size) for ax, ay in _ANVIL))
+        brush = make(gp.GdipCreateSolidFill, color)
+        gp.GdipFillPolygon(g, brush, points, len(points), 0)
+        gp.GdipDeleteBrush(brush)
+
     def paint(card, left):
         """Redibuja la tarjeta; left = fracción de tiempo restante (barra inferior)."""
         g = make(gp.GdipCreateFromHDC, card["dc"])
@@ -254,18 +290,23 @@ def _run() -> None:
         x, y = PAD, PAD
         for i in range(12, 0, -1):  # sombra difusa
             with_path(g, rounded(x - i, y - i + 5, WIDTH + i * 2, HEIGHT + i * 2, 16 + i), color=(7 << 24))
-        card_brush = gradient(x, y, WIDTH, HEIGHT, 0xFA202A40, 0xFA10141F)
-        with_path(g, rounded(x, y, WIDTH, HEIGHT, 16), brush=card_brush)
+        solid = bool(card["anvil"])
+        if solid:
+            with_path(g, rounded(x, y, WIDTH, HEIGHT, 16), color=0xFA151619)
+        else:
+            card_brush = gradient(x, y, WIDTH, HEIGHT, 0xFA202A40, 0xFA10141F)
+            with_path(g, rounded(x, y, WIDTH, HEIGHT, 16), brush=card_brush)
         clip = rounded(x, y, WIDTH, HEIGHT, 16)
         gp.GdipSetClipPath(g, clip, 0)
-        glow = make(gp.GdipCreateSolidFill, (26 << 24) | accent)
-        gp.GdipFillEllipse(g, glow, x - 38, y - 34, 148, 148)
-        gp.GdipFillEllipse(g, glow, x - 16, y - 12, 104, 104)
-        gp.GdipDeleteBrush(glow)
-        for px_, py_, size in ((318, 16, 2.6), (346, 34, 1.8), (292, 9, 1.6), (360, 62, 2.2)):  # nieve
-            flake = make(gp.GdipCreateSolidFill, 0x38FFFFFF)
-            gp.GdipFillEllipse(g, flake, x + px_, y + py_, size * 2, size * 2)
-            gp.GdipDeleteBrush(flake)
+        if not solid:  # brillo y nieve solo en Snow
+            glow = make(gp.GdipCreateSolidFill, (26 << 24) | accent)
+            gp.GdipFillEllipse(g, glow, x - 38, y - 34, 148, 148)
+            gp.GdipFillEllipse(g, glow, x - 16, y - 12, 104, 104)
+            gp.GdipDeleteBrush(glow)
+            for px_, py_, size in ((318, 16, 2.6), (346, 34, 1.8), (292, 9, 1.6), (360, 62, 2.2)):
+                flake = make(gp.GdipCreateSolidFill, 0x38FFFFFF)
+                gp.GdipFillEllipse(g, flake, x + px_, y + py_, size * 2, size * 2)
+                gp.GdipDeleteBrush(flake)
         track = make(gp.GdipCreateSolidFill, 0x22FFFFFF)
         gp.GdipFillRectangle(g, track, x, y + HEIGHT - 3, WIDTH, 3)
         gp.GdipDeleteBrush(track)
@@ -279,9 +320,14 @@ def _run() -> None:
         gp.GdipDeletePen(border)
 
         ix, iy = x + 18, y + 23
-        icon = gradient(ix, iy, 48, 48, 0xFF57A0FF, 0xFF0A3FD0)
-        with_path(g, rounded(ix, iy, 48, 48, 15), brush=icon)
-        snowflake(g, ix + 24, iy + 24, 15)
+        if card["anvil"]:  # Solid: yunque sobre un cuadrado plano del color del tema
+            background, ink = _ANVIL_COLORS[card["anvil"]]
+            with_path(g, rounded(ix, iy, 48, 48, 11), color=background)
+            anvil(g, ix, iy, 48, ink)
+        else:
+            icon = gradient(ix, iy, 48, 48, 0xFF57A0FF, 0xFF0A3FD0)
+            with_path(g, rounded(ix, iy, 48, 48, 15), brush=icon)
+            snowflake(g, ix + 24, iy + 24, 15)
         dot = make(gp.GdipCreateSolidFill, 0xFF151B29)
         gp.GdipFillEllipse(g, dot, ix + 35, iy + 35, 17, 17)
         gp.GdipDeleteBrush(dot)
@@ -290,7 +336,8 @@ def _run() -> None:
         gp.GdipDeleteBrush(dot)
 
         tx, tw = x + 82, WIDTH - 96
-        text(g, "B E A S E", "brand", 0xFFE9C46A, tx, y + 11, tw, 15, one_line)
+        brand = _ANVIL_COLORS[card["anvil"]][0] if solid else 0xFFE9C46A
+        text(g, "B E A S E", "brand", brand, tx, y + 11, tw, 15, one_line)
         text(g, card["title"], "title", 0xFFFFFFFF, tx, y + 27, tw, 22, one_line)
         text(g, card["body"], "body", 0xFFBDC9DD, tx, y + 50, tw, 36, wrapped)
         gp.GdipDeleteGraphics(g)
@@ -309,7 +356,7 @@ def _run() -> None:
 
     fw, fh = int((WIDTH + PAD * 2) * scale), int((HEIGHT + PAD * 2) * scale)
 
-    def create(title, body, kind):
+    def create(title, body, kind, anvil_color):
         # TOPMOST | TOOLWINDOW | LAYERED | TRANSPARENT | NOACTIVATE, ventana WS_POPUP
         hwnd = user32.CreateWindowExW(0x08000000 | 0x80000 | 0x20 | 0x80 | 0x8, wc.lpszClassName, "Bease",
                                       0x80000000, 0, 0, fw, fh, None, None, wc.hInstance, None)
@@ -321,7 +368,7 @@ def _run() -> None:
         bmp = gdi32.CreateDIBSection(dc, ctypes.byref(info), 0, ctypes.byref(bits), None, 0)
         old = gdi32.SelectObject(dc, bmp)
         return {"hwnd": hwnd, "dc": dc, "bmp": bmp, "old": old, "title": title, "body": body, "kind": kind,
-                "born": time.monotonic(), "y": None, "shown": False}
+                "anvil": anvil_color, "born": time.monotonic(), "y": None, "shown": False}
 
     def destroy(card):
         user32.DestroyWindow(card["hwnd"])

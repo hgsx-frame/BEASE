@@ -26,6 +26,35 @@ _last_ok = 0.0
 _seen: dict[str, dict] = {}
 _asked: set[str] = set()
 
+# El Worker solo guarda "s" y 64 caracteres de "r": dentro van el port, la sala y la invitacion
+# separados por \x1f, asi no hace falta volver a desplegarlo.
+_SEP = "\x1f"
+
+
+def _units(text: str) -> int:
+    return len(text.encode("utf-16-le", "replace")) // 2
+
+
+def _cut(text: str, limit: int) -> str:
+    while _units(text) > limit:
+        text = text[:-1]
+    return text
+
+
+def pack(port: str, room: str, invite: str = "") -> str:
+    port = _cut(str(port or "").replace(_SEP, " "), 18)
+    tail = _SEP + invite if invite else ""
+    room = _cut(str(room or "").replace(_SEP, " "), 64 - _units(port) - 1 - _units(tail))
+    return port + _SEP + room + tail
+
+
+def unpack(value: str) -> tuple[str, str, str]:
+    """(port, sala, invitacion); sin separador es un Bease antiguo: solo sala."""
+    parts = str(value or "").split(_SEP)
+    if len(parts) == 1:
+        return "", parts[0], ""
+    return parts[0], parts[1], parts[2] if len(parts) > 2 else ""
+
 
 def url() -> str:
     u = (os.environ.get("BEASE_PRESENCE_URL") or DEFAULT_URL).strip().rstrip("/")
@@ -50,7 +79,8 @@ def exchange(base: str, secret: str, status: str, room: str, friends: list[str])
         if key in ids and isinstance(val, dict) and val.get("s") in STATUSES:
             # un sustituto UTF-16 suelto de otro cliente rompería la respuesta de la interfaz
             room_name = str(val.get("r") or "")[:64].encode("utf-8", "replace").decode("utf-8")
-            out[key] = {"s": val["s"], "r": room_name}
+            port, room_name, invite = unpack(room_name)
+            out[key] = {"s": val["s"], "r": room_name, "p": port, "i": invite}
     return out
 
 
@@ -95,4 +125,4 @@ def lookup(friend_secret: str) -> dict | None:
         key = presence_id(friend_secret)
         if key not in _asked:  # recién añadido: aún no se ha preguntado por él
             return None
-        return dict(_seen.get(key) or {"s": "offline", "r": ""})
+        return dict(_seen.get(key) or {"s": "offline", "r": "", "p": "", "i": ""})
