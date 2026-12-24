@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.35",
+    "date": "2026-12-24",
+    "title": "Start the game from the controller and swapped sticks",
+    "changes": [
+      "In the launcher, hold L1+R1+L2+R2 (LB+RB+LT+RT) for 5 seconds to start the game. In game, the same gesture closes it. It only starts with Bease in the foreground.",
+      "The left stick now moves the virtual mouse and the right stick scrolls. The D-pad still moves through the menu.",
+      "L2 and R2 alone no longer do anything, and L1 and R1 switch tabs on release."
+    ]
+  },
+  {
     "version": "0.6.34",
     "date": "2026-12-23",
     "title": "What is new, shown after updating",

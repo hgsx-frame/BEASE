@@ -1,9 +1,19 @@
 {
-  "version": "0.6.34",
-  "date": "2026-12-23",
-  "notes": "Novedades al abrir tras actualizar.",
+  "version": "0.6.35",
+  "date": "2026-12-24",
+  "notes": "Abrir el juego con el mando y joysticks cambiados.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.35",
+      "date": "2026-12-24",
+      "title": "Abrir el juego con el mando y joysticks cambiados",
+      "changes": [
+        "En el launcher, mantén L1+R1+L2+R2 (LB+RB+LT+RT) 5 segundos y se abre el juego. Jugando, el mismo gesto lo cierra. Solo abre con Bease en primer plano.",
+        "El stick izquierdo mueve ahora el ratón virtual y el derecho desplaza la pantalla. La cruceta sigue moviéndose por el menú.",
+        "L2 y R2 sueltos ya no hacen nada, y con L1 y R1 la pestaña cambia al soltar."
+      ]
+    },
     {
       "version": "0.6.34",
       "date": "2026-12-23",
@@ -742,6 +752,16 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.35",
+      "date": "2026-12-24",
+      "title": "Start the game from the controller and swapped sticks",
+      "changes": [
+        "In the launcher, hold L1+R1+L2+R2 (LB+RB+LT+RT) for 5 seconds to start the game. In game, the same gesture closes it. It only starts with Bease in the foreground.",
+        "The left stick now moves the virtual mouse and the right stick scrolls. The D-pad still moves through the menu.",
+        "L2 and R2 alone no longer do anything, and L1 and R1 switch tabs on release."
+      ]
+    },
     {
       "version": "0.6.34",
       "date": "2026-12-23",

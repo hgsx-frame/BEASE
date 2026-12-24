@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.35",
+    "date": "2026-12-24",
+    "title": "Abrir el juego con el mando y joysticks cambiados",
+    "changes": [
+      "En el launcher, mantén L1+R1+L2+R2 (LB+RB+LT+RT) 5 segundos y se abre el juego. Jugando, el mismo gesto lo cierra. Solo abre con Bease en primer plano.",
+      "El stick izquierdo mueve ahora el ratón virtual y el derecho desplaza la pantalla. La cruceta sigue moviéndose por el menú.",
+      "L2 y R2 sueltos ya no hacen nada, y con L1 y R1 la pestaña cambia al soltar."
+    ]
+  },
+  {
     "version": "0.6.34",
     "date": "2026-12-23",
     "title": "Novedades al abrir tras actualizar",

@@ -51,7 +51,7 @@ SOLID_ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.6.34"
+APP_TITLE = "Bease · VODKA Control 0.6.35"
 
 
 def theme_accent(theme) -> str:
@@ -608,8 +608,15 @@ def run_native(port: int) -> None:
         except Exception as exc:  # noqa: BLE001
             log("volver al cerrar el juego: " + repr(exc))
 
+    def play_from_pad():
+        """El atajo del mando en el launcher: lo mismo que darle a Jugar."""
+        try:
+            win.evaluate_js("window.BeasePlay && window.BeasePlay()")
+        except Exception as exc:  # noqa: BLE001
+            log("abrir el juego con el mando: " + repr(exc))
+
     srv.ON_GAME_CLOSED = bring_back
-    srv.watch_pad_exit()
+    srv.watch_pad_exit(play_from_pad)
 
     def on_shown(*_args):
         try:

@@ -1,4 +1,4 @@
-"""Cerrar el juego con el mando: L1+R1+L2+R2 (LB+RB+LT+RT) mantenidos 5 segundos.
+"""Abrir o cerrar el juego con el mando: L1+R1+L2+R2 (LB+RB+LT+RT) mantenidos 5 segundos.
 
 La Gamepad API de la interfaz solo responde con Bease en primer plano; jugando hay que leer el mando
 desde aquí: XInput para Xbox y winmm para DualSense / DualShock (fabricante Sony, 054C).
@@ -246,24 +246,56 @@ def cue_player(data_dir: str, read_prefs):
     return play
 
 
-def watch(in_game, close_game, data_dir: str, read_prefs) -> threading.Thread:
-    """Vigila el atajo solo mientras hay un juego abierto."""
+def own_window_focused() -> bool:
+    """La ventana de delante es de este proceso: con Bease detrás, el atajo no abre nada."""
+    user32 = ctypes.WinDLL("user32")
+    user32.GetForegroundWindow.restype = wintypes.HWND
+    user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    pid = wintypes.DWORD()
+    user32.GetWindowThreadProcessId(user32.GetForegroundWindow(), ctypes.byref(pid))
+    return pid.value == os.getpid()
+
+
+class Toggle:
+    """Con el juego abierto el atajo lo cierra; en el launcher lo abre. Tras cumplirse (o al abrir o
+    cerrar el juego) hay que soltar los botones antes de que vuelva a contar."""
+
+    def __init__(self, cue, close_game, open_game=None, rumble=lambda level: None, seconds: float = HOLD):
+        self.close_game, self.open_game = close_game, open_game
+        self.hold = Hold(cue, self._fire, seconds, rumble)
+        self.playing = False
+        self.action = None
+
+    def _fire(self):
+        if self.action:
+            self.action()
+
+    def update(self, chord: bool, playing: bool, focused: bool, now: float):
+        action = self.close_game if playing else (self.open_game if focused else None)
+        if chord and self.hold.since is not None and playing != self.playing:
+            self.hold.done = True  # el juego se ha abierto o cerrado a mitad: hay que soltar
+        self.playing = playing
+        if chord and self.hold.done:
+            self.hold.rumble(0.0)
+            return
+        if self.hold.since is None:
+            self.action = action
+        self.hold.update(chord and action is not None, now)
+
+
+def watch(in_game, close_game, data_dir: str, read_prefs, open_game=None) -> threading.Thread:
+    """Vigila el atajo: con el juego abierto y, si hay cómo abrirlo, con Bease en primer plano."""
     def run():
         pads = Pads()
-        hold = Hold(cue_player(data_dir, read_prefs), close_game, rumble=pads.rumble)
+        toggle = Toggle(cue_player(data_dir, read_prefs), close_game, open_game, rumble=pads.rumble)
         playing, checked = False, 0.0
         while True:
             try:
                 now = time.monotonic()
                 if now - checked > 1.0:
                     playing, checked = in_game(), now
-                if not playing:
-                    pads.rumble(0.0)
-                    hold.since, hold.done = None, False
-                    time.sleep(1.0)
-                    continue
                 pressed = pads.chord()
-                hold.update(pressed, now)
+                toggle.update(pressed, playing, open_game is not None and own_window_focused(), now)
                 time.sleep(0.02 if pressed else 0.1)
             except Exception:  # noqa: BLE001
                 try:

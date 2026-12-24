@@ -3141,9 +3141,9 @@ def close_game_fast() -> None:
         ON_GAME_CLOSED()
 
 
-def watch_pad_exit() -> threading.Thread:
-    """L1+R1+L2+R2 cinco segundos con el juego abierto: cerrarlo y volver."""
-    return bease_padexit.watch(_game_in_session, close_game_fast, DATA_DIR, read_prefs)
+def watch_pad_exit(open_game=None) -> threading.Thread:
+    """L1+R1+L2+R2 cinco segundos: cierra el juego y vuelve, o lo abre desde el launcher."""
+    return bease_padexit.watch(_game_in_session, close_game_fast, DATA_DIR, read_prefs, open_game)
 
 
 def launch_game(console: object = "x", cheats: bool | None = None, mod: str = "") -> tuple[bool, str]:
@@ -8374,7 +8374,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.34"
+    server_version = "Bease/0.6.35"
 
     def log_message(self, fmt, *args):  # silencio
         return

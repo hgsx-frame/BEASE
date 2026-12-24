@@ -333,7 +333,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.34';
+      const v = (state && state.version) ? state.version : '0.6.35';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1093,7 +1093,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.34' : 'Bease · VODKA Control 0.6.34';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.35' : 'Bease · VODKA Control 0.6.35';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -2491,6 +2491,13 @@
     });
   }
 
+  // el atajo del mando: lo mismo que Jugar, salvo que haya una ventana esperando respuesta
+  window.BeasePlay = () => {
+    if (!state || launching || $('.modal.show, .wizard.show, .curdlg:not([hidden]), #launchVeil.show')) return;
+    switchTab('home');
+    launchGame();
+  };
+
   function initLaunchEvents() {
     const b = $('#btnLaunch'); if (b) b.addEventListener('click', launchGame);
     const s = $('#btnStop'); if (s) s.addEventListener('click', stopGame);
@@ -2894,7 +2901,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.34';
+    const curB = (state && state.version) || (check && check.current) || '0.6.35';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');

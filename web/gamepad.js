@@ -1,13 +1,14 @@
-/* Bease con mando (Xbox y PlayStation): foco con stick izquierdo y cruceta, ratón virtual con el derecho,
-   teclado en pantalla para los campos de texto. Solo actúa con la ventana de Bease en primer plano. */
+/* Bease con mando (Xbox y PlayStation): ratón virtual con el stick izquierdo, desplazamiento con el derecho,
+   foco con la cruceta, teclado en pantalla para los campos de texto. Solo actúa con la ventana de Bease en primer plano. */
 (() => {
   'use strict';
-  const DEAD = 0.22, CURSOR_SPEED = 1100, REPEAT_FIRST = 380, REPEAT_NEXT = 120;
+  const DEAD = 0.22, CURSOR_SPEED = 1100, SCROLL_SPEED = 1400, REPEAT_FIRST = 380, REPEAT_NEXT = 120;
   const FOCUSABLE = 'button,a[href],input:not([type="hidden"]),select,textarea,summary,[role="button"],[role="tab"],[role="option"],[role="switch"],[tabindex]:not([tabindex="-1"]),label.switch,.gp-target';
   // la capa abierta de más arriba se queda con el mando
   const LAYERS = ['.gp-osk:not([hidden])', '#launchVeil.show', '.cpick:not([hidden])', '#ddMenu.open', '#ddMenu[aria-hidden="false"]', '.modal.show', '.wizard.show', '.curdlg:not([hidden])', '#ambPop[aria-hidden="false"]'];
   const CLOSERS = '[data-close],.modal-close,.mw-modal-close,#modalCancel,#ambClose,#wizSkip,.curdlg-close,#fbClose,#helperClose,#visualFixClose,#updPopLater,#launchSkip,[aria-label="Cerrar"]';
   let blind = false;  // tras volver a la ventana, lo que ya estaba pulsado no cuenta
+  let chorded = false;  // L1/R1 usados en el atajo de abrir o cerrar el juego: no cambian de pestaña
   const en = () => document.documentElement.lang === 'en';
   const T = (es, english) => (en() ? english : es);
   const $ = s => document.querySelector(s);
@@ -301,11 +302,11 @@
     ps: {
       a: line('#7aa2ff', 'M8 8l8 8M16 8l-8 8'), b: line('#ff6b6b', 'M12 6.5a5.5 5.5 0 1 0 .01 0z'),
       x: line('#e58bd0', 'M7.5 7.5h9v9h-9z'), y: line('#3fd0a4', 'M12 6l6 10.5H6z'),
-      lb: shoulder('L1'), rb: shoulder('R1'), lt: shoulder('L2'), rt: shoulder('R2'), start: line('#fff', 'M8 9h8M8 12h8M8 15h8'),
+      lb: shoulder('L1'), rb: shoulder('R1'), start: line('#fff', 'M8 9h8M8 12h8M8 15h8'),
     },
     xbox: {
       a: letter('#8bd04a', 'A'), b: letter('#ff5f57', 'B'), x: letter('#4aa3ff', 'X'), y: letter('#ffc531', 'Y'),
-      lb: shoulder('LB'), rb: shoulder('RB'), lt: shoulder('LT'), rt: shoulder('RT'), start: line('#fff', 'M8 9h8M8 12h8M8 15h8'),
+      lb: shoulder('LB'), rb: shoulder('RB'), start: line('#fff', 'M8 9h8M8 12h8M8 15h8'),
     },
   };
   const glyph = name => GLYPHS[family][name];
@@ -373,8 +374,8 @@
     }
     setFamily(id);
     const part = (names, text) => '<span>' + names.map(glyph).join('') + text + '</span>';
-    hint.innerHTML = part(['a'], T('Pulsar', 'Select')) + part(['b'], T('Atrás', 'Back')) + part([], T('Stick derecho: ratón', 'Right stick: mouse')) +
-      part(['lb', 'rb'], T('Pestañas', 'Tabs')) + part(['lt', 'rt'], T('Desplazar', 'Scroll')) + part(['y'], T('Buscar', 'Search'));
+    hint.innerHTML = part(['a'], T('Pulsar', 'Select')) + part(['b'], T('Atrás', 'Back')) + part([], T('Stick izq.: ratón', 'Left stick: mouse')) + part([], T('Stick der.: desplazar', 'Right stick: scroll')) +
+      part(['lb', 'rb'], T('Pestañas', 'Tabs')) + part(['y'], T('Buscar', 'Search'));
     hint.classList.add('show');
     clearTimeout(showHint.timer);
     showHint.timer = setTimeout(() => hint.classList.remove('show'), 7000);
@@ -408,25 +409,32 @@
     const ax = i => p.axes[i] || 0;
     if (blind) {  // primer fotograma con foco: hay que soltar antes de que algo vuelva a contar
       blind = false;
-      const tilt = { left: ax(0) < -0.55, right: ax(0) > 0.55, up: ax(1) < -0.55, down: ax(1) > 0.55 };
-      for (const name of Object.keys(BUTTON)) { held[name] = on(name) || !!tilt[name]; nextRepeat[name] = Infinity; }
+      for (const name of Object.keys(BUTTON)) { held[name] = on(name); nextRepeat[name] = Infinity; }
+      chorded = on('lb') || on('rb');
       return;
     }
 
-    const rx = curve(ax(2)), ry = curve(ax(3));
-    if (rx || ry) moveCursor(rx, ry, dt);
+    const lx = curve(ax(0)), ly = curve(ax(1));
+    if (lx || ly) moveCursor(lx, ly, dt);
 
-    const lx = ax(0), ly = ax(1), flat = Math.abs(lx) > Math.abs(ly);
-    for (const [name, dx, dy, stick] of [['left', -1, 0, flat && lx < -0.55], ['right', 1, 0, flat && lx > 0.55], ['up', 0, -1, !flat && ly < -0.55], ['down', 0, 1, !flat && ly > 0.55]]) {
-      if (edge(name, on(name) || stick, now, true) === 'down') move(dx, dy);
+    // al menos un píxel por fotograma: con el stick apenas inclinado también avanza
+    const step = v => (v ? Math.sign(v) * Math.max(1, Math.round(Math.abs(v) * SCROLL_SPEED * dt)) : 0);
+    const rx = curve(ax(2)), ry = curve(ax(3));
+    if (ry) scrollBy(0, step(ry));
+    if (rx && Math.abs(rx) > Math.abs(ry)) scrollBy(step(rx), 0);
+
+    for (const [name, dx, dy] of [['left', -1, 0], ['right', 1, 0], ['up', 0, -1], ['down', 0, 1]]) {
+      if (edge(name, on(name), now, true) === 'down') move(dx, dy);
     }
     const a = edge('a', on('a'), now);
     if (a === 'down') press(); else if (a === 'up') release();
     if (edge('b', on('b'), now) === 'down') back();
-    if (edge('lb', on('lb'), now, true) === 'down') tabStep(-1);
-    if (edge('rb', on('rb'), now, true) === 'down') tabStep(1);
-    if (on('lt')) scrollBy(0, -900 * dt);
-    if (on('rt')) scrollBy(0, 900 * dt);
+    // la pestaña cambia al soltar, para que mantener L1+R1+L2+R2 no las vaya pasando
+    const bumpers = on('lb') || on('rb');
+    if (bumpers && (on('lt') || on('rt') || (on('lb') && on('rb')))) chorded = true;
+    if (edge('lb', on('lb'), now) === 'up' && !chorded) tabStep(-1);
+    if (edge('rb', on('rb'), now) === 'up' && !chorded) tabStep(1);
+    if (!bumpers) chorded = false;
     if (edge('x', on('x'), now, true) === 'down' && osk && !osk.hidden) write('', true);
     if (edge('y', on('y'), now) === 'down') { const s = $('#searchBtn'); if (s && layer() === document.body) { if (!$('#search.open')) s.click(); setTimeout(() => openKeyboard($('#searchInput')), 250); } }
     if (edge('start', on('start'), now) === 'down' && layer() === document.body) {
