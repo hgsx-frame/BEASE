@@ -333,7 +333,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.36';
+      const v = (state && state.version) ? state.version : '0.6.37';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -648,19 +648,33 @@
     if (badge) { badge.textContent = changed ? String(changed) : ''; badge.classList.toggle('show', changed > 0); }
   }
 
+  // Llega un estado nuevo. Si settings.ini cambió fuera de Bease (F10 jugando, por ejemplo), la pantalla
+  // lo recoge; solo se conserva como «sin guardar» lo que se tocó aquí.
+  function adoptState(next) {
+    const prev = state;
+    state = next;
+    if (!prev || !next) return;
+    const before = prev.settings || {};
+    const merged = { ...(next.settings || {}) };
+    for (const key of Object.keys(prev.allowed || {})) {
+      if ((draft[key] ?? '') !== (before[key] ?? '')) merged[key] = draft[key];
+    }
+    draft = merged;
+    if (draftStream === (prev.stream_budget ?? 2600)) draftStream = next.stream_budget ?? 2600;
+  }
+
   function syncSettingsUI(force = false) {
     if (!state) return;
     const running = !!state.game_running;
-    const dirty = isDirty();
-    if (force || !dirty) {
+    if (force) {
       draft = { ...(state.settings || {}) };
       draftStream = state.stream_budget ?? 2600;
-      for (const [, list] of dropdowns) for (const inst of list) if (!inst.onChange) inst.setValue(draft[inst.key]);
-      $$('#settingsGroups input[type="checkbox"][data-key]').forEach(chk => { chk.checked = draft[chk.dataset.key] === 'on'; });
-      const inp = $('#streamBudgetInput');
-      if (inp) inp.value = draftStream;
-      $$('.chip-btn[data-budget]').forEach(c => c.classList.toggle('active', parseInt(c.dataset.budget, 10) === draftStream));
     }
+    for (const [, list] of dropdowns) for (const inst of list) if (!inst.onChange) inst.setValue(draft[inst.key]);
+    $$('#settingsGroups input[type="checkbox"][data-key]').forEach(chk => { chk.checked = draft[chk.dataset.key] === 'on'; });
+    const inp = $('#streamBudgetInput');
+    if (inp && document.activeElement !== inp) inp.value = draftStream;
+    $$('.chip-btn[data-budget]').forEach(c => c.classList.toggle('active', parseInt(c.dataset.budget, 10) === draftStream));
     for (const [, list] of dropdowns) for (const inst of list) inst.setDisabled(running);
     $$('#settingsGroups input[type="checkbox"][data-key], #streamBudgetInput, .chip-btn[data-budget]').forEach(el => { el.disabled = running; });
     for (const id of ['#settingsBanner', '#f10Banner']) {
@@ -1131,7 +1145,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.36' : 'Bease · VODKA Control 0.6.36';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.37' : 'Bease · VODKA Control 0.6.37';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -2478,7 +2492,7 @@
         await sleep(750);
         const st = await api('/api/state');
         if (st && st.ok) {
-          state = st;
+          adoptState(st);
           if (st.game_running) { up = true; break; }
           if (i === 5) { const bar = $('#launchBarFill'); if (bar) bar.style.width = '72%'; }
           if (i === 12) {
@@ -2939,7 +2953,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.36';
+    const curB = (state && state.version) || (check && check.current) || '0.6.37';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');
@@ -4550,7 +4564,7 @@
 
   // perfiles en Inicio: aplicar, renombrar y borrar desde el mismo desplegable
   const ICON_PENCIL = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 2.5 2.5"/></svg>';
-  const ICON_OVERWRITE = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3.5V9h-5.5"/></svg>';
+  const ICON_OVERWRITE = '<svg viewBox="0 0 24 24"><path d="M4.5 10a8 8 0 0 1 13.6-3.6L20 8.5"/><path d="M20 3.5v5h-5"/><path d="M19.5 14a8 8 0 0 1-13.6 3.6L4 15.5"/><path d="M4 20.5v-5h5"/></svg>';
   const ICON_TRASH = '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>';
   let profileDrawn = '';
   function setProfileMenu(open) {
@@ -4633,6 +4647,13 @@
     customConfigMode = 'create';
   }
 
+  // Un perfil recoge lo que hay en pantalla: lo que esté sin guardar se guarda primero en settings.ini.
+  async function saveDraftBeforeProfile() {
+    if (!isDirty() || (state && state.game_running)) return true;  // jugando no se escribe: va lo de settings.ini
+    await saveSettings();
+    return !isDirty();
+  }
+
   async function submitCustomConfigModal() {
     if (customConfigSubmitting) return;
     const m = $('#customConfigModal');
@@ -4646,6 +4667,7 @@
     customConfigSubmitting = true;
     if (confirm) confirm.disabled = true;
     try {
+      if (mode !== 'rename' && !(await saveDraftBeforeProfile())) return;
       const r = mode === 'rename'
         ? await api('/api/custom_configs', 'POST', { action: 'rename', id: id, name: name })
         : await api('/api/custom_configs', 'POST', { action: 'create', name: name });
@@ -4679,6 +4701,7 @@
       confirm: 'Sobrescribir',
       cancel: 'Cancelar',
       onConfirm: async () => {
+        if (!(await saveDraftBeforeProfile())) return;
         const r = await api('/api/custom_configs', 'POST', { action: 'overwrite', id: target.id });
         if (r && r.ok) {
           if (Array.isArray(r.configs)) customConfigs = r.configs;
@@ -9481,7 +9504,7 @@
     const r = await api('/api/state');
     if (!r || !r.ok) return false;
     const wasRunning = state ? !!state.game_running : null;
-    state = r;
+    adoptState(r);
     if (state.menyoo && modsState) modsState.menyoo = state.menyoo;
     if (force) {
       draft = { ...(state.settings || {}) };

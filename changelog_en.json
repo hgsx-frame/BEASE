@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.37",
+    "date": "2026-12-24",
+    "title": "Hotfix: unsaved-changes warning after overwriting a profile",
+    "changes": [
+      "Changes you make with F10 while playing no longer show up as unsaved changes back in Bease.",
+      "Saving or overwriting a profile first saves whatever is pending on screen.",
+      "The overwrite button has a new icon with two rotating arrows."
+    ]
+  },
+  {
     "version": "0.6.36",
     "date": "2026-12-24",
     "title": "Unsaved-change warnings now list what changed",

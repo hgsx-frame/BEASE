@@ -1,9 +1,19 @@
 {
-  "version": "0.6.36",
+  "version": "0.6.37",
   "date": "2026-12-24",
-  "notes": "El aviso de cambios sin guardar dice qué has cambiado.",
+  "notes": "Hotfix: aviso de cambios sin guardar tras sobrescribir un perfil.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.37",
+      "date": "2026-12-24",
+      "title": "Hotfix: aviso de cambios sin guardar tras sobrescribir un perfil",
+      "changes": [
+        "Lo que cambias con F10 jugando ya no aparece como «cambios sin guardar» al volver a Bease.",
+        "Al guardar o sobrescribir un perfil se guarda primero lo que tengas pendiente en pantalla.",
+        "El botón de sobrescribir tiene un icono nuevo con dos flechas girando."
+      ]
+    },
     {
       "version": "0.6.36",
       "date": "2026-12-24",
@@ -761,6 +771,16 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.37",
+      "date": "2026-12-24",
+      "title": "Hotfix: unsaved-changes warning after overwriting a profile",
+      "changes": [
+        "Changes you make with F10 while playing no longer show up as unsaved changes back in Bease.",
+        "Saving or overwriting a profile first saves whatever is pending on screen.",
+        "The overwrite button has a new icon with two rotating arrows."
+      ]
+    },
     {
       "version": "0.6.36",
       "date": "2026-12-24",

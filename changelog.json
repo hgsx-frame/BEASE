@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.37",
+    "date": "2026-12-24",
+    "title": "Hotfix: aviso de cambios sin guardar tras sobrescribir un perfil",
+    "changes": [
+      "Lo que cambias con F10 jugando ya no aparece como «cambios sin guardar» al volver a Bease.",
+      "Al guardar o sobrescribir un perfil se guarda primero lo que tengas pendiente en pantalla.",
+      "El botón de sobrescribir tiene un icono nuevo con dos flechas girando."
+    ]
+  },
+  {
     "version": "0.6.36",
     "date": "2026-12-24",
     "title": "El aviso de cambios sin guardar dice qué has cambiado",
