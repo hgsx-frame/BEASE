@@ -333,7 +333,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.35';
+      const v = (state && state.version) ? state.version : '0.6.36';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -905,12 +905,50 @@
   function rawDraftWarningText() {
     return rawDirty ? '\n\nTienes cambios sin guardar en el editor de texto libre: se conservarán, pero no incluirán este cambio. Recárgalo después si quieres ver el settings.ini actualizado.' : '';
   }
+  // ---- qué ha cambiado, para los avisos de cambios sin guardar
+  function settingName(key) {
+    // primero el nombre que se ve en Gráficos/Ajustes; el catálogo F10 (en inglés) para el resto
+    const found = SCHEMA.reduce((all, g) => all.concat(g.items), []).find(s => s.key === key && (!s.amdOnly || vendorIsAmd()))
+      || catalog.find(s => s.key === key);
+    return found && found.label ? t(found.label) : key;
+  }
+  function changeLines(list) {
+    const MAX = 40;
+    const value = (key, v) => {
+      const unset = v === undefined || v === '' || v === 'default';
+      if (unset && key !== 'upscaler_mode') return t('Sin definir');
+      return t(String(choiceLabel(key, unset ? 'default' : v)));
+    };
+    const lines = list.slice(0, MAX).map(c => '• ' + settingName(c.key) + ': ' + value(c.key, c.before) + ' → ' + value(c.key, c.after));
+    if (list.length > MAX) lines.push(LANG === 'en' ? '… and ' + (list.length - MAX) + ' more' : '… y ' + (list.length - MAX) + ' más');
+    return lines.join('\n');
+  }
+  // lo tocado en pantalla y aún sin guardar en settings.ini
+  function draftChanges() {
+    if (!state) return [];
+    const list = Object.entries(diffChanges()).map(([key, after]) => ({ key, before: state.settings[key], after }));
+    const stream = state.stream_budget ?? 2600;
+    if (draftStream !== stream) list.push({ key: '__stream_budget', before: String(stream), after: draftStream === null ? '' : String(draftStream) });
+    return list;
+  }
   // Aplicar un modo o una configuración relee settings.ini y descarta lo que no se haya guardado.
   function dirtyDraftWarningText() {
     if (!isDirty()) return '';
-    return SOLID
-      ? '\n\nTienes cambios sin guardar en Gráficos: se perderán al aplicarlo.'
-      : '\n\nTienes cambios sin guardar en Ajustes: se perderán al aplicarlo.';
+    const where = SOLID ? (LANG === 'en' ? 'Graphics' : 'Gráficos') : (LANG === 'en' ? 'Settings' : 'Ajustes');
+    return '\n\n' + (LANG === 'en'
+      ? 'You have unsaved changes in ' + where + '. They will be lost if you apply this:'
+      : 'Tienes cambios sin guardar en ' + where + ': se perderán al aplicarlo:') + '\n' + changeLines(draftChanges());
+  }
+  // lo cambiado desde que se cargó el perfil en uso (por ejemplo con F10) y que el perfil no tiene guardado
+  async function profileChangesText() {
+    const r = await api('/api/custom_configs');
+    const active = r && r.ok && r.active;
+    if (!active || !active.modified || !Array.isArray(active.changes) || !active.changes.length) return '';
+    const cfg = (r.configs || []).find(c => String(c.id) === String(active.id));
+    const name = cfg ? String(cfg.name || '') : '';
+    return '\n\n' + (LANG === 'en'
+      ? 'Changed since you loaded “' + name + '” and not saved in that profile:'
+      : 'Cambiado desde que cargaste «' + name + '» y sin guardar en ese perfil:') + '\n' + changeLines(active.changes);
   }
   function markRawDirty() {
     rawDirty = true;
@@ -1093,7 +1131,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.35' : 'Bease · VODKA Control 0.6.35';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.36' : 'Bease · VODKA Control 0.6.36';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -1366,7 +1404,7 @@
     if (!isDirty() && !rawDirty) { switchDesign(design); return; }
     openModal({
       title: '¿Cambiar el diseño de interfaz?',
-      text: 'Tienes cambios sin guardar: se perderán al cambiar de diseño.',
+      text: 'Tienes cambios sin guardar: se perderán al cambiar de diseño.' + (isDirty() ? '\n\n' + changeLines(draftChanges()) : ''),
       confirm: 'Cambiar diseño', cancel: 'Cancelar',
       onConfirm: () => switchDesign(design),
     });
@@ -2210,7 +2248,7 @@
     if (state && !state.game_running && isDirty()) {
       openModal({
         title: '¿Cerrar Bease?',
-        text: 'Tienes cambios sin guardar en la configuración. Si cierras ahora se descartarán.',
+        text: 'Tienes cambios sin guardar en la configuración. Si cierras ahora se descartarán.\n\n' + changeLines(draftChanges()),
         confirm: 'Cerrar de todos modos', cancel: 'Seguir aquí', onConfirm: go,
       });
     } else go();
@@ -2901,7 +2939,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.35';
+    const curB = (state && state.version) || (check && check.current) || '0.6.36';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');
@@ -4681,7 +4719,7 @@
     });
   }
 
-  function applyCustomConfig(id) {
+  async function applyCustomConfig(id) {
     if (state && state.game_running) {
       toast('Cierra VODKA antes de aplicar una configuración (se edita settings.ini).', 'bad');
       sfx('error');
@@ -4689,9 +4727,10 @@
     }
     const target = customConfigById(id);
     if (!target) return;
+    const pending = await profileChangesText();
     openModal({
       title: '¿Aplicar la configuración «' + String(target.name || '') + '»?',
-      text: 'Se aplicarán sus ajustes a settings.ini con copia de seguridad. Se aplica al relanzar VODKA.' + dirtyDraftWarningText() + rawDraftWarningText(),
+      text: 'Se aplicarán sus ajustes a settings.ini con copia de seguridad. Se aplica al relanzar VODKA.' + pending + dirtyDraftWarningText() + rawDraftWarningText(),
       confirm: 'Aplicar configuración',
       cancel: 'Cancelar',
       onConfirm: async () => {
@@ -4805,7 +4844,7 @@
     });
   }
 
-  function requestApplyPreset(pid, after) {
+  async function requestApplyPreset(pid, after) {
     const p = presetsList.find(x => x.id === pid);
     if (!p) return;
     if (presetAmdBlocked(p)) { toast(presetAmdReason(p) || 'Perfil no disponible en AMD.', 'bad'); sfx('error'); return; }
@@ -4814,9 +4853,10 @@
     const bodyTxt = p.stock
       ? 'Se dejarán los ajustes de serie de VODKA sin overrides en settings.ini' + (p.differences ? ' (se quitarán ' + p.differences + ' claves del archivo)' : '') + '.\nAntes se guarda una copia de seguridad. Se aplica al relanzar VODKA.'
       : 'Se cambiarán ' + (p.differences || 0) + ' ajustes de settings.ini para dejar los valores del perfil ' + p.name + '.\nAntes se guarda una copia de seguridad. Se aplica al relanzar VODKA.';
+    const pending = await profileChangesText();
     openModal({
       title: '¿Aplicar el modo ' + p.name + '?',
-      text: bodyTxt + dirtyDraftWarningText() + rawDraftWarningText(),
+      text: bodyTxt + pending + dirtyDraftWarningText() + rawDraftWarningText(),
       confirm: 'Aplicar modo', cancel: 'Cancelar',
       onConfirm: async () => {
         const r = await api('/api/preset/apply', 'POST', { preset: pid });

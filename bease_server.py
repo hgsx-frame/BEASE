@@ -2413,7 +2413,8 @@ def _custom_active_path() -> str:
 
 def _note_custom_active(cid: str) -> None:
     try:
-        _write_json(_custom_active_path(), {"id": cid})
+        # la foto de settings.ini al cargar o guardar el perfil: de ahí sale «qué has cambiado»
+        _write_json(_custom_active_path(), {"id": cid, "snapshot": read_settings(), "path": SETTINGS})
     except OSError:
         pass
 
@@ -2424,21 +2425,42 @@ def custom_configs_active() -> dict:
         configs = _load_custom_configs()
         current = read_settings()
         try:
-            last = _read_json(_custom_active_path()).get("id")
+            note = _read_json(_custom_active_path())
+            last, snapshot = note.get("id"), note.get("snapshot")
+            if note.get("path", SETTINGS) != SETTINGS:  # otra instalación: esa foto no es de este settings.ini
+                last, snapshot = "", None
         except (OSError, ValueError, AttributeError):
-            last = ""
+            last, snapshot = "", None
 
     def matches(cfg):
         wanted = [(k, v) for k, v in cfg.get("settings", {}).items() if _is_valid_setting_value(k, v)]
         return bool(wanted) and all(current.get(k, "default") == v for k, v in wanted)
 
     used = next((c for c in configs if c["id"] == last), None)
-    if used is not None and matches(used):
+    changes = _custom_changes(used, snapshot, current) if used is not None else []
+    if used is not None and not changes and matches(used):
         return {"id": last, "modified": False}
-    same = next((c for c in configs if matches(c)), None)
+    touched = {c["key"] for c in changes}  # otro perfil solo toma el relevo si recoge todo lo cambiado
+    same = next((c for c in configs
+                 if c is not used and matches(c) and touched <= set(c.get("settings", {}))), None)
     if same is not None:
         return {"id": same["id"], "modified": False}
-    return {"id": last, "modified": True} if used is not None else {"id": "", "modified": False}
+    if used is None:
+        return {"id": "", "modified": False}
+    return {"id": last, "modified": True, "changes": changes}
+
+
+def _custom_changes(cfg: dict, snapshot: object, current: dict) -> list[dict]:
+    """Lo que ha cambiado en settings.ini desde que se cargó el perfil. Sin foto (perfiles cargados
+    con una versión anterior) se compara con lo que guarda el perfil."""
+    if isinstance(snapshot, dict):
+        before = {k: v for k, v in snapshot.items() if isinstance(v, str)}
+        keys = sorted(set(before) | set(current))
+    else:
+        before = {k: v for k, v in cfg.get("settings", {}).items() if _is_valid_setting_value(k, v)}
+        keys = sorted(before)
+    return [{"key": k, "before": before.get(k, "default"), "after": current.get(k, "default")}
+            for k in keys if before.get(k, "default") != current.get(k, "default")]
 
 
 def custom_configs_action(data: object) -> tuple[int, dict]:
@@ -8374,7 +8396,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.35"
+    server_version = "Bease/0.6.36"
 
     def log_message(self, fmt, *args):  # silencio
         return

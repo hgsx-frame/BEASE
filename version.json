@@ -1,9 +1,18 @@
 {
-  "version": "0.6.35",
+  "version": "0.6.36",
   "date": "2026-12-24",
-  "notes": "Abrir el juego con el mando y joysticks cambiados.",
+  "notes": "El aviso de cambios sin guardar dice qué has cambiado.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.36",
+      "date": "2026-12-24",
+      "title": "El aviso de cambios sin guardar dice qué has cambiado",
+      "changes": [
+        "Al cambiar de perfil o de modo, el aviso enumera cada ajuste modificado con el valor de antes y el de ahora, tanto lo que no has guardado en pantalla como lo cambiado desde que cargaste el perfil (por ejemplo con F10).",
+        "La lista sale también al cerrar Bease o cambiar de diseño con cambios sin guardar."
+      ]
+    },
     {
       "version": "0.6.35",
       "date": "2026-12-24",
@@ -752,6 +761,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.36",
+      "date": "2026-12-24",
+      "title": "Unsaved-change warnings now list what changed",
+      "changes": [
+        "When switching profile or mode, the warning lists each changed setting with its old and new value, both what is unsaved on screen and what changed since you loaded the profile (for example with F10).",
+        "The list also appears when closing Bease or switching design with unsaved changes."
+      ]
+    },
     {
       "version": "0.6.35",
       "date": "2026-12-24",

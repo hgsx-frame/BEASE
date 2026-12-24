@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.36",
+    "date": "2026-12-24",
+    "title": "Unsaved-change warnings now list what changed",
+    "changes": [
+      "When switching profile or mode, the warning lists each changed setting with its old and new value, both what is unsaved on screen and what changed since you loaded the profile (for example with F10).",
+      "The list also appears when closing Bease or switching design with unsaved changes."
+    ]
+  },
+  {
     "version": "0.6.35",
     "date": "2026-12-24",
     "title": "Start the game from the controller and swapped sticks",

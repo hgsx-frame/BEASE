@@ -1893,3 +1893,6 @@ html:not(.anim-soft):not(.anim-off) body:not(.btn-style-outline):not(.btn-style-
 
 /* los planos y el neon no borran el borde de «Cheats activados» */
 body.btn-style-flat .btn.btn-cheats[aria-pressed="true"], body.btn-style-neon .btn.btn-cheats[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--good) !important; }
+
+/* la lista de cambios sin guardar puede ser larga */
+#modalText { max-height: 46vh; overflow-y: auto; }
