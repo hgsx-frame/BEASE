@@ -1,9 +1,19 @@
 {
-  "version": "0.6.32",
+  "version": "0.6.33",
   "date": "2026-12-23",
-  "notes": "Hotfix: los mods se cargan con Cheats en OFF.",
+  "notes": "Cerrar el juego desde el mando y vuelta más rápida.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.33",
+      "date": "2026-12-23",
+      "title": "Cerrar el juego desde el mando y vuelta más rápida",
+      "changes": [
+        "Jugando, mantén L1+R1+L2+R2 (LB+RB+LT+RT en Xbox) 5 segundos: el juego se cierra y vuelve Bease.",
+        "Mientras los mantienes, el mando vibra y los sonidos del menú suenan cada vez más rápido; si sueltas, se cancela. La vibración en DualSense es por cable USB.",
+        "Al cerrar el juego, el launcher aparece antes."
+      ]
+    },
     {
       "version": "0.6.32",
       "date": "2026-12-23",
@@ -724,6 +734,16 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.33",
+      "date": "2026-12-23",
+      "title": "Close the game from the controller, faster return",
+      "changes": [
+        "While playing, hold L1+R1+L2+R2 (LB+RB+LT+RT on Xbox) for 5 seconds: the game closes and Bease comes back.",
+        "While you hold them the controller rumbles and menu sounds play faster and faster; let go to cancel. DualSense rumble needs a USB cable.",
+        "The launcher comes back sooner after the game closes."
+      ]
+    },
     {
       "version": "0.6.32",
       "date": "2026-12-23",

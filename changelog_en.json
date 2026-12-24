@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.33",
+    "date": "2026-12-23",
+    "title": "Close the game from the controller, faster return",
+    "changes": [
+      "While playing, hold L1+R1+L2+R2 (LB+RB+LT+RT on Xbox) for 5 seconds: the game closes and Bease comes back.",
+      "While you hold them the controller rumbles and menu sounds play faster and faster; let go to cancel. DualSense rumble needs a USB cable.",
+      "The launcher comes back sooner after the game closes."
+    ]
+  },
+  {
     "version": "0.6.32",
     "date": "2026-12-23",
     "title": "Hotfix: mods load with Cheats OFF",

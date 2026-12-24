@@ -207,6 +207,7 @@ import bease_console
 import bease_menusync
 import bease_launchers
 import bease_optimize
+import bease_padexit
 import bease_windows
 
 
@@ -3087,7 +3088,7 @@ ON_GAME_CLOSED = None
 _RETURN_WATCH = 0
 
 
-def watch_return(wait_start: float = 1800.0, every: float = 2.0) -> threading.Thread:
+def watch_return(wait_start: float = 1800.0, every: float = 0.5) -> threading.Thread:
     """Espera a que el juego arranque y despues se cierre; entonces avisa a la ventana."""
     global _RETURN_WATCH
     _RETURN_WATCH += 1
@@ -3115,6 +3116,34 @@ def watch_return(wait_start: float = 1800.0, every: float = 2.0) -> threading.Th
     thread = threading.Thread(target=run, daemon=True)
     thread.start()
     return thread
+
+
+def close_game_fast() -> None:
+    """Cierre desde el mando: se pide salir, a los 1,5 s se fuerza lo que siga vivo y vuelve el launcher."""
+    global _RETURN_WATCH
+    _RETURN_WATCH += 1  # el aviso lo da esta función; que el vigilante no lo repita
+    det = _launcher_details(None, read_config())
+    names = {f"{stem.lower()}.exe" for stem in _launcher_process_names(det)}
+    if det.get("kind") != "bogdy":
+        names.add(GTA_EXE.lower())
+
+    def alive():
+        return names & (_process_names() or set())
+
+    for name in alive():
+        _run(["taskkill", "/IM", name])
+    end = time.monotonic() + 1.5
+    while alive() and time.monotonic() < end:
+        time.sleep(0.1)
+    for name in alive():
+        _run(["taskkill", "/F", "/IM", name])
+    if ON_GAME_CLOSED is not None:
+        ON_GAME_CLOSED()
+
+
+def watch_pad_exit() -> threading.Thread:
+    """L1+R1+L2+R2 cinco segundos con el juego abierto: cerrarlo y volver."""
+    return bease_padexit.watch(_game_in_session, close_game_fast, DATA_DIR, read_prefs)
 
 
 def launch_game(console: object = "x", cheats: bool | None = None, mod: str = "") -> tuple[bool, str]:
@@ -8345,7 +8374,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.32"
+    server_version = "Bease/0.6.33"
 
     def log_message(self, fmt, *args):  # silencio
         return

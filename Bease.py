@@ -51,7 +51,7 @@ SOLID_ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.6.32"
+APP_TITLE = "Bease · VODKA Control 0.6.33"
 
 
 def theme_accent(theme) -> str:
@@ -609,6 +609,7 @@ def run_native(port: int) -> None:
             log("volver al cerrar el juego: " + repr(exc))
 
     srv.ON_GAME_CLOSED = bring_back
+    srv.watch_pad_exit()
 
     def on_shown(*_args):
         try:

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.33",
+    "date": "2026-12-23",
+    "title": "Cerrar el juego desde el mando y vuelta más rápida",
+    "changes": [
+      "Jugando, mantén L1+R1+L2+R2 (LB+RB+LT+RT en Xbox) 5 segundos: el juego se cierra y vuelve Bease.",
+      "Mientras los mantienes, el mando vibra y los sonidos del menú suenan cada vez más rápido; si sueltas, se cancela. La vibración en DualSense es por cable USB.",
+      "Al cerrar el juego, el launcher aparece antes."
+    ]
+  },
+  {
     "version": "0.6.32",
     "date": "2026-12-23",
     "title": "Hotfix: los mods se cargan con Cheats en OFF",
