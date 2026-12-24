@@ -12,24 +12,14 @@ import urllib.request
 import zipfile
 
 CATALOG = {
-    # La copia incluida en Bease (0.8.1) ya no se ofrece; la entrada queda para reconocer las que hay instaladas.
-    "vodka": {
-        "name": "VODKA 0.8.1", "repo": "skuza-oss/vodka", "asset": "", "exe": "vodka.exe",
-        "gone": True, "hidden": True, "gpus": ["NVIDIA", "AMD"], "note": "",
-    },
-    # GitHub retiro el repositorio (HTTP 451). Version y SHA256 fijados: el servidor de respaldo no decide que se instala.
-    "vodka-beta": {
-        "name": "VODKA 0.9.1", "repo": "skuza/vodka", "host": "https://git.gtahub.st",
-        "asset": "vodka-win64.zip", "exe": "vodka.exe", "gpus": ["NVIDIA", "AMD"],
-        "pin": {"tag": "v0.9.1", "sha256": "4d03d6493c246b33a69490f38fe852b56cd525ea1ff137b9d4b28b870410e068"},
-        "note": "VODKA 0.9.1 oficial de skuza. NVIDIA RTX probado; AMD Radeon RX 6000 o superior es experimental según su autor. Usa una copia de tus partidas.",
-    },
-    "vodka-rdna": {
-        "name": "VODKA-RDNA", "repo": "VGLALALA/vodka-rdna", "asset": "vodka-rdna-win64.zip", "exe": "vodka.exe",
-        "gpus": ["AMD"], "host": "https://git.gtahub.st",  # retirado de GitHub: copia de respaldo con SHA256 fijado
-        "pin": {"tag": "v1.4.2", "sha256": "0e1db53d40d2387439790892173f18acefb10cf8129b2a948c064a3f1a0ed4d1"},
-        "note": "VODKA-RDNA 1.4.2, fork para AMD Radeon. Temprano: su autor solo lo ha probado en una RX 7900 XTX.",
-    },
+    # VODKA se retiro por copyright (DMCA): sin origen de descarga. Las entradas quedan para reconocer,
+    # usar y eliminar las copias que ya estan instaladas.
+    "vodka": {"name": "VODKA 0.8.1", "exe": "vodka.exe", "gone": True, "hidden": True,
+              "gpus": ["NVIDIA", "AMD"], "note": ""},
+    "vodka-beta": {"name": "VODKA 0.9.1", "exe": "vodka.exe", "gone": True, "pin": {"tag": "v0.9.1"}, "gpus": ["NVIDIA", "AMD"],
+                   "note": "VODKA se ha retirado por copyright (reclamación DMCA) y no se puede descargar."},
+    "vodka-rdna": {"name": "VODKA-RDNA", "exe": "vodka.exe", "gone": True, "gpus": ["AMD"],
+                   "note": "VODKA se ha retirado por copyright (reclamación DMCA) y no se puede descargar."},
     "tequila": {
         "name": "Tequila", "repo": "recompdev/tequila", "asset": "tequila-win64.zip", "exe": "tequila.exe",
         "gpus": ["NVIDIA", "AMD"], "note": "NVIDIA RTX o AMD Radeon RX 6000 o superior, según su autor.",
@@ -48,11 +38,7 @@ CATALOG = {
         "gpus": ["AMD"], "note": "Solo AMD Radeon. Abre su propio launcher, donde eliges la versión y le das a jugar.",
     },
 }
-RECOMMENDED = {"AMD": "vodka-rdna", "NVIDIA": "vodka-beta"}
-# VODKA-RDNA no trae shaders: su script los bajaba del GitHub de VODKA, ya retirado. Salen de la VODKA 0.8.1,
-# la de los mismos dias que la 1.4.2, desde el respaldo y con su SHA256.
-RDNA_SHADERS = {"url": "https://git.gtahub.st/skuza/vodka/releases/download/v0.8.1/vodka-win64.zip",
-                "sha256": "e12bd35aa927ef22825e6ae130b85f83de66baf06bf6e869c755f0d3662de040"}
+RECOMMENDED = {"AMD": "larp-mb", "NVIDIA": "larp-mb"}
 MARKER = ".bease-launcher.json"
 MAX_ZIP = 300 * 1024 * 1024
 MAX_UNPACKED = 900 * 1024 * 1024
@@ -62,9 +48,9 @@ _BUSY = threading.Lock()
 
 
 def removed_msg(srv, name: str) -> str:
-    return srv._t("%s no está disponible: lo han retirado de GitHub (reclamación DMCA). No se puede descargar ni "
+    return srv._t("%s no está disponible: se ha retirado por copyright (reclamación DMCA). No se puede descargar ni "
                   "actualizar; si ya lo tienes instalado, sigue funcionando." % name,
-                  "%s is not available: it has been removed from GitHub (DMCA claim). It can't be downloaded or "
+                  "%s is not available: it was taken down for copyright (DMCA claim). It can't be downloaded or "
                   "updated; if you already have it installed, it keeps working." % name)
 
 
@@ -159,16 +145,17 @@ def catalog(srv) -> dict:
         if c.get("hidden") or not _allowed(c, vendor):
             continue
         dest = _folder(srv, lid)
-        items.append({"id": lid, "name": c["name"], "repo": c["repo"],
-                      "site": c.get("host", "https://github.com").split("//")[1] + "/" + c["repo"],
+        gone = bool(c.get("gone"))
+        items.append({"id": lid, "name": c["name"], "repo": c.get("repo", ""),
+                      "site": c.get("host", "https://github.com").split("//")[1] + "/" + c["repo"] if not gone else "",
                       "gpus": c["gpus"], "note": c["note"],
                       "compatible": vendor not in ("AMD", "NVIDIA") or vendor in c["gpus"],
-                      "recommended": RECOMMENDED.get(vendor) == lid and (bool(dest) or lid == "vodka" or not c.get("gone")),
-                      "gone": bool(c.get("gone")), "bundled": lid == "vodka",
+                      "recommended": not gone and RECOMMENDED.get(vendor) == lid,
+                      "gone": gone,
                       "installed": bool(dest), "dest": dest, "active": bool(dest) and _norm(dest) == current,
                       "removable": bool(dest) and _same_launcher(dest, lid),
-                      "updatable": bool(dest) and _updatable(dest, lid),
-                      "outdated": bool(dest) and _outdated(dest, c)})
+                      "updatable": not gone and bool(dest) and _updatable(dest, lid),
+                      "outdated": not gone and bool(dest) and _outdated(dest, c)})
     return {"ok": True, "gpu_vendor": vendor, "items": items}
 
 
@@ -446,26 +433,9 @@ def runtimes_missing(path: str) -> list[str]:
 
 
 def _fetch_shaders(srv, path: str) -> None:
-    """Pone shader-replace en una VODKA-RDNA a la que le falte (solo los archivos sueltos, como su script)."""
-    if "Shaders" not in runtimes_missing(path):
-        return
-    with tempfile.TemporaryDirectory(prefix="bease-shaders-") as tmp:
-        zpath = os.path.join(tmp, "vodka.zip")
-        _download(srv, RDNA_SHADERS, zpath)
-        with zipfile.ZipFile(zpath) as z:
-            files = [(i, i.filename.partition("/")) for i in z.infolist() if not i.is_dir()]
-            files = [(i, name) for i, (top, _s, name) in files
-                     if top == "shader-replace" and re.fullmatch(r"[0-9A-Za-z_-][0-9A-Za-z._-]*", name)]
-            if not any(name.lower().endswith(".dxil") for _i, name in files):
-                raise ValueError("el paquete no trae shaders")
-            if sum(i.file_size for i, _n in files) > MAX_UNPACKED:
-                raise ValueError("paquete de shaders demasiado grande")
-            out = os.path.join(path, "shader-replace")
-            os.makedirs(out, exist_ok=True)
-            # los .dxil al final: hasta que estan todos, la carpeta sigue contando como incompleta
-            for info, name in sorted(files, key=lambda f: f[1].lower().endswith(".dxil")):
-                with z.open(info) as src, open(os.path.join(out, name), "wb") as dst:
-                    shutil.copyfileobj(src, dst)
+    """Los shaders de VODKA-RDNA salian de una descarga de VODKA, ya retirada."""
+    if "Shaders" in runtimes_missing(path):
+        raise ValueError("los shaders ya no se pueden descargar (VODKA retirada por copyright).")
 
 
 def fetch_runtimes(path: str) -> tuple[bool, str]:
@@ -531,64 +501,13 @@ def _adopt_saves(srv, sources: list[str], dest: str, storage: bool = False) -> N
             pass
 
 
-def _seed_beta_data(srv, dest: str) -> bool:
-    """VODKA 0.9.x usa su propia copia de partidas y ajustes (carpeta data junto a su exe): la anterior no se toca.
-    Si la copia falla, lanza la excepcion antes de instalar nada."""
-    data = os.path.join(dest, "data")
-    profile = os.path.join(data, "7952987A")
-    if srv._has_progress(data):
-        return False  # ya tiene progreso propio: se respeta
-    # la carpeta en uso; si no tiene partidas, la de una VODKA anterior o la de LocalAppData
-    sources = [srv.vodka_dirs(srv.base_dir())[0]]
-    sources += [os.path.join(d, "data") for d in (_registry(srv).get("vodka"), srv.DEFAULT_VODKA) if d]
-    local = os.environ.get("LOCALAPPDATA")
-    sources += [os.path.join(local, "larp", "data")] if local else []
-    found = next((d for d in sources if _norm(d) != _norm(data) and srv._has_progress(d)), "")
-    src = os.path.join(found or sources[0], "7952987A")
-    os.makedirs(profile, exist_ok=True)
-    if os.path.isdir(os.path.join(src, "saves")):
-        shutil.copytree(os.path.join(src, "saves"), os.path.join(profile, "saves"), dirs_exist_ok=True)
-    if os.path.isfile(os.path.join(src, "settings.ini")):
-        shutil.copy2(os.path.join(src, "settings.ini"), os.path.join(profile, "settings.ini"))
-    return bool(found)
-
-
-def auto_amd(srv) -> None:
-    """En AMD, VODKA-RDNA queda puesto una sola vez, si no habias elegido otro launcher."""
-    try:
-        cfg = srv.read_config()
-        # una copia de respaldo no se instala sola: solo si la pides
-        if CATALOG["vodka-rdna"].get("gone") or CATALOG["vodka-rdna"].get("pin") or cfg.get("amd_default_done"):
-            return
-        hw = srv.detect_hardware()
-        if str(hw.get("gpu_vendor") or "").upper() != "AMD" or str(hw.get("rdna") or "") not in ("rdna2", "rdna3", "rdna4"):
-            return
-        base = srv.base_dir()
-        cfg = srv.read_config()
-        bundled = [_norm(d) for d in (srv.DEFAULT_VODKA, srv.VODKA_PAYLOAD_DIR) if d]
-        chosen = bool(cfg.get("launcher_dir")) and _norm(base) not in bundled
-        # "pending": Bease se cerro a media descarga; la carpeta recordada no es una eleccion tuya
-        had = _registry(srv).get("vodka-rdna") and not cfg.get("amd_default_pending")
-        if _identify(base) in ("tequila", "bogdy") or chosen or had:
-            ok = True  # ya elegiste: se respeta
-        else:
-            cfg["amd_default_pending"] = True
-            srv.write_config(cfg)
-            ok = install(srv, "vodka-rdna", only_from=base)[0]
-        if ok:  # sin red se reintenta en el siguiente arranque
-            cfg = srv.read_config()
-            cfg["amd_default_done"] = True
-            cfg.pop("amd_default_pending", None)
-            srv.write_config(cfg)
-    except Exception:  # noqa: BLE001
-        pass
-
-
 def install(srv, lid: object, dest: object = None, only_from: str | None = None) -> tuple[bool, str]:
     """only_from: instalacion automatica; solo se activa si sigues en esa carpeta y sin el juego abierto."""
     c = CATALOG.get(str(lid or ""))
     if not c:
         return False, "Launcher no válido."
+    if c.get("gone"):
+        return False, removed_msg(srv, c["name"])
     if not _allowed(c, _vendor(srv)):
         return False, "%s es solo para gráficas %s." % (c["name"], c["only"])
     if srv.game_running():
@@ -606,17 +525,6 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
         return False, "La carpeta de destino no la instaló Bease. No se toca."
     if os.path.isdir(dest) and _in_use(dest):
         return False, "Cierra antes ese launcher."
-    if lid == "vodka":
-        if own:  # antes de copiar: una instalación a medias debe poder reintentarse o borrarse
-            os.makedirs(dest, exist_ok=True)
-            with open(os.path.join(dest, MARKER), "w", encoding="utf-8") as fh:
-                json.dump({"id": lid, "tag": "v0.8.1"}, fh)
-        ok, msg, _st = srv.install_vodka(dest)
-        if ok:
-            _remember(srv, lid, dest)
-            msg = srv._t("Lo han retirado de GitHub y ya no habrá versiones nuevas: se ha puesto la copia incluida en Bease. ",
-                         "It has been removed from GitHub, so there will be no new versions: the copy bundled with Bease was installed. ") + msg
-        return ok, msg
     err = srv._check_launcher_paths(dest, srv.gta_dir())
     if err:
         return False, err
@@ -635,11 +543,8 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
                 os.makedirs(src)
                 os.replace(zpath, os.path.join(src, c["exe"]))
             os.makedirs(dest, exist_ok=True)
-            copied = lid == "vodka-beta" and _seed_beta_data(srv, dest)
             # sin version hasta copiar todo: una actualizacion a medias sigue pidiendo actualizar
             _mark(dest, lid, "")
-            if lid == "vodka-beta":  # el paquete de shaders debe ser exactamente el de esta version
-                shutil.rmtree(os.path.join(dest, "shader-replace"), ignore_errors=True)
             for dp, _dns, fns in os.walk(src):
                 rel = os.path.relpath(dp, src)
                 out = dest if rel == "." else os.path.join(dest, rel)
@@ -655,41 +560,16 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
         _remember(srv, lid, dest)
         if lid == "bogdy":
             _seed_bogdy(srv)
-        libs_ok, libs_msg = True, ""
-        if lid in RUNTIMES:
-            try:
-                _fetch_shaders(srv, dest)
-                libs_ok, libs_msg = fetch_runtimes(dest)
-            except (OSError, ValueError, zipfile.BadZipFile) as exc:
-                libs_ok, libs_msg = False, "no se pudieron descargar los shaders: %s." % exc
         if only_from is not None:
             if _norm(srv.base_dir()) != _norm(only_from):
                 return True, ""  # mientras descargaba elegiste otro
             if srv.game_running():
                 return False, "Juego abierto: se activara en el siguiente arranque."
-        if lid == "vodka-rdna":
-            roaming = os.environ.get("APPDATA")
-            sources = [srv.vodka_dirs(srv.base_dir())[0]]
-            if roaming:  # su propio launcher guarda aqui
-                sources.append(os.path.join(roaming, "app.vglalala.vodka-rdna", "data"))
-            _adopt_saves(srv, sources, dest)
         if lid == "larp-mb":
             _adopt_saves(srv, [srv.vodka_dirs(srv.base_dir())[0]], dest, storage=True)
         ok, msg = _activate(srv, dest)
         if not ok:
             return False, "Se descargó, pero no se pudo seleccionar: " + str(msg)
-        if lid == "vodka-rdna":
-            srv.refresh_data_dirs()  # SETTINGS debe apuntar ya a la carpeta del launcher nuevo
-            if not os.path.isfile(srv.SETTINGS):
-                srv.save_settings({k: v for k, v in srv._AMD_RECOMMENDED.items() if srv._is_known_setting_key(k)})
-            if not libs_ok:
-                return False, "VODKA-RDNA instalado, pero %s Se reintentará al pulsar Jugar." % libs_msg
-            return True, "%s %s instalado con sus librerías. Ya puedes jugar." % (c["name"], asset["tag"])
-        if lid == "vodka-beta":
-            if not libs_ok:
-                return False, "%s instalado, pero %s Se reintentará al pulsar Jugar." % (c["name"], libs_msg)
-            extra = ", con una copia de tus partidas y ajustes. Lo que juegues aquí no pasa a otras versiones" if copied else ""
-            return True, "%s instalado con sus librerías%s." % (c["name"], extra)
         if lid == "larp-mb":
             return True, ("%s %s instalado. Jugar desde Bease arranca su motor directo, sin abrir su launcher, con el lmb.toml y la "
                           "carpeta data de esa carpeta. Si tienes otra instalación de Larp, copia su lmb.toml y su data a la nueva. "

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.6.37</title>
+  <title>Bease · VODKA Control 0.6.38</title>
   <link rel="icon" type="image/png" href="assets/anvil-green.png">
   <link rel="stylesheet" href="solid.css">
   <link rel="stylesheet" href="anim.css">
@@ -95,7 +95,7 @@
         <button class="logo-switch" type="button" data-design-toggle data-sfx="open" title="Cambiar diseño de interfaz" aria-label="Cambiar diseño de interfaz"><img class="brand-logo" src="assets/anvil-green.png" alt="" width="30" height="30" decoding="async"></button>
         <div class="brand-text">
           <strong>Bease</strong>
-          <span class="tb-ver" id="tbVer">v0.6.37</span>
+          <span class="tb-ver" id="tbVer">v0.6.38</span>
         </div>
       </div>
 
@@ -152,7 +152,7 @@
           <span id="statusText">En espera</span>
         </div>
         <div class="side-meta" id="footVodka">Launcher —</div>
-        <div class="side-meta"><span id="footVersion">v0.6.37</span><span id="clock">—</span></div>
+        <div class="side-meta"><span id="footVersion">v0.6.38</span><span id="clock">—</span></div>
       </div>
     </aside>
 
@@ -319,7 +319,7 @@
               </button>
               <button class="f10-link" type="button" data-go-tab="launchers" data-sfx="none">
                 <span class="f10-link-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg></span>
-                <span class="f10-link-text"><strong>Launchers</strong><small>Cambia, instala o actualiza VODKA.</small></span>
+                <span class="f10-link-text"><strong>Launchers</strong><small>Cambia o instala launchers.</small></span>
                 <svg class="f10-link-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
               </button>
               <button class="f10-link" type="button" data-go-tab="backups" data-sfx="none">
@@ -442,10 +442,18 @@
           <div class="page-head">
             <div>
               <h2>Launchers</h2>
-              <p>Cambia de launcher, instala o actualiza VODKA y elige su carpeta.</p>
+              <p>Cambia de launcher, instálalo o actualízalo y elige su carpeta.</p>
             </div>
           </div>
 
+          <details class="card vodka-gone" id="vodkaBox">
+            <summary><span class="vg-mark">!</span><strong>¿Por qué no está VODKA?</strong><span class="vg-chev">&#9662;</span></summary>
+            <div class="vg-body">
+              <p>VODKA se ha retirado por copyright (reclamación DMCA, la ley estadounidense de derechos de autor) y su autor ha dejado de desarrollarla y distribuirla.</p>
+              <p><strong>Bease no la ofrece porque, si la subiera o la repartiera, GitHub podría tirar el proyecto Bease entero y nos quedaríamos sin él y sin actualizaciones.</strong></p>
+              <p>Si ya la tienes instalada, sigue funcionando. Puedes instalar otro launcher desde Launchers.</p>
+            </div>
+          </details>
           <div class="card" id="launchersManage">
             <div class="card-head">
               <div>
@@ -486,23 +494,6 @@
             </div>
           </details>
 
-          <div class="card" id="vodkaBox">
-            <div class="card-head">
-              <div>
-                <h3>Instalar VODKA 0.9.1</h3>
-                <p class="card-sub">La versión oficial de skuza, descargada y comprobada por Bease.</p>
-              </div>
-              <div class="head-actions">
-                <button class="btn btn-ghost btn-mini" id="btnVodkaPickDest" type="button" data-sfx="click">Elegir carpeta…</button>
-              </div>
-            </div>
-            <div class="card-actions">
-              <input id="vodkaInstallDest" class="mods-input" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta nueva o vacía (opcional)">
-              <button class="btn btn-primary btn-mini" id="btnVodkaInstall" type="button" data-sfx="click">Instalar VODKA 0.9.1</button>
-            </div>
-            <div class="upd-status" id="vodkaInstallStatus"></div>
-            <div class="mini-note" id="vodkaInstallNote"></div>
-          </div>
         </section>
 
         <!-- ============================== MODS ============================== -->
@@ -1530,23 +1521,6 @@
               <div class="wiz-hint">Ruta que usa este PC: <code id="wizSettingsPath">—</code></div>
             </details>
           </div>
-          <details class="raw-card" id="wizInstallBox">
-            <summary>
-              <span class="raw-ico"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg></span>
-              <span class="raw-summary-text"><strong>Instalar VODKA 0.9.1</strong><small id="wizInstallSummary">Comprobando VODKA…</small></span>
-              <span class="raw-chev"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span>
-            </summary>
-            <div class="raw-body">
-              <div class="wiz-input-row">
-                <input class="wiz-input" id="wizInstallDest" type="text" spellcheck="false" autocomplete="off" placeholder="Carpeta nueva o vacía (opcional)">
-                <button class="btn btn-ghost btn-mini" type="button" data-browse="dest" data-sfx="click">Examinar…</button>
-              </div>
-              <div class="card-actions">
-                <button class="btn btn-primary btn-mini" id="btnWizInstall" type="button" data-sfx="click">Instalar VODKA 0.9.1</button>
-                <span class="mini-note" id="wizInstallNote">Se descarga la 0.9.1 oficial, comprobando su SHA-256, con una copia de tus partidas y ajustes.</span>
-              </div>
-            </div>
-          </details>
           <details class="raw-card" id="wizLaunchersBox">
             <summary>
               <span class="raw-ico"><svg viewBox="0 0 24 24"><path d="M12 4v11M8 11l4 4 4-4M5 19h14"/></svg></span>

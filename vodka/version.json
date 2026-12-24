@@ -1,5 +1,0 @@
-{
-  "version": "0.8.1",
-  "source": "VODKA 0.8.1 modificado (base skuza-oss/vodka) + runtimes D3D12/DLSS/Streamline/MFG/FSR/SDL3",
-  "notes": "AMD Radeon RX 6000+ (RDNA2+) experimental; sin overlay Bease"
-}

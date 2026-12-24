@@ -23,4 +23,4 @@ Do not disclose vulnerabilities publicly until they have been fixed.
 - **Network:** Bease should only contact GitHub (updates), Discord (login/invites), Menyoo relays and authorized web-mod catalogs (ViceMods, PortWatch). Any other external connection is a bug.
 - **Secrets:** Bease contains no tokens, passwords or keys. Configuration/log exports must not contain `online_settings.json`, tokens or friend identities.
 - **Local data:** preferences and backups live in `%LOCALAPPDATA%\Bease`. The repo must never contain `settings.ini`, `prefs.json`, saves, logs or real identities.
-- **Scope:** vulnerabilities in VODKA, Tequila or Menyoo should also be reported to their upstream projects (see [`CREDITS.md`](CREDITS.md)).
+- **Scope:** vulnerabilities in Tequila or Menyoo should also be reported to their upstream projects (see [`CREDITS.md`](CREDITS.md)).

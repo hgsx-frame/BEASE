@@ -39,7 +39,7 @@ git config user.email "<tu-id>+hgsx-frame@users.noreply.github.com"
 
 - **Descripción:** `🧊 Bease — el launcher definitivo. Todo incluido, tú solo disfruta. Gratis para Windows: perfiles, mods, online, monitor y rendimiento. Un solo .exe sin firmar desde GitHub.`
 - **Web:** https://github.com/hgsx-frame/BEASE/releases/latest
-- **Topics:** `bease`, `game-launcher`, `vodka`, `launcher`, `windows`, `python`, `pywebview`, `menyoo`, `tequila`, `free`
+- **Topics:** `bease`, `game-launcher`, `launcher`, `windows`, `python`, `pywebview`, `menyoo`, `tequila`, `free`
 - Activar **Releases** e **Issues**.
 
 ---
@@ -57,7 +57,6 @@ Campos que usa `check_update()`:
 | `notes` | Resumen que se muestra en Novedades. |
 | `download_url` | URL de descarga de la actualización de Bease. |
 | `changelog` | Lista de `{version, date, title, changes[]}`. |
-| `vodka.version` / `vodka.notes` / `vodka.download_url` | Actualización de VODKA (ZIP con `vodka.exe`). |
 
 > ⚠️ La app 0.3.7 solo sabe aplicar actualizaciones de Bease en **ZIP** que contengan `Bease.py` y `bease_server.py` (`apply_bease_update`). El `download_url` actual apunta a `archive/refs/heads/main.zip`, pensado para cuando el repo contenga el paquete de la app. Mientras este repo solo tenga documentación, **no subas la versión** de `version.json` hasta que exista un Release válido; cuando el `.exe` único esté listo, el backend se adaptará para descargar el `.exe` (ver [`BUILD_EXE.md`](BUILD_EXE.es.md)).
 
@@ -67,9 +66,9 @@ Campos que usa `check_update()`:
 
 1. [ ] Build y pruebas en sandbox (integridad, hashes, E2E).
 2. [ ] Crear Release en GitHub con etiqueta `vX.Y.Z`.
-3. [ ] Adjuntar `Bease.exe` (sin firmar) y, si aplica, el payload de VODKA.
+3. [ ] Adjuntar `Bease.exe` (sin firmar).
 4. [ ] Calcular SHA-256 del `.exe` y ponerlo en las notas del Release.
-5. [ ] Actualizar `version.json` (`version`, `notes`, `download_url`, `changelog`, `vodka`).
+5. [ ] Actualizar `version.json` (`version`, `notes`, `download_url`, `changelog`).
 6. [ ] Actualizar `CHANGELOG.md` y la versión del README.
 7. [ ] Probar `Novedades → Comprobar actualizaciones` desde la versión anterior.
 8. [ ] Anunciar en Discord: https://discord.gg/uRyqwdjZH
@@ -80,6 +79,6 @@ Campos que usa `check_update()`:
 
 - Bease es **gratis**; sin anuncios ni pagos.
 - Nada de archivos del juego ni datos personales en el repo.
-- Respetar las licencias: MIT para Bease; GPL-3.0-or-later para VODKA/Tequila y derivados (con fuentes disponibles); MIT para Menyoo Online.
+- Respetar las licencias: MIT para Bease; GPL-3.0-or-later para Tequila y derivados (con fuentes disponibles); MIT para Menyoo Online.
 - No firmar el `.exe` salvo decisión futura del mantenedor; si algún día se firma, documentar el certificado y actualizar README/BUILD_EXE.
 - Datos personales de usuarios (tokens, `settings.ini`, partidas, logs) **nunca** al repositorio.

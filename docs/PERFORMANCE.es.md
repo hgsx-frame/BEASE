@@ -44,7 +44,7 @@ Salida real de `hardware_report()` (fps **presentados**, con el factor de Frame 
 
 ## 🎯 Rendimiento real observado (notas de sesión, 18/12/2026)
 
-Mediciones reales con VODKA 0.7.7 + overlay Bease en este equipo (1920×1080, RTX 4060 8 GB):
+Mediciones reales con VODKA 0.7.7 (ya retirado) + overlay Bease en este equipo (1920×1080, RTX 4060 8 GB):
 
 | Configuración | fps base | fps presentados | VRAM / presupuesto | Margen / estado |
 |---|---:|---:|---|---|
@@ -95,18 +95,15 @@ Ronda «siguientes-cambios» (10 puntos) cerrada el 19/12/2026:
 
 | Elemento | Tamaño |
 |---|---:|
-| Carpeta `Bease\` completa sin comprimir | **874,6 MB** (917.130.908 bytes) |
-| `vodka\` (payload, runtimes DLSS/FSR…) | 813,6 MB |
 | `menyoo\` (Menyoo DX12 4.3.1) | 69,6 MB |
 | `python\` embebido (incluye `Bease.exe` lanzador) | 23,0 MB |
 | `vendor\` (pywebview, Bottle, pythonnet, cffi…) | 5,2 MB |
 | `online\` (Menyoo Online) | 3,6 MB |
 | `web\`, código y assets | ~1,5 MB |
 | `Bease-v0.3.7.zip` (ZIP portable actual) | **150.972.060 bytes ≈ 151 MB** |
-| Núcleo `Bease-v1.0.0.zip` (sin VODKA) | 12.951.579 bytes ≈ 13 MB |
+| Núcleo `Bease-v1.0.0.zip` | 12.951.579 bytes ≈ 13 MB |
 
 **Estimación del `.exe` único sin firmar** (a confirmar en la ronda «bease-exe»):
 
 - Solo núcleo: ~15–30 MB.
-- Con VODKA completo dentro: ~300–450 MB comprimido aprox. (el payload de 875 MB incluye runtimes que comprimen de forma desigual; el ZIP actual de 151 MB no llevaba todos los packs actuales).
 - Recomendación: onefile con **extracción única** a `%LOCALAPPDATA%\Bease\runtime` para que el arranque no descomprima cientos de MB en cada inicio. Ver [`BUILD_EXE.md`](BUILD_EXE.es.md).

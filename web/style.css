@@ -2825,3 +2825,13 @@ html.anim-off .intro-gold, html.anim-off .intro-sub { opacity: 1; }
 
 /* la lista de cambios sin guardar puede ser larga */
 #modalText { max-height: 46vh; overflow-y: auto; }
+
+/* VODKA retirada: pestaña roja desplegable */
+details.vodka-gone { border: 1px solid rgba(255, 77, 94, .65); background: rgba(255, 77, 94, .12); border-radius: 16px; padding: 0; overflow: hidden; }
+.vodka-gone > summary { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; list-style: none; color: #ff4d5e; }
+.vodka-gone > summary::-webkit-details-marker { display: none; }
+.vodka-gone .vg-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #ff4d5e; color: #fff; font-weight: 800; }
+.vodka-gone .vg-chev { margin-left: auto; transition: transform .2s; }
+.vodka-gone[open] .vg-chev { transform: rotate(180deg); }
+.vodka-gone .vg-body { padding: 0 16px 12px; }
+.vodka-gone .vg-body p { margin: 8px 0 0; line-height: 1.5; }

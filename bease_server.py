@@ -7908,114 +7908,7 @@ def vodka_install_status() -> dict:
 
 
 def install_vodka(dest: object = None) -> tuple[bool, str, dict]:
-    if game_running():
-        return False, _t("Cierra VODKA antes de instalar.", "Close VODKA before installing."), vodka_install_status()
-    if dest is not None and not isinstance(dest, str):
-        return False, _t("Destino no válido.", "Invalid destination."), vodka_install_status()
-    payload = VODKA_PAYLOAD_DIR
-    if not os.path.isfile(os.path.join(payload, "vodka.exe")):
-        return False, _t("Bease no incluye los archivos de VODKA (falta la carpeta vodka).",
-                         "Bease does not include the VODKA files (the vodka folder is missing)."), vodka_install_status()
-    raw = _clean_dir(dest) or base_dir()
-    dest = os.path.abspath(raw)
-    if os.path.exists(dest) and not os.path.isdir(dest):
-        return False, _t("El destino de instalación no es una carpeta válida.",
-                         "The install destination is not a valid folder."), vodka_install_status()
-    gta = gta_dir()
-    err = _check_launcher_paths(dest, gta)
-    if err:
-        return False, err, vodka_install_status()
-    other = bease_launchers.foreign_name(dest)
-    if other:
-        where = _page_names()["launcher_switch"]
-        return False, _t(f"Esa carpeta es de {other}: cambia a VODKA en {where} o elige otra carpeta.",
-                         f"That folder belongs to {other}: switch to VODKA in {where} or pick another folder."), vodka_install_status()
-    payload_exe = "vodka.exe"
-    try:
-        launcher_bytes = {
-            HIDDEN_LAUNCHER: _encode_vbs_text(_hidden_launcher_vbs()),
-            LAUNCHER_X: _encode_cmd_text(_launcher_text("x", dest, gta, exe_name=payload_exe, mode="cli")),
-            LAUNCHER_S: _encode_cmd_text(_launcher_text("s", dest, gta, exe_name=payload_exe, mode="cli")),
-        }
-    except ValueError as exc:
-        return False, _t(f"No se pudieron generar los lanzadores: {exc}",
-                         f"Could not generate the launchers: {exc}"), vodka_install_status()
-    try:
-        os.makedirs(dest, exist_ok=True)
-        stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-        for rel in ("vodka.exe", "vodka-launcher.exe"):
-            src = os.path.join(payload, rel)
-            tgt = os.path.join(dest, rel)
-            if os.path.isfile(src) and os.path.isfile(tgt):
-                try:
-                    shutil.copy2(tgt, _unique_path(f"{tgt}.bak-bease-{stamp}"))
-                except OSError:
-                    pass
-        same = os.path.samefile(dest, payload)  # solo faltan los lanzadores
-        for dp, _dns, fns in (() if same else os.walk(payload)):
-            rel_dir = os.path.relpath(dp, payload)
-            if rel_dir.split(os.sep)[0].lower() in ("data", "cache"):
-                continue
-            target_dir = dest if rel_dir == "." else os.path.join(dest, rel_dir)
-            os.makedirs(target_dir, exist_ok=True)
-            for fn in fns:
-                if rel_dir == "." and fn in ("version.json", ".bease-vodka.json", "Abrir VODKA.cmd", LAUNCHER_X, LAUNCHER_S, HIDDEN_LAUNCHER):
-                    continue
-                if fn.lower().startswith("vodka.exe.bak") or (fn.lower().endswith((".cmd", ".bat")) and rel_dir == "."):
-                    continue
-                if rel_dir == "." and fn.lower() in ("bindings.ini", "launcher-config.json") \
-                        and os.path.exists(os.path.join(target_dir, fn)):
-                    continue  # ajustes del usuario
-                shutil.copy2(os.path.join(dp, fn), os.path.join(target_dir, fn))
-        order = (HIDDEN_LAUNCHER, LAUNCHER_X, LAUNCHER_S)
-        old_bytes: dict[str, bytes | None] = {}
-        for name in order:
-            target = os.path.join(dest, name)
-            if os.path.isdir(target):
-                raise IsADirectoryError(
-                    _t(f"'{target}' es un directorio; no se puede escribir el lanzador",
-                       f"'{target}' is a directory; the launcher cannot be written"))
-            old_bytes[name] = open(target, "rb").read() if os.path.isfile(target) else None
-        written: list[str] = []
-        try:
-            for name in order:
-                _write_bytes_atomic(os.path.join(dest, name), launcher_bytes[name])
-                written.append(name)
-        except Exception:
-            for name in reversed(written):
-                target = os.path.join(dest, name)
-                prev = old_bytes[name]
-                try:
-                    if prev is None:
-                        if os.path.isfile(target):
-                            os.remove(target)
-                    else:
-                        _write_bytes_atomic(target, prev)
-                except OSError:
-                    pass
-            raise
-        info = vodka_payload_info()
-        version = str(info.get("version") or "").strip()
-        _write_json(os.path.join(dest, ".bease-vodka.json"), {
-            "version": version,
-            "installed_at": _dt.datetime.now().isoformat(timespec="seconds"),
-            "source": "Bease",
-        })
-        changes = {"launcher_dir": dest}
-        if os.path.normcase(os.path.abspath(base_dir())) != os.path.normcase(dest):
-            changes.update({"launcher_kind": "auto", "launcher_exe": "", "launcher_args": ""})
-        ok_cfg, cfg_msg, _info = set_paths(changes)
-        if not ok_cfg:
-            return False, _t(
-                f"VODKA se copió pero no se pudo guardar la configuración del launcher: {cfg_msg}",
-                f"VODKA was copied but the launcher configuration could not be saved: {cfg_msg}",
-            ), vodka_install_status()
-        return True, _t(
-            f"VODKA {version} instalado en {dest} (compatible con AMD Radeon RX 6000+ RDNA2+, experimental; sin overlay Bease).",
-            f"VODKA {version} installed in {dest} (AMD Radeon RX 6000+ RDNA2+ compatible, experimental; no Bease overlay).",
-        ), vodka_install_status()
-    except Exception as exc:  # noqa: BLE001
-        return False, _t(f"No se pudo instalar VODKA: {exc}", f"Could not install VODKA: {exc}"), vodka_install_status()
+    return False, bease_launchers.removed_msg(sys.modules[__name__], "VODKA"), vodka_install_status()
 
 
 # ----------------------------------------------------------------------------- actualizaciones (Bease y VODKA)
@@ -8148,6 +8041,8 @@ def _download_zip(url: str, name: str) -> tuple[bool, str, str]:
 
 def update_download(target: object, url: object = None) -> dict:
     target = str(target or "bease").lower()
+    if target == "vodka":
+        return {"ok": False, "error": bease_launchers.removed_msg(sys.modules[__name__], "VODKA")}
     dl = str(url or "").strip()
     manifest = None
     if not dl:
@@ -8182,103 +8077,7 @@ def update_download(target: object, url: object = None) -> dict:
 
 
 def apply_vodka_update(zip_path: object) -> dict:
-    if game_running():
-        return {"ok": False, "error": _t("Cierra VODKA antes de actualizar.",
-                                         "Close VODKA before updating.")}
-    src = _clean_dir(zip_path)
-    if not src or not os.path.isfile(src):
-        return {"ok": False, "error": _t("Indica la ruta del ZIP de VODKA.",
-                                         "Provide the path to the VODKA ZIP.")}
-    try:
-        zf = zipfile.ZipFile(src)
-    except Exception as exc:  # noqa: BLE001
-        return {"ok": False, "error": _t(f"No se pudo abrir el ZIP: {exc}",
-                                         f"Could not open the ZIP: {exc}")}
-    base = base_dir()
-    other = bease_launchers.foreign_name(base)
-    if other:
-        zf.close()
-        return {"ok": False, "error": _t(f"La carpeta activa es de {other}: cambia a VODKA antes de actualizarlo.",
-                                         f"The active folder belongs to {other}: switch to VODKA before updating it.")}
-    with zf:
-        infos = [i for i in zf.infolist() if not i.is_dir()]
-        names = [i.filename.replace("\\", "/") for i in infos]
-        err = _check_zip_names(names)
-        if err:
-            return {"ok": False, "error": err}
-        # Tope razonable para una actualizacion de VODKA: 4 GB declarados y reales.
-        err = _zip_validate(zf, infos, 4_000_000_000,
-                            _t("El ZIP de VODKA es demasiado grande.",
-                               "The VODKA ZIP is too large."))
-        if err:
-            return {"ok": False, "error": err}
-        prefix = ""
-        if "vodka.exe" not in names:
-            roots = {n.split("/", 1)[0] for n in names if "/" in n}
-            if len(roots) == 1:
-                cand = next(iter(roots)) + "/"
-                if cand + "vodka.exe" in names:
-                    prefix = cand
-        if prefix + "vodka.exe" not in names:
-            return {"ok": False, "error": _t("Ese ZIP no contiene vodka.exe.",
-                                             "That ZIP does not contain vodka.exe.")}
-        skip_roots = {"data", "cache", "mods", "webview", "menyooStuff", "hispano-respaldo", "scripts", "shader-replace-backup"}
-        skip_files = {"settings.ini", "launcher-config.json", ".bease-vodka.json"}
-        new_version = None
-        if prefix + "version.json" in names:
-            try:
-                v = json.loads(zf.read(prefix + "version.json").decode("utf-8", errors="replace"))
-                if isinstance(v, dict) and v.get("version"):
-                    new_version = str(v["version"]).strip()
-            except Exception:  # noqa: BLE001
-                pass
-        try:
-            stamp = _dt.datetime.now().strftime("%Y%m%d-%H%M%S")
-            exe = os.path.join(base, "vodka.exe")
-            if os.path.isfile(exe):
-                shutil.copy2(exe, _unique_path(f"{exe}.bak-bease-{stamp}"))
-            count = 0
-            for i, n in zip(infos, names):
-                rel = n[len(prefix):]
-                if not rel:
-                    continue
-                top = rel.split("/", 1)[0].lower()
-                low = rel.lower()
-                if top in skip_roots or low in skip_files or low.endswith((".cmd", ".bat", ".disabled")):
-                    continue
-                if rel.lower() == "bindings.ini" and os.path.exists(os.path.join(base, rel)):
-                    continue
-                out = os.path.abspath(os.path.join(base, *rel.split("/")))
-                if not out.startswith(base + os.sep):
-                    continue
-                os.makedirs(os.path.dirname(out), exist_ok=True)
-                tmp = f"{out}.bease-tmp-{os.getpid()}-{threading.get_ident()}"
-                try:
-                    with zf.open(i) as fin, open(tmp, "wb") as fout:
-                        shutil.copyfileobj(fin, fout)
-                    os.replace(tmp, out)
-                finally:
-                    try:
-                        if os.path.exists(tmp):
-                            os.remove(tmp)
-                    except OSError:
-                        pass
-                count += 1
-        except _ZIP_READ_ERRORS as exc:
-            return {"ok": False, "error": _t(f"No se pudo actualizar VODKA: {exc}",
-                                             f"Could not update VODKA: {exc}")}
-    if not new_version:
-        new_version = vodka_version()
-    try:
-        _write_json(os.path.join(base, ".bease-vodka.json"), {
-            "version": new_version, "installed_at": _dt.datetime.now().isoformat(timespec="seconds"), "source": "Bease update",
-        })
-    except OSError:
-        pass
-    return {"ok": True,
-            "message": _t(f"VODKA actualizado a {new_version} ({count} archivos). Se conservan tus mods y ajustes.",
-                          f"VODKA updated to {new_version} ({count} files). Your mods and settings are kept."),
-            "version": new_version, "files": count}
+    return {"ok": False, "error": bease_launchers.removed_msg(sys.modules[__name__], "VODKA")}
 
 
 def apply_bease_update(zip_path: object) -> dict:
@@ -8396,7 +8195,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.37"
+    server_version = "Bease/0.6.38"
 
     def log_message(self, fmt, *args):  # silencio
         return

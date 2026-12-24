@@ -1,9 +1,19 @@
 {
-  "version": "0.6.37",
+  "version": "0.6.38",
   "date": "2026-12-24",
-  "notes": "Hotfix: aviso de cambios sin guardar tras sobrescribir un perfil.",
+  "notes": "VODKA retirada por copyright (DMCA).",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.38",
+      "date": "2026-12-24",
+      "title": "VODKA retirada por copyright (DMCA)",
+      "changes": [
+        "VODKA ya no se puede descargar ni instalar desde Bease: se ha retirado por copyright (reclamación DMCA).",
+        "Si ya la tenías instalada, sigue funcionando y puedes usarla o eliminarla.",
+        "Hay una pestaña roja en Launchers que explica por qué. Larp More Better, Tequila y VIctory Bogdy se instalan como antes."
+      ]
+    },
     {
       "version": "0.6.37",
       "date": "2026-12-24",
@@ -765,12 +775,17 @@
       ]
     }
   ],
-  "vodka": {
-    "version": "0.8.1",
-    "notes": "VODKA 0.8.1 modificado.",
-    "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
-  },
   "changelog_en": [
+    {
+      "version": "0.6.38",
+      "date": "2026-12-24",
+      "title": "VODKA taken down for copyright (DMCA)",
+      "changes": [
+        "VODKA can no longer be downloaded or installed from Bease: it was taken down for copyright (DMCA claim).",
+        "If you already had it installed, it keeps working and you can use or remove it.",
+        "A red tab in Launchers explains why. Larp More Better, Tequila and VIctory Bogdy install as before."
+      ]
+    },
     {
       "version": "0.6.37",
       "date": "2026-12-24",

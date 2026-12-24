@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.38",
+    "date": "2026-12-24",
+    "title": "VODKA retirada por copyright (DMCA)",
+    "changes": [
+      "VODKA ya no se puede descargar ni instalar desde Bease: se ha retirado por copyright (reclamación DMCA).",
+      "Si ya la tenías instalada, sigue funcionando y puedes usarla o eliminarla.",
+      "Hay una pestaña roja en Launchers que explica por qué. Larp More Better, Tequila y VIctory Bogdy se instalan como antes."
+    ]
+  },
+  {
     "version": "0.6.37",
     "date": "2026-12-24",
     "title": "Hotfix: aviso de cambios sin guardar tras sobrescribir un perfil",

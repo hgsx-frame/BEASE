@@ -377,6 +377,12 @@
  "Descarga la última revisión de Menyoo y la deja instalada": "Downloads the latest Menyoo revision and installs it",
  "Reinstalar VODKA aquí": "Reinstall VODKA here",
  "Bease incluye": "Bease includes",
+ "Retirada por copyright (DMCA)": "Taken down for copyright (DMCA)",
+ "VODKA se ha retirado por copyright (reclamación DMCA) y no se puede descargar.": "VODKA was taken down for copyright (DMCA claim) and can't be downloaded.",
+ "¿Por qué no está VODKA?": "Why is VODKA gone?",
+ "VODKA se ha retirado por copyright (reclamación DMCA, la ley estadounidense de derechos de autor) y su autor ha dejado de desarrollarla y distribuirla.": "VODKA was taken down for copyright (a claim under the DMCA, the US copyright law) and its author has stopped developing and distributing it.",
+ "Bease no la ofrece porque, si la subiera o la repartiera, GitHub podría tirar el proyecto Bease entero y nos quedaríamos sin él y sin actualizaciones.": "Bease doesn't offer it because, if it uploaded or shared it, GitHub could take down the whole Bease project and we would lose it, updates included.",
+ "Si ya la tienes instalada, sigue funcionando. Puedes instalar otro launcher desde Launchers.": "If you already have it installed, it keeps working. You can install another launcher from Launchers.",
  "Instalar VODKA incluida": "Install bundled VODKA",
  "Reinstalar VODKA incluido": "Reinstall bundled VODKA",
  "Relieve, letras blancas con bloom y dorados brillantes.": "Embossed, white letters with bloom and bright gold.",
@@ -1844,7 +1850,7 @@
   "Accesos rápidos": "Shortcuts",
   "Modos recomendados y ajustes del juego.": "Recommended modes and game settings.",
   "Activa, instala o borra plugins.": "Enable, install or delete plugins.",
-  "Cambia, instala o actualiza VODKA.": "Switch, install or update VODKA.",
+  "Cambia o instala launchers.": "Switch or install launchers.",
   "Exporta e importa tus partidas.": "Export and import your saves.",
   "Menyoo Online, SixM y AmericasM.": "Menyoo Online, SixM and AmericasM.",
   "Mira quién juega y únete a su sala.": "See who is playing and join their room.",
@@ -1860,7 +1866,7 @@
   "Mis configuraciones": "My configurations",
   "Guarda tu configuración actual y aplícala cuando quieras.": "Save your current configuration and apply it whenever you like.",
   "Avanzado · estilo F10": "Advanced · F10 style",
-  "Cambia de launcher, instala o actualiza VODKA y elige su carpeta.": "Switch launchers, install or update VODKA and choose its folder.",
+  "Cambia de launcher, instálalo o actualízalo y elige su carpeta.": "Switch launcher, install or update it and pick its folder.",
   "Tus launchers": "Your launchers",
   "Instalar, usar, actualizar o eliminar.": "Install, use, update or delete.",
   "VODKA 0.8.1 modificado, incluido en Bease.": "Modified VODKA 0.8.1, included with Bease.",
@@ -2174,7 +2180,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.37', en: 'Bease · VODKA Control 0.6.37' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.38', en: 'Bease · VODKA Control 0.6.38' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

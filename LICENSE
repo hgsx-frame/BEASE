@@ -25,8 +25,7 @@ SOFTWARE.
 Third-party components included in or used with Bease are licensed under
 their own terms and are NOT covered by the MIT license above. Notably:
 
-- VODKA / LARP runtime and derived binaries: GPL-3.0-or-later
-  (upstream: https://github.com/larpcity/larp, https://github.com/skuza-oss/vodka)
+- VODKA (by skuza, fork of larpcity/larp): GPL-3.0-or-later
 - Tequila runtime (upcoming engine): GPL-3.0-or-later
   (upstream: https://github.com/recompdev/tequila)
 - Menyoo Online: MIT License, Copyright (c) 2026 joeplenty

@@ -6,6 +6,8 @@ Bease is **free**. It exists thanks to the work of its author, the community and
 
 ---
 
+> ⚠️ **VODKA has been withdrawn** following a copyright (DMCA) claim and can no longer be downloaded. Bease does not include or install it. Other launchers (Larp More Better, Tequila, VIctory Bogdy) can be installed from the **Launchers** page; a VODKA copy you already have installed keeps working.
+
 ## 🧊 Bease
 
 - **Idea, product and maintenance:** hgsx-frame — https://github.com/hgsx-frame
@@ -17,14 +19,9 @@ Bease is **free**. It exists thanks to the work of its author, the community and
 
 ---
 
-## 🍾 VODKA 0.7.7 — current engine bundled in Bease
+## 🍾 VODKA
 
-- **Author:** **skuza** — https://github.com/skuza-oss/vodka
-- **Origin:** high-performance fork of **larp** (`larpcity/larp`, Xbox Series compatibility layer) — https://github.com/larpcity/larp
-- **License:** **GPL-3.0-or-later**
-- **Community:** Fluxer https://fluxer.gg/KWtkSeP9 · Ko-fi https://ko-fi.com/skuza
-- **Bease changes in VODKA:** recompiled overlay (build 10) with exactly two themes (white and black), blue text and accents, no orange; multicolor F9 VRAM panel only in debug mode. Modified source files and their license ship inside the package (`vodka\fuente`, `vodka\LICENSE`).
-- **Upstream VODKA credits:** the `larpcity/larp` project and its contributors; **OceanDrive** (SpaYco and contributors, GPL-3.0) for asynchronous PSO compilation, stall diagnostics and TAAU fallback; **Universal MFG-Unlocker** (`dashdogy/MFG-Unlocker`); and the rest of the contributors listed in VODKA's README.
+- **VODKA** — by **skuza** (fork of `larpcity/larp`), GPL-3.0-or-later. Withdrawn for copyright (DMCA); Bease no longer distributes it.
 
 ---
 
@@ -36,7 +33,7 @@ Tequila is being adopted as Bease's new engine, renamed and redesigned with Beas
 - **License:** **GPL-3.0-or-later**
 - **Community:** Fluxer https://fluxer.gg/bRXXJq3X · Buy Me a Coffee https://buymeacoffee.com/recompdev
 - **Projects and contributions Tequila builds on:**
-  - **VODKA** (`skuza-oss/vodka`, up to v0.7.7, GPL-3.0-or-later): base runtime, D3D12 layer, shader translator, launcher base, VRAM fixes (8–10 GB), non-blocking logging and default frame limit.
+  - **VODKA** (up to v0.7.7, GPL-3.0-or-later): base runtime, D3D12 layer, shader translator, launcher base, VRAM fixes (8–10 GB), non-blocking logging and default frame limit.
   - **larp-more-better (LMB)** (up to v0.6.3 and v0.7.0, GPL-3.0-or-later): stability guards, visual clamps, ray-tile sorting, VSync and lock-free radix shadow table.
   - **Whiskey** (**nerofrizzy**, GPL-3.0-or-later): performance, streaming, shader and submission optimizations from v0.4.0.
   - **D3D12 Memory Allocator (D3D12MA)** by **AMD** (MIT): GPU memory allocator.
@@ -68,12 +65,6 @@ Tequila is being adopted as Bease's new engine, renamed and redesigned with Beas
 - **typing_extensions 4.16.0** — PSF-2.0.
 - **Microsoft Edge WebView2** and **Microsoft Direct3D 12 Agility SDK** — Microsoft and contributors.
 - **Bease font and sound packs:** Snow, Moderna, Clásica, Mono; Snow, Cristal, Retro 8-bit (bundled in the app).
-
-## 🎛️ Third-party runtimes (VODKA payload)
-
-Third-party runtimes that VODKA may use (NVIDIA DLSS / Streamline / Reflex, AMD FSR / FidelityFX, Intel XeSS, **SDL3** (zlib), **MFG-Unlocker** by dashdogy, etc.) belong to their respective authors and are subject to their own licenses. Bease does not claim authorship or present them as its own. Also see `vodka\licenses` and `vodka\scripts\get-runtimes.ps1` inside the package.
-
----
 
 ## 💬 Community
 

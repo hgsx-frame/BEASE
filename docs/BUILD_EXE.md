@@ -24,12 +24,10 @@
 | `web/`, `assets/`, `tools/` | ~1.1 MB | UI and logo |
 | `vendor/` | 5.2 MB | pywebview, Bottle, pythonnet, cffi… |
 | `python/` runtime | 23.0 MB | or embedded Python inside the onefile |
-| `vodka/` payload + overlay + runtimes | 813.6 MB | VODKA 0.7.7, DLSS/FSR/MFG/Streamline/D3D12 |
 | `menyoo/` | 69.6 MB | installable Menyoo DX12 4.3.1 |
 | `online/` | 3.6 MB | Menyoo Online 4.3.1 |
-| **Current total** | **≈ 875 MB** | uncompressed (measured 2026-12-19) |
 
-**`.exe` estimate:** core ~15–30 MB; full with VODKA ~300–450 MB (compressed, to be confirmed depending on which packs go in and how they compress). GPU runtimes and `menyoo-4.3.1-mods.zip` are already compressed, so they will not shrink proportionally.
+**`.exe` estimate:** core ~15–30 MB. `menyoo-4.3.1-mods.zip` is already compressed, so it will not shrink proportionally.
 
 ---
 
@@ -38,7 +36,7 @@
 ### 1) Packaging and first launch
 - **Recommended option:** PyInstaller (or Nuitka) in **onefile** mode with **one-time extraction** to `%LOCALAPPDATA%\Bease\runtime\` (payload version stored in a marker so Bease knows when to re-extract).
 - Later launches reuse what was extracted: fast start and no writing hundreds of MB to `%TEMP%` every time.
-- **No administrator rights.** Everything lives in `%LOCALAPPDATA%\Bease\` (runtime, `prefs.json`, `config.json`, backups) and VODKA's data stays wherever it is.
+- **No administrator rights.** Everything lives in `%LOCALAPPDATA%\Bease\` (runtime, `prefs.json`, `config.json`, backups) and the launcher's data stays wherever it is.
 - **Never touch** `settings.ini`, saves or mods when updating or repairing.
 - Rejected alternative (slow start): onefile that fully self-extracts into `%TEMP%` on every launch.
 
@@ -51,7 +49,7 @@
 ### 3) Self-update from GitHub (backend change required)
 The current app (`update_download` / `apply_bease_update`) only accepts a **ZIP** containing `Bease.py` and `bease_server.py`. For the single `.exe`, add:
 
-1. `version.json` on `main` with the new version, notes, changelog and `download_url` pointing to the asset (plus the `vodka` block if applicable).
+1. `version.json` on `main` with the new version, notes, changelog and `download_url` pointing to the asset.
 2. `check_update()` keeps reading the manifest unchanged.
 3. New flow for `.exe`:
    - Download the new `Bease.exe` to `%TEMP%\Bease-update\`, verifying size and the **SHA-256** published in the manifest.
@@ -74,8 +72,8 @@ The current app (`update_download` / `apply_bease_update`) only accepts a **ZIP*
 - [ ] Real `.exe` size, extracted size, cold and warm start time, idle RAM.
 - [ ] Does not request administrator rights; does not write outside `%LOCALAPPDATA%\Bease` and user-configured paths.
 - [ ] Self-update: test manifest with a higher version → download, SHA-256, replacement on close and reopen; rollback tested.
-- [ ] VODKA/game launched from the `.exe` (at least with a `launch_game` trace and real user testing).
-- [ ] Licenses: GPL-3.0-or-later for VODKA/Tequila with accessible sources; MIT for Bease; third-party notices.
+- [ ] Installed launcher/game launched from the `.exe` (at least with a `launch_game` trace and real user testing).
+- [ ] Licenses: GPL-3.0-or-later for Tequila with accessible sources; MIT for Bease; third-party notices.
 - [ ] SHA-256 hash published in the Release and in `version.json`.
 - [ ] No unauthorized external network; no telemetry.
 - [ ] Verify that `Bease-v0.3.7.zip` and the user's real data stay intact during the build.
@@ -86,7 +84,7 @@ The current app (`update_download` / `apply_bease_update`) only accepts a **ZIP*
 
 1. Upload the contents of this folder to the `main` branch.
 2. Create a Release tagged `v0.3.8` (or the applicable version) and attach `Bease.exe` as an asset.
-3. Update `version.json` (`version`, `notes`, `download_url`, `vodka` if changed) and `CHANGELOG.md`.
+3. Update `version.json` (`version`, `notes`, `download_url`) and `CHANGELOG.md`.
 4. Test `News → Check for updates` from a previous installation.
 
 Operational details are in [`MAINTAINERS.md`](MAINTAINERS.md).

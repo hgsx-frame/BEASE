@@ -751,9 +751,6 @@ button.f10-group-head:hover { background: var(--hover); }
 .upd-status.available { color: var(--accent-hi); }
 .upd-status.good { color: var(--good); }
 .upd-status.bad { color: var(--bad); }
-#vodkaBox .card-actions { margin-top: 0; }
-#vodkaInstallNote { margin-top: 8px; }
-#vodkaInstallNote:empty { display: none; }
 
 /* ---------------- Mods ---------------- */
 .mods-all { display: flex; align-items: center; gap: 12px; padding: 11px 14px; cursor: pointer; }
@@ -1712,8 +1709,9 @@ input:where([type="text"], [type="number"], [type="search"], [type="password"]),
   }
   #panel-launchers > *, #panel-backups > * { width: 100%; min-width: 0; max-width: none; margin-right: 0; margin-left: 0; }
   #panel-launchers > .page-head, #panel-backups > .page-head { grid-column: 1 / -1; }
-  #launchersManage { grid-column: 1; grid-row: 2 / span 3; }
-  #folderDetails, #vodkaBox { grid-column: 2; }
+  #panel-launchers > #vodkaBox { grid-column: 1 / -1; grid-row: 2; }
+  #launchersManage { grid-column: 1; grid-row: 3 / span 2; }
+  #folderDetails { grid-column: 2; }
   #savesCard { grid-column: 1; grid-row: 2; }
   #backupsCol { grid-column: 2; grid-row: 2; }
   #panel-launchers.active { grid-template-rows: auto auto auto 1fr; }
@@ -1896,3 +1894,13 @@ body.btn-style-flat .btn.btn-cheats[aria-pressed="true"], body.btn-style-neon .b
 
 /* la lista de cambios sin guardar puede ser larga */
 #modalText { max-height: 46vh; overflow-y: auto; }
+
+/* VODKA retirada: pestaña roja desplegable */
+details.vodka-gone { border: 1px solid rgba(255, 77, 94, .65); background: rgba(255, 77, 94, .12); border-radius: 16px; padding: 0; overflow: hidden; }
+.vodka-gone > summary { display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; list-style: none; color: #ff4d5e; }
+.vodka-gone > summary::-webkit-details-marker { display: none; }
+.vodka-gone .vg-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #ff4d5e; color: #fff; font-weight: 800; }
+.vodka-gone .vg-chev { margin-left: auto; transition: transform .2s; }
+.vodka-gone[open] .vg-chev { transform: rotate(180deg); }
+.vodka-gone .vg-body { padding: 0 16px 12px; }
+.vodka-gone .vg-body p { margin: 8px 0 0; line-height: 1.5; }

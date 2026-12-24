@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.38",
+    "date": "2026-12-24",
+    "title": "VODKA taken down for copyright (DMCA)",
+    "changes": [
+      "VODKA can no longer be downloaded or installed from Bease: it was taken down for copyright (DMCA claim).",
+      "If you already had it installed, it keeps working and you can use or remove it.",
+      "A red tab in Launchers explains why. Larp More Better, Tequila and VIctory Bogdy install as before."
+    ]
+  },
+  {
     "version": "0.6.37",
     "date": "2026-12-24",
     "title": "Hotfix: unsaved-changes warning after overwriting a profile",

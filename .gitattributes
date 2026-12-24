@@ -6,6 +6,5 @@
 *.cmd text eol=crlf
 *.bat text eol=crlf
 # Third-party license kept byte-for-byte (not UTF-8)
-vodka/streamline/reflex.license.txt -text
 *.png binary
 *.ico binary

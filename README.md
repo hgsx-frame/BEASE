@@ -12,6 +12,8 @@
 ![License](assets/badges/license.svg)
 ![Distribution](assets/badges/distribution.svg)
 
+> ⚠️ **VODKA has been withdrawn** following a copyright (DMCA) claim and can no longer be downloaded. Bease does not include or install it. Other launchers (Larp More Better, Tequila, VIctory Bogdy) can be installed from the **Launchers** page; a VODKA copy you already have installed keeps working.
+
 **Bease** is the **free** desktop launcher for Windows 10/11 (x64) that has it all: launch your game with ready-made profiles, tune the image however you like, manage mods and save games, watch performance live, play online with friends and keep backups — all in one place, with its own Spanish UI and without touching files by hand. 🎮
 
 > 🎁 **It's free and will stay free.** No payments, no ads, no paid features. If it helps you, you can leave an optional tip on [Ko-fi](https://ko-fi.com/S2P42COIXY).
@@ -34,7 +36,7 @@
 | ⏳ **Single unsigned `.exe`** | **In preparation** ("bease-exe" round). Not uploaded to Releases yet; this repository already holds the manifest and documentation for that release. |
 | 🚀 **Self-update from the `.exe`** | The current app updates from a ZIP (checks that it contains `Bease.py`). Once the single `.exe` ships, the updater will fetch the new `Bease.exe` from GitHub Releases and apply it when Bease closes. |
 
-> 📂 **What is in this repository right now:** the documentation (EN/ES), the update manifest, Bease's own **source code** (MIT) and the small source/license files of the bundled third-party components. The heavy payloads — VODKA 0.7.7 binaries and runtimes (~813 MB), Menyoo (~70 MB), embedded Python, `vendor\` libraries, `Bease-v0.3.7.zip` (~151 MB) and the future `Bease.exe` — are **not stored in git** (GitHub rejects files over 100 MB); they are distributed through **GitHub Releases**.
+> 📂 **What is in this repository right now:** the documentation (EN/ES), the update manifest, Bease's own **source code** (MIT) and the small manifest/license files of third-party components. The heavy payloads — Menyoo (~70 MB), embedded Python, `vendor\` libraries, `Bease-v0.3.7.zip` (~151 MB) and the future `Bease.exe` — are **not stored in git** (GitHub rejects files over 100 MB); they are distributed through **GitHub Releases**.
 
 ### 🛡️ Opening the unsigned `.exe`
 
@@ -56,9 +58,9 @@ Code signing only proves who the publisher is; it does **not** guarantee there i
 
 - **OS:** Windows 10 or 11 64-bit (x64). Windows 7/8/8.1 and 32-bit are not supported.
 - **UI runtime:** WebView2 (comes with Windows 11 and up-to-date Windows 10); if missing, Bease opens with Edge or Chrome in app mode.
-- **GPU:** DirectX 12 with mesh shaders; VODKA asks for at least **NVIDIA RTX or AMD Radeon RX 6000+ (RDNA 2+)** with **8 GB or more VRAM** (NVIDIA RTX is the tested configuration).
+- **GPU:** DirectX 12 with mesh shaders; you need at least **NVIDIA RTX or AMD Radeon RX 6000+ (RDNA 2+)** with **8 GB or more VRAM** (NVIDIA RTX is the tested configuration).
 - **RAM:** 16 GB minimum recommended; 32 GB is ideal.
-- **Disk:** room for Bease (≈875 MB uncompressed with the full VODKA payload) + the game + saves and mods.
+- **Disk:** room for Bease + the launcher you install + the game + saves and mods.
 - **Permissions:** no administrator rights needed.
 - **Game:** Bease does **not** include any game files; use your own copy of the game.
 
@@ -85,7 +87,7 @@ Screenshots of the **0.4.0** UI taken in sandbox tests (simulated data, no perso
 ## ✨ What Bease does
 
 ### 🏠 Home (Inicio)
-- Launches **VODKA** with the **Series X** or **Series S** profile, stops it and shows live status: base fps, presented fps, VRAM, headroom, water reflections, DLSS and active profile.
+- Launches your game (an already installed VODKA copy keeps working) with the **Series X** or **Series S** profile, stops it and shows live status: base fps, presented fps, VRAM, headroom, water reflections, DLSS and active profile.
 - **"Your PC and estimated performance"** card: detects GPU, VRAM, CPU, RAM and display, and estimates fps per profile at 1080p, 1440p and 4K.
 - Recommended profiles ready to apply in one click (with a backup of `settings.ini`): Series X, Series S, Series X optimized, Series X ultra quality, Ultra performance, Series S stock.
 - **Online** launch with Menyoo DX12 (mandatory to play online) and a **stop game** button.
@@ -127,8 +129,8 @@ Screenshots of the **0.4.0** UI taken in sandbox tests (simulated data, no perso
 - **Save games**: export to ZIP, import with an automatic backup of the current saves and open the folder.
 
 ### 📰 News (Novedades)
-- Update checks for **Bease** and **VODKA** from the GitHub manifest.
-- Built-in changelog and **VODKA included**: install or repair VODKA 0.7.7 with the Bease overlay, runtimes and Series X / Series S launchers from Bease.
+- Update checks for **Bease** from the GitHub manifest.
+- Built-in changelog. Launchers (Larp More Better, Tequila, VIctory Bogdy) are installed from the **Launchers** page.
 
 ### 🎨 Look and feel
 - Themes: **Light** and **Dark** (slate with emboss and bloom), plus **Bubblegum pink** and **Lime green** in the current round.
@@ -141,7 +143,6 @@ Screenshots of the **0.4.0** UI taken in sandbox tests (simulated data, no perso
 - **Send a tip**: direct button to Ko-fi (optional) → https://ko-fi.com/S2P42COIXY
 - **Export logs** to a ZIP in `Documentos\Bease exportaciones` (logs, settings, launchers, preferences, system summary).
 - **Optional question** on the 4th/5th launch ("Are you enjoying Bease?") with an anonymous vote: it only adds 1 to a counter and sends no personal data.
-- The whole VODKA overlay keeps its **2 themes (white / black) with blue text and accents**, no orange; multicolor only appears in the VRAM debug view (F9).
 
 ---
 
@@ -157,16 +158,16 @@ Screenshots of the **0.4.0** UI taken in sandbox tests (simulated data, no perso
 │  │  or Edge/Chrome app    │      │  + bease_modsweb.py    │  │
 │  └────────────────────────┘      └───────────┬────────────┘  │
 │                                              │               │
-│              ┌───────────────────────────────┼───────────┐   │
-│              ▼               ▼               ▼           ▼   │
-│        VODKA 0.7.7      Menyoo DX12     Menyoo Online   Local│
-│        (payload +      4.3.1 (mods)     4.3.1 (rooms)   data │
-│         overlay)                                   (%LOCALAPPDATA%\Bease)│
+│                      ┌───────────────┬───────┴───────┐       │
+│                      ▼               ▼               ▼       │
+│                 Menyoo DX12     Menyoo Online      Local     │
+│                 4.3.1 (mods)    4.3.1 (rooms)      data      │
+│                                     (%LOCALAPPDATA%\Bease)   │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 - **Bease (app):** local backend in **Python 3.13 (stdlib only)** with its own HTTP server; frontend in **HTML + CSS + JS** with no frameworks and no CDN; window via **pywebview / WebView2** (Edge/Chrome app-mode fallback). User data lives in `%LOCALAPPDATA%\Bease` (preferences, config, backups), never touching `vodka.exe`.
-- **VODKA 0.7.7 (current engine):** D3D12 compatibility layer; Bease bundles the payload with runtimes (DLSS, FSR, MFG, Streamline, D3D12…) and a `vodka.exe` recompiled with the Bease overlay (build 10: two white/black themes, blue text and accents, zero orange). License **GPL-3.0-or-later**; modified files and sources are under `vodka\fuente` and `vodka\LICENSE` inside the package.
+- **VODKA:** withdrawn for copyright (DMCA); it can no longer be downloaded and Bease does not distribute it. Other launchers are installed from the **Launchers** page.
 - **Tequila v0.4.1 → Bease (in progress):** adopting the **Tequila v0.4.1** engine (D3D12 runtime + its own launcher, GPL-3.0-or-later), renamed and redesigned as Bease, keeping everything from Bease. It includes:
   - 🎨 New appearance model: **mode** Light / Dark × **UI color** Pink (`#f26bd0`) / Green (`#83ff1f`) / Blue (default).
   - 🧩 **New icons** per color and mode (local SVGs, same visual language).
@@ -221,7 +222,7 @@ Verified on the development machine with **Bease's real estimator** (`hardware_r
 
 ## 🗺️ Roadmap
 
-- ✅ **v0.3.7** — VODKA included with Bease overlay, Mods, wizard, dark theme, estimated performance, Series X/S profiles, saves, Backups.
+- ✅ **v0.3.7** — Mods, wizard, dark theme, estimated performance, Series X/S profiles, saves, Backups.
 - ✅ **v0.4.0** — per-room cheats toggle, recommended fixes in the troubleshooter, friend nicknames synced with Menyoo, Bease notifications, Bease-style Menyoo menu.
 - ✅ **Online and Friends** — Menyoo Online, Discord accounts, rooms, Bease friends (`bease1.…`), invites, installable Menyoo DX12, web mods, Ko-fi.
 - ✅ **"siguientes-cambios" round** — launcher steps without green/orange, pink/green themes, 60 fps particles, Monitor warnings and troubleshooter, Suggestions button, install file/folder/ZIP mods, export and migrate configuration, invite friends.
@@ -251,7 +252,6 @@ BEASE AUTO/ (repository root)
 ├─ f10_catalog.json          ← F10 settings catalog metadata (VODKA 0.7.7)
 ├─ changelog.json, VERSION, update_config.json, Abrir Bease.cmd, LEEME.txt
 ├─ online/                   ← Menyoo Online 4.3.1 docs, MIT license and Lua sample resources (server binary in Releases)
-├─ vodka/                    ← VODKA 0.7.7 LICENSE, licenses, runtime script and modified overlay source (vodka/fuente/); binaries in Releases
 ├─ menyoo/manifest.json      ← Menyoo DX12 4.3.1 manifest (payload in Releases)
 ├─ version.json              ← update manifest read by Bease
 ├─ .gitignore / .gitattributes
@@ -276,10 +276,10 @@ BEASE AUTO/ (repository root)
 Bease would not be possible without the work of many people. Full list and licenses in [`CREDITS.md`](CREDITS.md).
 
 - 🧊 **Bease** — idea, product and maintenance: **hgsx-frame**. Assisted and orchestrated development by **Klaude** (boss **Xai** + 4 **wai** engines), built with **OpenCode** and **DeepSeek V4.1 Flash**.
-- 🍾 **VODKA 0.7.7** — by **skuza** ([skuza-oss/vodka](https://github.com/skuza-oss/vodka), fork of [larpcity/larp](https://github.com/larpcity/larp)), GPL-3.0-or-later. Bease overlay recompiled by the Bease project; modified sources and license in the package (`vodka/fuente`, `vodka/LICENSE`). Community: [Fluxer](https://fluxer.gg/KWtkSeP9) · [Ko-fi](https://ko-fi.com/skuza).
-- 🌵 **Tequila v0.4.1** — by **recompdev** and **Xmarc**, GPL-3.0-or-later, on top of VODKA (`skuza-oss/vodka`), with improvements from **larp-more-better (LMB)**, **Whiskey** (nerofrizzy), **D3D12MA** (AMD, MIT), **VI-Ultrawide** (outcome), **LarpCity**, **deebsy**, **SASKOMANDO**, **wh0am-i**, **lobomfz**, **@ddxsuperman**, **tomk134** and community testers. Community: [Fluxer](https://fluxer.gg/bRXXJq3X) · [Buy Me a Coffee](https://buymeacoffee.com/recompdev).
+- 🍾 **VODKA** — by **skuza** (fork of larpcity/larp), GPL-3.0-or-later. Withdrawn; Bease no longer distributes it.
+- 🌵 **Tequila v0.4.1** — by **recompdev** and **Xmarc**, GPL-3.0-or-later, on top of VODKA, with improvements from **larp-more-better (LMB)**, **Whiskey** (nerofrizzy), **D3D12MA** (AMD, MIT), **VI-Ultrawide** (outcome), **LarpCity**, **deebsy**, **SASKOMANDO**, **wh0am-i**, **lobomfz**, **@ddxsuperman**, **tomk134** and community testers. Community: [Fluxer](https://fluxer.gg/bRXXJq3X) · [Buy Me a Coffee](https://buymeacoffee.com/recompdev).
 - 🎮 **Menyoo DX12 4.3.1** and **Menyoo Online 4.3.1** — original Menyoo from the community (MAFINS); Menyoo Online © 2026 **joeplenty**, MIT. Menyoo Online Discord: https://discord.gg/P5yrCNCDFT.
-- 🐍 **Python 3.13** (PSF), **pywebview 6.2.1**, **Bottle 0.13.5**, **pythonnet 3.2.1**, **cffi 2.1.1**, **WebView2 / Microsoft Edge**, and third-party runtimes (NVIDIA DLSS/Streamline/Reflex, AMD FSR/FidelityFX, Intel XeSS, SDL3, MFG-Unlocker by dashdogy) under their own licenses.
+- 🐍 **Python 3.13** (PSF), **pywebview 6.2.1**, **Bottle 0.13.5**, **pythonnet 3.2.1**, **cffi 2.1.1**, **WebView2 / Microsoft Edge**, under their own licenses.
 - 💬 **Community** — everyone who tests, reports and shares mods and settings.
 
 ---
@@ -287,7 +287,7 @@ Bease would not be possible without the work of many people. Full list and licen
 ## ⚖️ License and notices
 
 - **Bease's own code and documentation:** **MIT** license (see [`LICENSE`](LICENSE)). **Free**, no payments and no ads.
-- **Third-party components:** keep their original licenses. **VODKA** and **Tequila** are **GPL-3.0-or-later**; **Menyoo Online** is **MIT**; libraries and runtimes have their own licenses (see [`CREDITS.md`](CREDITS.md)). When Bease distributes modified VODKA/Tequila binaries, it publishes their license and access to the corresponding source code alongside them.
+- **Third-party components:** keep their original licenses. **VODKA** and **Tequila** are **GPL-3.0-or-later**; **Menyoo Online** is **MIT**; libraries and runtimes have their own licenses (see [`CREDITS.md`](CREDITS.md)). When Bease distributes modified Tequila binaries, it publishes their license and access to the corresponding source code alongside them.
 - **No game files:** this repository and Bease packages **do not contain** proprietary game files, code, assets, saves or SDKs. You need your own copy of the game.
 - **Trademarks:** Bease is not affiliated with the game's developers or publishers, NVIDIA, AMD, Intel or Microsoft. All trademarks belong to their owners.
 - **Use:** at your own risk. Respect the laws and terms that apply to you.
