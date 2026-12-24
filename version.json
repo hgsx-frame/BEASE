@@ -1,9 +1,17 @@
 {
-  "version": "0.6.30",
+  "version": "0.6.31",
   "date": "2026-12-23",
-  "notes": "Iconos del mando y vuelta al launcher al cerrar el juego.",
+  "notes": "Hotfix: sobrescribir perfiles guardados.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.31",
+      "date": "2026-12-23",
+      "title": "Hotfix: sobrescribir perfiles guardados",
+      "changes": [
+        "Cada perfil guardado tiene un botón con una flecha circular para sobrescribirlo con tus ajustes actuales, por ejemplo después de cambiar cosas con F10."
+      ]
+    },
     {
       "version": "0.6.30",
       "date": "2026-12-23",
@@ -707,6 +715,14 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.31",
+      "date": "2026-12-23",
+      "title": "Hotfix: overwrite saved profiles",
+      "changes": [
+        "Each saved profile has a circular-arrow button to overwrite it with your current settings, for example after changing things with F10."
+      ]
+    },
     {
       "version": "0.6.30",
       "date": "2026-12-23",

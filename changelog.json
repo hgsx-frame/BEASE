@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.31",
+    "date": "2026-12-23",
+    "title": "Hotfix: sobrescribir perfiles guardados",
+    "changes": [
+      "Cada perfil guardado tiene un botón con una flecha circular para sobrescribirlo con tus ajustes actuales, por ejemplo después de cambiar cosas con F10."
+    ]
+  },
+  {
     "version": "0.6.30",
     "date": "2026-12-23",
     "title": "Iconos del mando y vuelta al launcher al cerrar el juego",

@@ -333,7 +333,7 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.30';
+      const v = (state && state.version) ? state.version : '0.6.31';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
@@ -1093,7 +1093,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.30' : 'Bease · VODKA Control 0.6.30';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.31' : 'Bease · VODKA Control 0.6.31';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -2894,7 +2894,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.30';
+    const curB = (state && state.version) || (check && check.current) || '0.6.31';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');
@@ -4505,6 +4505,7 @@
 
   // perfiles en Inicio: aplicar, renombrar y borrar desde el mismo desplegable
   const ICON_PENCIL = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 2.5 2.5"/></svg>';
+  const ICON_OVERWRITE = '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 3.5V9h-5.5"/></svg>';
   const ICON_TRASH = '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>';
   let profileDrawn = '';
   function setProfileMenu(open) {
@@ -4535,6 +4536,7 @@
       return '<li class="profile-row' + (on ? ' active' : '') + '">' +
         '<button type="button" class="profile-apply" data-profile="apply" data-config-id="' + id + '" data-sfx="click" title="' + escapeHtml(customConfigMetaText(c)) + '"' + (running ? ' disabled' : '') + '>' +
         '<i aria-hidden="true">' + (on ? '✓' : '') + '</i><span data-no-i18n>' + escapeHtml(String(c.name || '')) + '</span></button>' +
+        '<button type="button" class="profile-icon" data-profile="overwrite" data-config-id="' + id + '" data-sfx="click" title="' + escapeHtml(t('Sobrescribir con los ajustes actuales')) + '" aria-label="' + escapeHtml(t('Sobrescribir con los ajustes actuales')) + '">' + ICON_OVERWRITE + '</button>' +
         '<button type="button" class="profile-icon" data-profile="rename" data-config-id="' + id + '" data-sfx="click" title="' + escapeHtml(t('Renombrar')) + '" aria-label="' + escapeHtml(t('Renombrar')) + '">' + ICON_PENCIL + '</button>' +
         '<button type="button" class="profile-icon danger" data-profile="delete" data-config-id="' + id + '" data-sfx="click" title="' + escapeHtml(t('Eliminar')) + '" aria-label="' + escapeHtml(t('Eliminar')) + '">' + ICON_TRASH + '</button>' +
         '</li>';
@@ -4623,6 +4625,30 @@
     }
   }
 
+  function overwriteCustomConfig(id) {
+    const target = customConfigById(id);
+    if (!target) return;
+    openModal({
+      title: '¿Sobrescribir la configuración «' + String(target.name || '') + '»?',
+      text: 'Se cambiará lo que tenía guardado por tus ajustes actuales.',
+      confirm: 'Sobrescribir',
+      cancel: 'Cancelar',
+      onConfirm: async () => {
+        const r = await api('/api/custom_configs', 'POST', { action: 'overwrite', id: target.id });
+        if (r && r.ok) {
+          if (Array.isArray(r.configs)) customConfigs = r.configs;
+          if (r.active) customActive = r.active;
+          renderCustomConfigs();
+          toast(r.message || 'Configuración guardada.', 'good');
+          sfx('save');
+        } else {
+          toast((r && r.error) || 'No se pudo guardar la configuración.', 'bad');
+          sfx('error');
+        }
+      },
+    });
+  }
+
   function deleteCustomConfig(id) {
     const target = customConfigById(id);
     if (!target) return;
@@ -4689,6 +4715,7 @@
         const action = btn.dataset.profile, id = btn.dataset.configId;
         setProfileMenu(false);
         if (action === 'apply') applyCustomConfig(id);
+        else if (action === 'overwrite') overwriteCustomConfig(id);
         else if (action === 'rename') openCustomConfigModal('rename', id);
         else if (action === 'delete') deleteCustomConfig(id);
       });

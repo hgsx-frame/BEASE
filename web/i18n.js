@@ -1142,6 +1142,9 @@
  "Mi configuración": "My configuration",
  "Aplicar": "Apply",
  "Renombrar": "Rename",
+ "Sobrescribir": "Overwrite",
+ "Sobrescribir con los ajustes actuales": "Overwrite with the current settings",
+ "Se cambiará lo que tenía guardado por tus ajustes actuales.": "What it had saved will be replaced with your current settings.",
  "Eliminar": "Delete",
  "Aplicar configuración": "Apply configuration",
  "Aún no tienes configuraciones guardadas. Pulsa «Guardar configuración actual» para crear la primera.": "You don't have any saved configurations yet. Click “Save current configuration” to create the first one.",
@@ -2071,6 +2074,7 @@
     [new RegExp("^1 ajuste$", ""), "1 setting"],
     [new RegExp("^(\\d+) ajustes$", ""), "$1 settings"],
     [new RegExp("^¿Eliminar la configuración «(.+)»\\?$", ""), "Delete configuration \"$1\"?"],
+    [new RegExp("^¿Sobrescribir la configuración «(.+)»\\?$", ""), "Overwrite configuration \"$1\"?"],
     [new RegExp("^¿Aplicar la configuración «(.+)»\\?$", ""), "Apply configuration \"$1\"?"],
     [new RegExp("^Mi configuración (\\d+)$", ""), "My configuration $1"],
     [new RegExp("^Ajuste no permitido: (.+)$", ""), "Setting not allowed: $1"],
@@ -2170,7 +2174,7 @@
     [new RegExp("^(.+) y (\\d+) más$"), "$1 and $2 more"],
     [new RegExp("^(.+) · buena partida$"), "$1 · good game"]
   ];
-  var TITLES = { es: 'Bease · VODKA Control 0.6.30', en: 'Bease · VODKA Control 0.6.30' };
+  var TITLES = { es: 'Bease · VODKA Control 0.6.31', en: 'Bease · VODKA Control 0.6.31' };
 
   var ATTRS = ['title', 'placeholder', 'aria-label', 'alt'];
   var SKIP_CLOSEST = 'script, style, textarea, code, pre, [data-no-i18n], [contenteditable="true"]';

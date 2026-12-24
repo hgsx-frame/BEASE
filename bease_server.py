@@ -2444,7 +2444,7 @@ def custom_configs_action(data: object) -> tuple[int, dict]:
     if not isinstance(data, dict):
         data = {}
     action = data.get("action")
-    if action not in ("create", "rename", "delete", "apply"):
+    if action not in ("create", "overwrite", "rename", "delete", "apply"):
         return 400, {"ok": False, "error": _t("Acción no válida.", "Invalid action.")}
 
     if action == "create":
@@ -2480,6 +2480,34 @@ def custom_configs_action(data: object) -> tuple[int, dict]:
                 "config": public,
                 "configs": [_public_custom_config(item) for item in configs],
                 "message": _t("Configuración guardada.", "Configuration saved."),
+            }
+
+    if action == "overwrite":  # guarda los ajustes actuales encima de un perfil que ya existe
+        cid, err = _require_custom_config_id(data)
+        if err:
+            return 400, {"ok": False, "error": err}
+        with _STATE_LOCK:
+            configs = _load_custom_configs()
+            cfg = next((item for item in configs if item.get("id") == cid), None)
+            if cfg is None:
+                return 404, {"ok": False, "error": _t("No se encontró la configuración.",
+                                                      "Configuration not found.")}
+            current = read_settings() if os.path.isfile(SETTINGS) else {}
+            valid = {k: v for k, v in current.items() if _is_valid_setting_value(k, v)}
+            if not valid:
+                return 400, {"ok": False, "error": _t(
+                    "No hay ajustes válidos en settings.ini para guardar.",
+                    "There are no valid settings in settings.ini to save.")}
+            cfg["settings"] = valid
+            cfg["updated_at"] = _custom_now()
+            _save_custom_configs(configs)
+            _note_custom_active(cid)
+            return 200, {
+                "ok": True,
+                "config": _public_custom_config(cfg),
+                "configs": [_public_custom_config(item) for item in configs],
+                "active": {"id": cid, "modified": False},
+                "message": _t("Perfil sobrescrito con los ajustes actuales.", "Profile overwritten with the current settings."),
             }
 
     if action == "rename":
@@ -8311,7 +8339,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.30"
+    server_version = "Bease/0.6.31"
 
     def log_message(self, fmt, *args):  # silencio
         return

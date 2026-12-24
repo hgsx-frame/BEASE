@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.31",
+    "date": "2026-12-23",
+    "title": "Hotfix: overwrite saved profiles",
+    "changes": [
+      "Each saved profile has a circular-arrow button to overwrite it with your current settings, for example after changing things with F10."
+    ]
+  },
+  {
     "version": "0.6.30",
     "date": "2026-12-23",
     "title": "Controller icons and back to the launcher when the game closes",
