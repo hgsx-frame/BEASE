@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.29",
+    "date": "2026-12-23",
+    "title": "Bease con mando: Xbox y PlayStation 5",
+    "changes": [
+      "Stick izquierdo y cruceta para moverte por los menús; stick derecho como ratón virtual.",
+      "A/✕ pulsa, B/○ vuelve atrás o cierra, LB y RB cambian de pestaña, LT y RT desplazan, Y/△ busca, Start señala Jugar.",
+      "Teclado en pantalla para escribir. Las flechas del teclado también mueven la selección."
+    ]
+  },
+  {
     "version": "0.6.28",
     "date": "2026-12-23",
     "title": "Cursor de Windows con tu tamaño, brillo y efecto al pasar",

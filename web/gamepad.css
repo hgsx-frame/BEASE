@@ -1,0 +1,23 @@
+/* Mando: anillo de foco, ratón virtual, teclado en pantalla y ayuda. */
+.gp-focus, .gp-hover { outline: 3px solid rgb(var(--accent-rgb, 56, 189, 248)) !important; outline-offset: 2px; }
+.gp-hover { filter: brightness(1.12); }
+.gp-cursor { position: fixed; left: 0; top: 0; z-index: 2147483500; pointer-events: none; margin: -2px 0 0 -3px; }
+.gp-cursor[hidden] { display: none; }
+.gp-cursor path { fill: rgb(var(--accent-rgb, 56, 189, 248)); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; }
+.gp-osk {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 2147483000; width: min(620px, calc(100vw - 24px));
+  padding: 12px; box-sizing: border-box; border-radius: 18px; background: #14161c; color: #fff;
+  border: 1px solid rgba(255, 255, 255, .14); box-shadow: 0 18px 60px rgba(0, 0, 0, .55);
+}
+.gp-osk[hidden] { display: none; }
+.gp-osk-text { min-height: 22px; margin-bottom: 8px; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, .08); overflow: hidden; white-space: nowrap; direction: rtl; text-align: left; }
+.gp-osk-row { display: flex; gap: 6px; margin-top: 6px; }
+.gp-osk-row button { flex: 1; height: 38px; border: 0; border-radius: 9px; background: rgba(255, 255, 255, .11); color: inherit; font: 600 15px/1 inherit; cursor: pointer; }
+.gp-osk-row button.wide { flex: 2; }
+.gp-osk-row button.wider { flex: 4; }
+.gp-hint {
+  position: fixed; left: 50%; bottom: 8px; transform: translate(-50%, 8px); z-index: 2147482000; max-width: calc(100vw - 24px);
+  padding: 8px 16px; border-radius: 999px; background: rgba(12, 14, 20, .94); color: #fff; font-size: 12.5px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s;
+}
+.gp-hint.show { opacity: 1; transform: translate(-50%, 0); }

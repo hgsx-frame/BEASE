@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.29",
+    "date": "2026-12-23",
+    "title": "Bease with a controller: Xbox and PlayStation 5",
+    "changes": [
+      "Left stick and D-pad move through menus; right stick is a virtual mouse.",
+      "A/✕ selects, B/○ goes back or closes, LB/RB switch tabs, LT/RT scroll, Y/△ searches, Start highlights Play.",
+      "On-screen keyboard for typing. Keyboard arrows also move the selection."
+    ]
+  },
+  {
     "version": "0.6.28",
     "date": "2026-12-23",
     "title": "Windows cursor with your size, glow and hover effect",
