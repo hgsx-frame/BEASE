@@ -3054,7 +3054,49 @@ def sync_menu() -> None:
         pass
 
 
+# Lo pone Bease.py: trae la ventana al frente cuando se cierra el juego que se lanzo desde aqui.
+ON_GAME_CLOSED = None
+_RETURN_WATCH = 0
+
+
+def watch_return(wait_start: float = 1800.0, every: float = 2.0) -> threading.Thread:
+    """Espera a que el juego arranque y despues se cierre; entonces avisa a la ventana."""
+    global _RETURN_WATCH
+    _RETURN_WATCH += 1
+    mine = _RETURN_WATCH
+
+    def run():
+        deadline = time.monotonic() + wait_start
+        seen, gone = False, 0
+        while mine == _RETURN_WATCH:
+            try:
+                if _game_in_session():
+                    seen, gone = True, 0
+                elif seen:
+                    gone += 1
+                    if gone >= 3:  # un reinicio del motor no cuenta como cierre
+                        if ON_GAME_CLOSED is not None:
+                            ON_GAME_CLOSED()
+                        return
+                elif time.monotonic() > deadline:
+                    return
+            except Exception:  # noqa: BLE001
+                return
+            time.sleep(every)
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    return thread
+
+
 def launch_game(console: object = "x", cheats: bool | None = None, mod: str = "") -> tuple[bool, str]:
+    ok, msg = _launch_game(console, cheats, mod)
+    if ok and ON_GAME_CLOSED is not None:
+        watch_return()
+    return ok, msg
+
+
+def _launch_game(console: object = "x", cheats: bool | None = None, mod: str = "") -> tuple[bool, str]:
     console = str(console if console is not None and str(console).strip() else "x").strip().lower()
     if console not in ("x", "s", "ps5"):
         return False, _t("Perfil no válido.", "Invalid profile.")
@@ -8269,7 +8311,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.29"
+    server_version = "Bease/0.6.30"
 
     def log_message(self, fmt, *args):  # silencio
         return

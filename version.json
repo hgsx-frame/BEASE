@@ -1,9 +1,19 @@
 {
-  "version": "0.6.29",
+  "version": "0.6.30",
   "date": "2026-12-23",
-  "notes": "Bease con mando: Xbox y PlayStation 5.",
+  "notes": "Iconos del mando y vuelta al launcher al cerrar el juego.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.30",
+      "date": "2026-12-23",
+      "title": "Iconos del mando y vuelta al launcher al cerrar el juego",
+      "changes": [
+        "Bease detecta si usas mando de Xbox o DualSense y pone sus botones junto a la lupa, las pestañas, Jugar y la opción elegida.",
+        "Al cerrar un juego lanzado desde Bease, el launcher vuelve a ponerse en pantalla.",
+        "Arreglos del mando: pantalla de lanzamiento, pulsaciones al volver del juego, selector de color con teclado, botón atrás y búsqueda."
+      ]
+    },
     {
       "version": "0.6.29",
       "date": "2026-12-23",
@@ -697,6 +707,16 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.30",
+      "date": "2026-12-23",
+      "title": "Controller icons and back to the launcher when the game closes",
+      "changes": [
+        "Bease detects Xbox or DualSense and shows its buttons next to search, tabs, Play and the selected item.",
+        "When a game launched from Bease closes, the launcher comes back to the screen.",
+        "Controller fixes: launch screen, presses when returning from the game, colour picker with keyboard, back button and search."
+      ]
+    },
     {
       "version": "0.6.29",
       "date": "2026-12-23",

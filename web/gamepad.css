@@ -21,3 +21,12 @@
   overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s;
 }
 .gp-hint.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* iconos del mando junto a lo que manejan */
+.gp-badges { position: fixed; inset: 0; z-index: 2147483100; pointer-events: none; }
+.gp-badges span { position: absolute; left: 0; top: 0; display: block; line-height: 0; filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5)); }
+.gp-badges svg { width: 24px; height: 24px; }
+.gp-badges svg.wide, .gp-hint svg.wide { width: 30px; }
+.gp-hint { display: flex; align-items: center; gap: 14px; }
+.gp-hint span { display: inline-flex; align-items: center; gap: 4px; }
+.gp-hint svg { width: 20px; height: 20px; }

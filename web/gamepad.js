@@ -5,7 +5,9 @@
   const DEAD = 0.22, CURSOR_SPEED = 1100, REPEAT_FIRST = 380, REPEAT_NEXT = 120;
   const FOCUSABLE = 'button,a[href],input:not([type="hidden"]),select,textarea,summary,[role="button"],[role="tab"],[role="option"],[role="switch"],[tabindex]:not([tabindex="-1"]),label.switch,.gp-target';
   // la capa abierta de más arriba se queda con el mando
-  const LAYERS = ['.gp-osk:not([hidden])', '.cpick:not([hidden])', '#ddMenu.open', '#ddMenu[aria-hidden="false"]', '.modal.show', '.wizard.show', '.curdlg:not([hidden])', '#ambPop[aria-hidden="false"]'];
+  const LAYERS = ['.gp-osk:not([hidden])', '#launchVeil.show', '.cpick:not([hidden])', '#ddMenu.open', '#ddMenu[aria-hidden="false"]', '.modal.show', '.wizard.show', '.curdlg:not([hidden])', '#ambPop[aria-hidden="false"]'];
+  const CLOSERS = '[data-close],.modal-close,.mw-modal-close,#modalCancel,#ambClose,#wizSkip,.curdlg-close,#fbClose,#helperClose,#visualFixClose,#updPopLater,#launchSkip,[aria-label="Cerrar"]';
+  let blind = false;  // tras volver a la ventana, lo que ya estaba pulsado no cuenta
   const en = () => document.documentElement.lang === 'en';
   const T = (es, english) => (en() ? english : es);
   const $ = s => document.querySelector(s);
@@ -130,7 +132,6 @@
     if (hovered && hovered.isConnected) fire(hovered, 'pointerout', { relatedTarget: el });
     hovered = el;
     fire(el, 'pointerover');
-    fire(el, 'pointermove');
   }
   function showCursor(on) {
     if (!cursor) return;
@@ -164,6 +165,7 @@
     if (!el) { move(0, 1); return; }
     if (mode === 'focus') { const c = centre(el); point.x = c.x; point.y = c.y; }
     pressedOn = el;
+    if (osk && osk.contains(el)) return;  // sin pointerdown: cerraría el selector de color que hay detrás
     fire(el, 'pointerdown', { button: 0, buttons: 1 });
     fire(el, 'mousedown', { button: 0, buttons: 1 });
   }
@@ -172,8 +174,10 @@
     pressedOn = null;
     if (!el || !el.isConnected) return;
     const end = mode === 'cursor' ? under() : el;
-    fire(end, 'pointerup', { button: 0 });
-    fire(end, 'mouseup', { button: 0 });
+    if (!(osk && osk.contains(el))) {
+      fire(end, 'pointerup', { button: 0 });
+      fire(end, 'mouseup', { button: 0 });
+    }
     if (end !== el && !el.contains(end)) return;  // era un arrastre, no un clic
     const field = el.closest('textarea,input,select');
     if (textField(field)) { openKeyboard(field); return; }
@@ -190,7 +194,7 @@
       esc();
       setTimeout(() => {  // lo que no cierre con Escape, con su botón de cerrar o cancelar
         if (layer() !== before || !before.getClientRects().length) return;
-        const close = before.querySelector('[data-close],.modal-close,#modalCancel,#ambClose,#wizClose,.curdlg-x,[aria-label="Cerrar"]');
+        const close = before.querySelector(CLOSERS);
         if (close) close.click();
       }, 120);
       return;
@@ -269,18 +273,97 @@
     row.className = 'gp-osk-row';
     key(row, T('Mayús', 'Shift'), () => { shift = !shift; paintKeyboard(); }, 'wide');
     key(row, T('Espacio', 'Space'), () => write(' '), 'wider');
-    key(row, T('Borrar', 'Delete'), () => write('', true), 'wide');
-    key(row, T('Listo', 'Done'), () => {
+    key(row, T('Borrar', 'Delete'), () => write('', true), 'wide').dataset.key = 'erase';
+    const done = key(row, T('Listo', 'Done'), () => {
       const f = oskTarget;
       closeKeyboard();
+      if (f && f.id === 'searchInput') {  // no saltar al primer resultado: que se elija
+        const first = document.querySelector('#searchList .search-item');
+        if (first) setFocus(first, true);
+        return;
+      }
       if (f) f.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
     }, 'wide');
+    done.dataset.key = 'done';
     osk.appendChild(row);
     document.body.appendChild(osk);
   }
 
-  // ------------------------------------------------------------------ ayuda según el mando
-  const isPlayStation = id => /054c|dualsense|dualshock|playstation|wireless controller/i.test(id || '');
+  // ------------------------------------------------------------------ iconos según el mando
+  // «Xbox Wireless Controller» también contiene «Wireless Controller»: Xbox se descarta primero
+  const isPlayStation = id => !/xbox|xinput|045e/i.test(id || '') && /054c|dualsense|dualshock|playstation|wireless controller/i.test(id || '');
+  let family = 'xbox', using = false, badges = null, badgeAt = 0;
+  const disc = body => '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" style="fill:#171a21;stroke:rgba(255,255,255,.35);stroke-width:1"/>' + body + '</svg>';
+  const line = (colour, d) => disc('<path d="' + d + '" style="fill:none;stroke:' + colour + ';stroke-width:2;stroke-linecap:round;stroke-linejoin:round"/>');
+  const letter = (colour, ch) => disc('<text x="12" y="16.4" text-anchor="middle" style="font:800 12.5px Segoe UI,sans-serif;stroke:none;fill:' + colour + '">' + ch + '</text>');
+  const shoulder = text => '<svg viewBox="0 0 32 24" class="wide" aria-hidden="true"><rect x="1" y="3" width="30" height="18" rx="7" style="fill:#171a21;stroke:rgba(255,255,255,.35);stroke-width:1"/><text x="16" y="16" text-anchor="middle" style="font:800 10.5px Segoe UI,sans-serif;stroke:none;fill:#fff">' + text + '</text></svg>';
+  const GLYPHS = {
+    ps: {
+      a: line('#7aa2ff', 'M8 8l8 8M16 8l-8 8'), b: line('#ff6b6b', 'M12 6.5a5.5 5.5 0 1 0 .01 0z'),
+      x: line('#e58bd0', 'M7.5 7.5h9v9h-9z'), y: line('#3fd0a4', 'M12 6l6 10.5H6z'),
+      lb: shoulder('L1'), rb: shoulder('R1'), lt: shoulder('L2'), rt: shoulder('R2'), start: line('#fff', 'M8 9h8M8 12h8M8 15h8'),
+    },
+    xbox: {
+      a: letter('#8bd04a', 'A'), b: letter('#ff5f57', 'B'), x: letter('#4aa3ff', 'X'), y: letter('#ffc531', 'Y'),
+      lb: shoulder('LB'), rb: shoulder('RB'), lt: shoulder('LT'), rt: shoulder('RT'), start: line('#fff', 'M8 9h8M8 12h8M8 15h8'),
+    },
+  };
+  const glyph = name => GLYPHS[family][name];
+
+  function setFamily(id) {
+    const next = isPlayStation(id) ? 'ps' : 'xbox';
+    if (next !== family && badges) badges.textContent = '';
+    family = next;
+  }
+  function onTop(el) {  // no se marca lo que queda tapado por una ventana
+    const c = centre(el);
+    const hit = document.elementFromPoint(c.x, c.y);
+    return !!hit && (el === hit || el.contains(hit) || hit.contains(el));
+  }
+  function wanted() {
+    const list = [];
+    const add = (name, el, fx, fy) => { if (el && visible(el) && onTop(el)) list.push([name, el, fx, fy]); };
+    const scope = layer();
+    if (scope === document.body) {
+      add('y', $('#searchBtn'), 1, 1);
+      add('start', $('#btnLaunch'), 1, 0);
+      const tabs = Array.from(document.querySelectorAll('#tabs [role="tab"], #tabs .tab')).filter(visible);
+      if (tabs.length > 1) {
+        const first = tabs[0], end = tabs[tabs.length - 1];
+        const column = end.getBoundingClientRect().top > first.getBoundingClientRect().bottom;
+        add('lb', first, column ? 1 : 0, 0);
+        add('rb', end, 1, column ? 1 : 0);
+      }
+    } else if (scope === osk) {
+      add('x', osk.querySelector('[data-key="erase"]'), 1, 0);
+      add('b', osk.querySelector('[data-key="done"]'), 1, 0);
+    } else {
+      add('b', scope.querySelector(CLOSERS), 1, 0);
+    }
+    const at = current();
+    if (at && mode === 'focus') add('a', at, 1, 1);
+    return list;
+  }
+  function paintBadges() {
+    if (!badges) {
+      badges = document.createElement('div');
+      badges.className = 'gp-badges';
+      badges.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(badges);
+    }
+    const list = using ? wanted() : [];
+    while (badges.children.length > list.length) badges.lastChild.remove();
+    list.forEach(([name, el, fx, fy], i) => {
+      let node = badges.children[i];
+      if (!node) node = badges.appendChild(document.createElement('span'));
+      if (node.dataset.name !== name || !node.firstChild) { node.dataset.name = name; node.innerHTML = glyph(name); }
+      const r = el.getBoundingClientRect();
+      const x = Math.min(window.innerWidth - 16, Math.max(16, r.left + r.width * fx));
+      const y = Math.min(window.innerHeight - 14, Math.max(14, r.top + r.height * fy));
+      node.style.transform = 'translate(' + x + 'px,' + y + 'px) translate(-50%,-50%)';
+    });
+  }
+
   function showHint(id) {
     if (!hint) {
       hint = document.createElement('div');
@@ -288,10 +371,10 @@
       hint.setAttribute('role', 'status');
       document.body.appendChild(hint);
     }
-    const ps = isPlayStation(id);
-    const [a, b, y, lb, rb, lt, rt] = ps ? ['✕', '○', '△', 'L1', 'R1', 'L2', 'R2'] : ['A', 'B', 'Y', 'LB', 'RB', 'LT', 'RT'];
-    hint.textContent = a + T(' pulsar', ' select') + ' · ' + b + T(' atrás', ' back') + ' · ' + T('stick derecho ratón', 'right stick mouse') +
-      ' · ' + lb + '/' + rb + T(' pestañas', ' tabs') + ' · ' + lt + '/' + rt + T(' desplazar', ' scroll') + ' · ' + y + T(' buscar', ' search');
+    setFamily(id);
+    const part = (names, text) => '<span>' + names.map(glyph).join('') + text + '</span>';
+    hint.innerHTML = part(['a'], T('Pulsar', 'Select')) + part(['b'], T('Atrás', 'Back')) + part([], T('Stick derecho: ratón', 'Right stick: mouse')) +
+      part(['lb', 'rb'], T('Pestañas', 'Tabs')) + part(['lt', 'rt'], T('Desplazar', 'Scroll')) + part(['y'], T('Buscar', 'Search'));
     hint.classList.add('show');
     clearTimeout(showHint.timer);
     showHint.timer = setTimeout(() => hint.classList.remove('show'), 7000);
@@ -314,15 +397,21 @@
     const dt = Math.min(0.05, (now - (last || now)) / 1000);
     last = now;
     if (document.hidden || !document.hasFocus()) {  // jugando, el mando es del juego
-      for (const k of Object.keys(held)) held[k] = false;
+      blind = true;
       pressedOn = null;
       return;
     }
     const active = pads.find(p => p.buttons.some(b => b.pressed) || p.axes.some(v => Math.abs(v) > 0.5));
-    if (active && (!pad || pad.index !== active.index)) { pad = active; showHint(active.id); }
+    if (active) { using = true; if (!pad || pad.index !== active.index) { pad = active; showHint(active.id); } }
     const p = (pad && pads.find(x => x.index === pad.index)) || pads[0];
     const on = name => !!(p.buttons[BUTTON[name]] && p.buttons[BUTTON[name]].pressed);
     const ax = i => p.axes[i] || 0;
+    if (blind) {  // primer fotograma con foco: hay que soltar antes de que algo vuelva a contar
+      blind = false;
+      const tilt = { left: ax(0) < -0.55, right: ax(0) > 0.55, up: ax(1) < -0.55, down: ax(1) > 0.55 };
+      for (const name of Object.keys(BUTTON)) { held[name] = on(name) || !!tilt[name]; nextRepeat[name] = Infinity; }
+      return;
+    }
 
     const rx = curve(ax(2)), ry = curve(ax(3));
     if (rx || ry) moveCursor(rx, ry, dt);
@@ -339,7 +428,7 @@
     if (on('lt')) scrollBy(0, -900 * dt);
     if (on('rt')) scrollBy(0, 900 * dt);
     if (edge('x', on('x'), now, true) === 'down' && osk && !osk.hidden) write('', true);
-    if (edge('y', on('y'), now) === 'down') { const s = $('#searchBtn'); if (s && layer() === document.body) { s.click(); setTimeout(() => openKeyboard($('#searchInput')), 250); } }
+    if (edge('y', on('y'), now) === 'down') { const s = $('#searchBtn'); if (s && layer() === document.body) { if (!$('#search.open')) s.click(); setTimeout(() => openKeyboard($('#searchInput')), 250); } }
     if (edge('start', on('start'), now) === 'down' && layer() === document.body) {
       const home = document.querySelector('#tabs .tab[data-tab="home"]');
       if (home) home.click();
@@ -347,6 +436,7 @@
       if (play) { mode = 'focus'; showCursor(false); setFocus(play, true); }  // solo lo señala: lanzar es con A
     }
     if (edge('select', on('select'), now) === 'down') showHint(p.id);
+    if (now >= badgeAt) { badgeAt = now + 120; paintBadges(); }
   }
 
   function start() {
@@ -368,15 +458,19 @@
     if (hint) hint.classList.remove('show');
   }
   function leave() {  // al volver al ratón de verdad no queda nada marcado
+    using = false;
+    pad = null;
+    if (badges) badges.textContent = '';
     if (focused) { focused.classList.remove('gp-focus'); focused = null; }
     document.querySelectorAll('.gp-hover').forEach(n => n.classList.remove('gp-hover'));
     if (cursor) cursor.hidden = true;
     mode = 'focus';
   }
 
+  window.addEventListener('blur', () => { blind = true; });
   window.addEventListener('gamepadconnected', ev => { start(); showHint(ev.gamepad.id); });
   window.addEventListener('gamepaddisconnected', () => { if (!Array.from(navigator.getGamepads()).some(Boolean)) stop(); });
-  window.addEventListener('mousemove', ev => { if (ev.isTrusted && (focused || (cursor && !cursor.hidden))) { leave(); if (osk) osk.hidden = true; } }, { passive: true });
+  window.addEventListener('mousemove', ev => { if (ev.isTrusted && (using || focused || (cursor && !cursor.hidden))) { leave(); if (osk) osk.hidden = true; } }, { passive: true });
 
   // flechas del teclado: mismo recorrido, sin pisar campos de texto, deslizadores ni el modo Reorganizar
   window.addEventListener('keydown', ev => {

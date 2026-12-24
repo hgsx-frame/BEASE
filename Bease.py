@@ -51,7 +51,7 @@ SOLID_ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.6.29"
+APP_TITLE = "Bease · VODKA Control 0.6.30"
 
 
 def theme_accent(theme) -> str:
@@ -579,6 +579,36 @@ def run_native(port: int) -> None:
         resizable=False, shadow=True, text_select=True, zoomable=False,
     )
     srv.WINDOW = win
+
+    def bring_back():
+        """El juego se ha cerrado: la ventana vuelve delante y con el foco, lista para el mando."""
+        try:
+            from System import Action
+            form = win.native
+
+            def go():
+                hwnd = int(form.Handle.ToInt32())
+                user32 = ctypes.windll.user32
+                if user32.IsIconic(hwnd):
+                    user32.ShowWindow(hwnd, 9)  # SW_RESTORE: vuelve tal como estaba
+                form.Show()
+                # Windows no deja robar el foco desde segundo plano salvo tras una pulsacion: un toque de Alt
+                user32.keybd_event(0x12, 0, 0, 0)
+                user32.keybd_event(0x12, 0, 2, 0)
+                user32.SetForegroundWindow(hwnd)
+                form.TopMost = True
+                form.TopMost = False
+                form.Activate()
+                form.webview.Focus()
+
+            if form.InvokeRequired:
+                form.Invoke(Action(go))
+            else:
+                go()
+        except Exception as exc:  # noqa: BLE001
+            log("volver al cerrar el juego: " + repr(exc))
+
+    srv.ON_GAME_CLOSED = bring_back
 
     def on_shown(*_args):
         try:

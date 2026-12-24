@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.6.30",
+    "date": "2026-12-23",
+    "title": "Iconos del mando y vuelta al launcher al cerrar el juego",
+    "changes": [
+      "Bease detecta si usas mando de Xbox o DualSense y pone sus botones junto a la lupa, las pestañas, Jugar y la opción elegida.",
+      "Al cerrar un juego lanzado desde Bease, el launcher vuelve a ponerse en pantalla.",
+      "Arreglos del mando: pantalla de lanzamiento, pulsaciones al volver del juego, selector de color con teclado, botón atrás y búsqueda."
+    ]
+  },
+  {
     "version": "0.6.29",
     "date": "2026-12-23",
     "title": "Bease con mando: Xbox y PlayStation 5",
