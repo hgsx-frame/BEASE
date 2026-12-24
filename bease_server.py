@@ -3215,14 +3215,20 @@ def _launch_game(console: object = "x", cheats: bool | None = None, mod: str = "
             ensure_latewarp()
     except Exception:  # noqa: BLE001
         pass
+    # Sin cheats se apartan los mods solo en una sala (o con AmericasM). En solitario el botón gobierna
+    # el menú de Menyoo y los demás mods (radio, casas...) se cargan igual.
+    no_mods = False
     if cheats is False:
+        summary = online_summary()
+        no_mods = americasm or bool(summary.get("room") or summary.get("pending_join"))
+    if no_mods:
         env.pop("LARP_MODS_DIR", None)
     for gate in bease_americasm.ENV_GATES:
         env.pop(gate, None)
     for key in ("AMERICASM_IDENTITY_KEY", "LARP_MP_IDENTITY_KEY"):
         env.pop(key, None)
     # Con AmericasM también se aparta Menyoo: dos multijugadores a la vez no están probados juntos.
-    ok, msg = cheat_lock(cheats is False, extra=[menyoo_dll_path(), *(os.path.join(mods_dir(), n) for n in bease_americasm.FILES)]
+    ok, msg = cheat_lock(no_mods, extra=[menyoo_dll_path(), *(os.path.join(mods_dir(), n) for n in bease_americasm.FILES)]
                          if americasm else [])
     if not ok:
         return False, msg
@@ -8339,7 +8345,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.31"
+    server_version = "Bease/0.6.32"
 
     def log_message(self, fmt, *args):  # silencio
         return

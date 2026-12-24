@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.32",
+    "date": "2026-12-23",
+    "title": "Hotfix: mods load with Cheats OFF",
+    "changes": [
+      "In single player, Cheats: OFF only removes the cheats from the Menyoo menu: radio, houses and other mods load as usual.",
+      "Mods are only set aside in no-cheats rooms and with AmericasM."
+    ]
+  },
+  {
     "version": "0.6.31",
     "date": "2026-12-23",
     "title": "Hotfix: overwrite saved profiles",

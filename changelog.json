@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.6.32",
+    "date": "2026-12-23",
+    "title": "Hotfix: los mods se cargan con Cheats en OFF",
+    "changes": [
+      "En solitario, «Cheats: OFF» solo quita los trucos del menú de Menyoo: la radio, las casas y el resto de mods se cargan igual.",
+      "Los mods solo se apartan en salas sin cheats y con AmericasM."
+    ]
+  },
+  {
     "version": "0.6.31",
     "date": "2026-12-23",
     "title": "Hotfix: sobrescribir perfiles guardados",

@@ -1,9 +1,18 @@
 {
-  "version": "0.6.31",
+  "version": "0.6.32",
   "date": "2026-12-23",
-  "notes": "Hotfix: sobrescribir perfiles guardados.",
+  "notes": "Hotfix: los mods se cargan con Cheats en OFF.",
   "download_url": "https://github.com/hgsx-frame/BEASE/archive/refs/heads/main.zip",
   "changelog": [
+    {
+      "version": "0.6.32",
+      "date": "2026-12-23",
+      "title": "Hotfix: los mods se cargan con Cheats en OFF",
+      "changes": [
+        "En solitario, «Cheats: OFF» solo quita los trucos del menú de Menyoo: la radio, las casas y el resto de mods se cargan igual.",
+        "Los mods solo se apartan en salas sin cheats y con AmericasM."
+      ]
+    },
     {
       "version": "0.6.31",
       "date": "2026-12-23",
@@ -715,6 +724,15 @@
     "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/vodka-0.8.1/VODKA-0.8.1.zip"
   },
   "changelog_en": [
+    {
+      "version": "0.6.32",
+      "date": "2026-12-23",
+      "title": "Hotfix: mods load with Cheats OFF",
+      "changes": [
+        "In single player, Cheats: OFF only removes the cheats from the Menyoo menu: radio, houses and other mods load as usual.",
+        "Mods are only set aside in no-cheats rooms and with AmericasM."
+      ]
+    },
     {
       "version": "0.6.31",
       "date": "2026-12-23",
