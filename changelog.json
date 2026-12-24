@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.6.34",
+    "date": "2026-12-23",
+    "title": "Novedades al abrir tras actualizar",
+    "changes": [
+      "La primera vez que abres Bease después de actualizar, sale una ventana con lo que hay de nuevo. Se cierra con «Entendido» (o B/○ en el mando) y no vuelve a salir."
+    ]
+  },
+  {
     "version": "0.6.33",
     "date": "2026-12-23",
     "title": "Cerrar el juego desde el mando y vuelta más rápida",
