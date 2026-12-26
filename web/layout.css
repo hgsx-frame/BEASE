@@ -68,3 +68,12 @@ html.lay-dragging, html.lay-dragging * { cursor: grabbing !important; }
 .lay-widget dt { opacity: .65; }
 .lay-widget dd { margin: 0; font-weight: 600; }
 .lay-notes { width: 100%; min-height: 96px; resize: vertical; padding: 8px 10px; border: 1px solid var(--lay-line); border-radius: 10px; background: rgba(var(--accent-rgb), .05); color: inherit; font: inherit; font-size: 13px; }
+
+/* Launcher propio (BEngine): fuera lo que no lee */
+html.own-launcher [data-profile="ps5"],
+html.own-launcher .seg-btn[data-profile="x"] small,
+html.own-launcher #btnOnlineModeAmericasm,
+html.own-launcher #btnFriendsAmericasm,
+html.own-launcher .pop-row:has([data-autocenter]),
+html.own-launcher .launcher-row,
+html.own-launcher .setting-row:is([data-key="__stream_budget"], [data-key="rain_fix"], [data-key="perf_alerts"], [data-key^="hdr_"], [data-key*="_stick_"]) { display: none !important; }

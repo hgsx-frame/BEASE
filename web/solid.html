@@ -3,13 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.6.38</title>
+  <title>Bease · VODKA Control 0.7</title>
   <link rel="icon" type="image/png" href="assets/anvil-green.png">
   <link rel="stylesheet" href="solid.css">
   <link rel="stylesheet" href="anim.css">
   <link rel="stylesheet" href="picker.css">
   <link rel="stylesheet" href="motion.css">
   <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="wallpaper.css">
+  <link rel="stylesheet" href="liquid.css">
   <link rel="stylesheet" href="cursor.css">
   <link rel="stylesheet" href="gamepad.css">
   <link rel="stylesheet" href="whatsnew.css">
@@ -87,6 +89,7 @@
   <div class="win-grip g-bottomleft" data-edge="bottomleft" aria-hidden="true"></div>
   <div class="win-grip g-bottomright" data-edge="bottomright" aria-hidden="true"></div>
 
+  <div id="wallpaper" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="app" id="app">
 
     <!-- ============================== MENÚ LATERAL ============================== -->
@@ -95,7 +98,7 @@
         <button class="logo-switch" type="button" data-design-toggle data-sfx="open" title="Cambiar diseño de interfaz" aria-label="Cambiar diseño de interfaz"><img class="brand-logo" src="assets/anvil-green.png" alt="" width="30" height="30" decoding="async"></button>
         <div class="brand-text">
           <strong>Bease</strong>
-          <span class="tb-ver" id="tbVer">v0.6.38</span>
+          <span class="tb-ver" id="tbVer">v0.7</span>
         </div>
       </div>
 
@@ -152,7 +155,7 @@
           <span id="statusText">En espera</span>
         </div>
         <div class="side-meta" id="footVodka">Launcher —</div>
-        <div class="side-meta"><span id="footVersion">v0.6.38</span><span id="clock">—</span></div>
+        <div class="side-meta"><span id="footVersion">v0.7</span><span id="clock">—</span></div>
       </div>
     </aside>
 
@@ -1163,6 +1166,7 @@
                     <button class="chip-btn" type="button" data-look="btn_shape" data-value="default" data-sfx="select">Normal</button>
                     <button class="chip-btn" type="button" data-look="btn_shape" data-value="square" data-sfx="select">Cuadrados</button>
                     <button class="chip-btn" type="button" data-look="btn_shape" data-value="pill" data-sfx="select">Píldora</button>
+                    <button class="chip-btn" type="button" data-look="btn_shape" data-value="liquid" data-sfx="select">Liquid Glass</button>
                   </div>
                 </div>
                 <div class="pop-row col">
@@ -1194,6 +1198,75 @@
                     <button class="chip-btn" type="button" data-look="anim_style" data-value="desenfoque" data-sfx="select">Desenfoque</button>
                     <button class="chip-btn" type="button" data-look="anim_style" data-value="cascada" data-sfx="select">Cascada</button>
                     <button class="btn btn-ghost btn-mini motion-try" type="button" data-motion-test="anim" data-sfx="click">▶ Probar</button>
+                  </div>
+                </div>
+                <div class="pop-row col">
+                  <div class="pop-info"><strong>Fondo</strong></div>
+                  <div class="pop-chips">
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="default" data-sfx="select">Original</button>
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="photo" data-sfx="select">Mi foto…</button>
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="aurora" data-sfx="select">Aurora</button>
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="fluid" data-sfx="select">Líquidos</button>
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="lava" data-sfx="select">Lava</button>
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="plasma" data-sfx="select">Plasma</button>
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="stars" data-sfx="select">Estrellas</button>
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="constellation" data-sfx="select">Constelación</button>
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="fireflies" data-sfx="select">Luciérnagas</button>
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="mesh" data-sfx="select">Malla</button>
+                    <button class="chip-btn" type="button" data-look="wallpaper" data-value="matrix" data-sfx="select">Matrix</button>
+                  </div>
+                </div>
+                <div class="pop-row col" data-wall-options hidden>
+                  <div class="pop-info"><strong>Colores del fondo</strong></div>
+                  <div class="pop-chips">
+                    <button class="chip-btn" type="button" data-wall-palette="auto" data-sfx="select">Los del fondo</button>
+                    <button class="chip-btn" type="button" data-wall-palette="neon" data-sfx="select">Neón</button>
+                    <button class="chip-btn" type="button" data-wall-palette="sunset" data-sfx="select">Atardecer</button>
+                    <button class="chip-btn" type="button" data-wall-palette="ocean" data-sfx="select">Océano</button>
+                    <button class="chip-btn" type="button" data-wall-palette="forest" data-sfx="select">Bosque</button>
+                    <button class="chip-btn" type="button" data-wall-palette="fire" data-sfx="select">Fuego</button>
+                    <button class="chip-btn" type="button" data-wall-palette="ice" data-sfx="select">Hielo</button>
+                    <button class="chip-btn" type="button" data-wall-palette="candy" data-sfx="select">Caramelo</button>
+                    <button class="chip-btn" type="button" data-wall-palette="galaxy" data-sfx="select">Galaxia</button>
+                    <button class="chip-btn" type="button" data-wall-palette="mono" data-sfx="select">Blanco y negro</button>
+                    <label class="wall-color-field"><input type="color" class="accent-picker wall-color" data-wall-color="wall_c1" value="#00d9cc" title="Color 1" aria-label="Color 1"><span>Color 1</span></label>
+                    <label class="wall-color-field"><input type="color" class="accent-picker wall-color" data-wall-color="wall_c2" value="#6b54ff" title="Color 2" aria-label="Color 2"><span>Color 2</span></label>
+                    <label class="wall-color-field"><input type="color" class="accent-picker wall-color" data-wall-color="wall_c3" value="#ff429e" title="Color 3" aria-label="Color 3"><span>Color 3</span></label>
+                    <label class="wall-color-field"><input type="color" class="accent-picker wall-color" data-wall-color="wall_bg" value="#0d0e12" title="Color de fondo" aria-label="Color de fondo"><span>Color de fondo</span></label>
+                  </div>
+                </div>
+                <div class="pop-row col" data-wall-options hidden>
+                  <div class="pop-info"><strong>Al pasar el ratón</strong></div>
+                  <div class="pop-chips">
+                    <button class="chip-btn" type="button" data-look="wall_mouse" data-value="none" data-sfx="select">Nada</button>
+                    <button class="chip-btn" type="button" data-look="wall_mouse" data-value="attract" data-sfx="select">Acercarse</button>
+                    <button class="chip-btn" type="button" data-look="wall_mouse" data-value="repel" data-sfx="select">Alejarse</button>
+                    <button class="chip-btn" type="button" data-look="wall_mouse" data-value="follow" data-sfx="select">Seguir</button>
+                  </div>
+                </div>
+                <div class="pop-row col" data-wall-options hidden>
+                  <div class="pop-info"><strong>Al hacer clic</strong></div>
+                  <div class="pop-chips">
+                    <button class="chip-btn" type="button" data-look="wall_click" data-value="none" data-sfx="select">Nada</button>
+                    <button class="chip-btn" type="button" data-look="wall_click" data-value="ripple" data-sfx="select">Onda</button>
+                    <button class="chip-btn" type="button" data-look="wall_click" data-value="sparks" data-sfx="select">Chispas</button>
+                    <button class="chip-btn" type="button" data-look="wall_click" data-value="fireworks" data-sfx="select">Fuegos</button>
+                  </div>
+                </div>
+                <div class="pop-row col" data-wall-options hidden>
+                  <div class="pop-info"><strong>Velocidad</strong></div>
+                  <div class="pop-chips">
+                    <button class="chip-btn" type="button" data-look="wall_speed" data-value="slow" data-sfx="select">Lenta</button>
+                    <button class="chip-btn" type="button" data-look="wall_speed" data-value="normal" data-sfx="select">Normal</button>
+                    <button class="chip-btn" type="button" data-look="wall_speed" data-value="fast" data-sfx="select">Rápida</button>
+                  </div>
+                </div>
+                <div class="pop-row col" data-wall-options hidden>
+                  <div class="pop-info"><strong>Cantidad</strong></div>
+                  <div class="pop-chips">
+                    <button class="chip-btn" type="button" data-look="wall_amount" data-value="few" data-sfx="select">Poca</button>
+                    <button class="chip-btn" type="button" data-look="wall_amount" data-value="normal" data-sfx="select">Normal</button>
+                    <button class="chip-btn" type="button" data-look="wall_amount" data-value="many" data-sfx="select">Mucha</button>
                   </div>
                 </div>
                 <div class="pop-row col">
@@ -1766,5 +1839,7 @@
   <script src="cursor.js"></script>
   <script src="gamepad.js"></script>
   <script src="whatsnew.js"></script>
+  <script src="wallfx.js"></script>
+  <script src="liquid.js"></script>
 </body>
 </html>

@@ -95,12 +95,20 @@ DEFAULT_PREFS: dict = {
     "overlay_radius": 18,
     "overlay_shadow": True,
     "accent": "", "btn_shape": "default", "btn_style": "default", "anim": "full", "anim_style": "default", "win_fx": "default",
+    "wallpaper": "default", "wall_c1": "", "wall_c2": "", "wall_c3": "", "wall_bg": "",
+    "wall_mouse": "attract", "wall_click": "ripple", "wall_speed": "normal", "wall_amount": "normal",
 }
-PREFS_LOOK = {"btn_shape": ("default", "square", "pill"), "btn_style": ("default", "flat", "outline", "neon"),
+PREFS_LOOK = {"btn_shape": ("default", "square", "pill", "liquid"), "btn_style": ("default", "flat", "outline", "neon"),
               "anim": ("full", "soft", "off"),
               "anim_style": ("default", "fundido", "deslizar", "zoom", "rebote", "voltear", "desenfoque", "cascada"),
+              "wallpaper": ("default", "photo", "aurora", "fluid", "lava", "plasma", "stars", "constellation", "fireflies", "mesh", "matrix"),
+              "wall_mouse": ("none", "attract", "repel", "follow"), "wall_click": ("none", "ripple", "sparks", "fireworks"),
+              "wall_speed": ("slow", "normal", "fast"), "wall_amount": ("few", "normal", "many"),
               "win_fx": ("default", "fundido", "zoom", "persiana", "deslizar", "voltear", "circulo", "pixel")}
 _ACCENT_RE = re.compile(r"#[0-9a-f]{6}")
+PREFS_COLORS = ("accent", "wall_c1", "wall_c2", "wall_c3", "wall_bg")
+# Snow solo tiene estos fondos; los demás (y Liquid Glass) son de Solid
+SNOW_WALLS = ("default", "aurora", "stars", "photo")
 PREFS_THEMES = ("light-blue", "light-pink", "light-green", "dark-blue", "dark-pink", "dark-green")
 PREFS_UI_SIZES = ("small", "normal", "large")
 PREFS_FONTS = ("turbo", "elegante", "moderna", "terminal", "ligera")
@@ -206,6 +214,7 @@ except Exception as _exc:  # noqa: BLE001
 import bease_console
 import bease_menusync
 import bease_launchers
+bease_launchers.load_local(sys.modules[__name__])
 import bease_optimize
 import bease_padexit
 import bease_windows
@@ -490,12 +499,16 @@ def _launcher_details(path: str | None = None, cfg: dict | None = None) -> dict:
     forced = str(cfg.get("launcher_kind") or "auto").strip().lower()
     kind = _launcher_kind_from_name(exe, forced)
     mode = _launcher_mode(kind)
+    entry = bease_launchers.CATALOG.get(bease_launchers._identify(base)) or {}
+    name = _launcher_display_name(kind)
+    if entry and (entry.get("cmd") or name == "Launcher"):  # el nombre del catalogo: BEngine, Larp More Better
+        name = entry["name"]
     out.update({
         "found": True,
         "exe": exe,
         "exe_path": os.path.join(base, exe),
         "kind": kind,
-        "name": _launcher_display_name(kind),
+        "name": name,
         "mode": mode,
         "cli_family": mode == "cli",
     })
@@ -561,6 +574,15 @@ def cmd_paths() -> dict:
 
 
 def log_path() -> str:
+    own = bease_launchers.own_command(base_dir())
+    home = own and own["env"].get("DARNER_HOME")
+    if home:
+        try:
+            logs = [e for e in os.scandir(os.path.join(home, "logs")) if e.name.endswith("-native.log")]
+        except OSError:
+            logs = []
+        if logs:
+            return max(logs, key=lambda e: e.stat().st_mtime).path
     return os.path.join(base_dir(), LOG_NAME)
 
 
@@ -702,6 +724,8 @@ def other_progress() -> str:
 
 
 def saves_dir() -> str:
+    if bease_launchers.own_command(base_dir()):  # sus partidas van con el, no con la carpeta elegida a mano
+        return os.path.join(SETTINGS_DIR, "saves")
     config = read_config()
     cfg = _clean_dir(config.get("saves_dir"))
     if cfg:
@@ -864,6 +888,7 @@ def launcher_info(base: str | None = None, cfg: dict | None = None) -> dict:
         hw = {}
     return {
         "found": found,
+        "own": bool(bease_launchers.own_command(base_path)),
         "managed": bool(found and det.get("kind") == "vodka"
                         and os.path.isfile(os.path.join(base_path, ".bease-vodka.json"))),
         "dir": base_path,
@@ -1160,6 +1185,9 @@ if not ALLOWED:  # respaldo minimo si falta el catalogo
 # Claves extendidas reales que no estan en el catalogo F10 (126 claves de ALLOWED).
 EXTRA_ALLOWED: dict[str, list[str]] = {
     "borderless": ["on", "off", "default"],
+    "dlss_preset": ["k", "default"],  # Darner
+    "ray_tracing": ["hardware", "default"],
+    "object_detail_distance": ["0.5", "1", "default"],
     "antilag2": ["on", "off", "default"],
     "darner_mouse": ["on", "off", "default"],
     "nvapi_cvv": ["on", "off", "default"],
@@ -1229,6 +1257,9 @@ def _launcher_process_names(det: dict | None = None) -> list[str]:
             names.append(val)
 
     add(stem)
+    own = bease_launchers.own_command(base)
+    for name in own["processes"] if own else ():  # el juego va en otro proceso que el lanzador
+        add(name)
     low = stem.casefold()
     if low in ("vodka", "tequila", "larp"):
         add(f"{low}-launcher")
@@ -1504,7 +1535,7 @@ def read_prefs() -> dict:
             prefs[key] = val
         elif key in PREFS_LOOK and val in PREFS_LOOK[key]:
             prefs[key] = val
-        elif key == "accent" and isinstance(val, str) and _ACCENT_RE.fullmatch(val):
+        elif key in PREFS_COLORS and isinstance(val, str) and _ACCENT_RE.fullmatch(val):
             prefs[key] = val
         elif key == "font_pack" and val in PREFS_FONTS:
             prefs[key] = val
@@ -1561,7 +1592,7 @@ def save_prefs(changes: object) -> tuple[bool, object]:
             elif key in PREFS_LOOK:
                 if val not in PREFS_LOOK[key]:
                     return False, _t("Opción de apariencia no válida.", "Invalid appearance option.")
-            elif key == "accent":
+            elif key in PREFS_COLORS:
                 if not isinstance(val, str) or (val and not _ACCENT_RE.fullmatch(val)):
                     return False, _t("Color no válido.", "Invalid colour.")
             elif key == "ui_size":
@@ -1795,6 +1826,42 @@ def themed_ico(family: str, colour: str) -> str:
     return path
 
 
+# ----------------------------------------------------------------------------- foto de fondo
+WALLPAPER_FILE = os.path.join(DATA_DIR, "wallpaper.img")
+WALLPAPER_MAX = 25 * 1024 * 1024
+
+
+def _image_type(head: bytes) -> str:
+    if head.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if head.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if head.startswith((b"GIF87a", b"GIF89a")):
+        return "image/gif"
+    if head.startswith(b"RIFF") and head[8:12] == b"WEBP":
+        return "image/webp"
+    return ""
+
+
+def set_wallpaper_photo(path: object) -> tuple[bool, str]:
+    """Copia la foto elegida junto a los datos de Bease; se comprueba que sea una imagen."""
+    src = _clean_dir(path)
+    try:
+        if not src or not os.path.isfile(src):
+            return False, _t("No se encontró la foto.", "The photo was not found.")
+        if os.path.getsize(src) > WALLPAPER_MAX:
+            return False, _t("La foto pesa más de 25 MB.", "The photo is larger than 25 MB.")
+        with open(src, "rb") as fh:
+            data = fh.read(WALLPAPER_MAX)
+        if not _image_type(data[:16]):
+            return False, _t("Elige una imagen PNG, JPG, WEBP o GIF.", "Choose a PNG, JPG, WEBP or GIF image.")
+        os.makedirs(DATA_DIR, exist_ok=True)
+        _write_bytes_atomic(WALLPAPER_FILE, data)
+    except OSError as exc:
+        return False, _t(f"No se pudo usar la foto: {exc}", f"Could not use the photo: {exc}")
+    return True, _t("Foto puesta de fondo.", "Photo set as background.")
+
+
 def inject_boot_html(html: bytes) -> bytes:
     """Inyecta tema/acento guardados en la respuesta de index.html o solid.html (nunca en el archivo fisico).
 
@@ -1810,10 +1877,14 @@ def inject_boot_html(html: bytes) -> bytes:
         if marker not in html:
             return html
         # apariencia propia ya en el HTML: si llegara después, se vería el cambio de color al abrir
-        look = {k: prefs.get(k, DEFAULT_PREFS[k]) for k in ("accent", "btn_shape", "btn_style", "anim", "anim_style", "win_fx")}
+        look = {k: prefs.get(k, DEFAULT_PREFS[k]) for k in ("accent", "btn_shape", "btn_style", "anim", "anim_style", "win_fx", "wallpaper",
+                                                   "wall_c1", "wall_c2", "wall_c3", "wall_bg", "wall_mouse", "wall_click", "wall_speed", "wall_amount")}
         classes = _boot_body_class(prefs, solid)
-        if look["btn_shape"] != "default":
-            classes += " btn-shape-" + look["btn_shape"]
+        # Liquid Glass y la mayoría de fondos animados son solo de Solid
+        shape = "default" if look["btn_shape"] == "liquid" and not solid else look["btn_shape"]
+        wall = look["wallpaper"] if solid or look["wallpaper"] in SNOW_WALLS else "default"
+        if shape != "default":
+            classes += " btn-shape-" + shape
         if look["btn_style"] != "default":
             classes += " btn-style-" + look["btn_style"]
         attrs = ""
@@ -1824,7 +1895,8 @@ def inject_boot_html(html: bytes) -> bytes:
         stored = kept.replace("&", "&amp;").replace("'", "&#39;").replace("<", "&lt;")
         body = ('<body class="' + classes + '"' + attrs + " data-boot-look='" + boot + "' data-ui-store='" + stored + "'>").encode("utf-8")
         out = html.replace(marker, body)
-        root_attrs = f' data-anim-style="{look["anim_style"]}" data-win-fx="{look["win_fx"]}"'
+        root_attrs = (f' data-anim-style="{look["anim_style"]}" data-win-fx="{look["win_fx"]}"'
+                      f' data-wall="{wall}"')
         if look["anim"] != "full":
             root_attrs = f' class="anim-{look["anim"]}"' + root_attrs
         out = out.replace(b'<html lang="es"', ('<html lang="es"' + root_attrs).encode("utf-8"), 1)
@@ -1839,6 +1911,40 @@ def inject_boot_html(html: bytes) -> bytes:
 
 
 # ----------------------------------------------------------------------------- settings
+# ----------------------------------------------------------------------------- launcher propio basado en Darner
+# Darner renombro claves de settings.ini (darner-game/src/settings.rs, RENAMED_KEYS): (nombre de Bease, nombre de Darner).
+_DARNER_RENAMED = {
+    "draw_scale": "draw_distance", "lod_scale": "object_detail_distance",
+    "tex_lod_scale_global": "texture_distance_all", "tex_lod_scale_mat_high": "texture_distance_high_mat",
+    "tex_lod_scale_mat_med": "texture_distance_medium_mat", "tex_lod_scale_mat_low": "texture_distance_low_mat",
+    "tex_lod_scale_buildings": "texture_distance_buildings", "tex_lod_scale_objects": "texture_distance_objects",
+    "tex_lod_scale_hd": "texture_distance_hd_models", "tex_lod_scale_orphan_hd": "texture_distance_lone_hd",
+    "tex_lod_scale_lod": "texture_distance_distant", "tex_lod_scale_slod1": "texture_distance_far_1",
+    "tex_lod_scale_slod2": "texture_distance_far_2", "tex_lod_scale_slod3": "texture_distance_far_3",
+    "tex_lod_scale_slod4": "texture_distance_far_4", "max_tex_upgrades_per_frame": "texture_upgrades_a_frame",
+    "decoration_resolution_shift": "decoration_texture_shift", "manual_mip_bias": "texture_level_bias",
+    "ped_max_texture_quality": "people_texture_limit", "ped_prop_max_texture_quality": "people_props_texture_limit",
+    "vehicle_max_texture_quality": "vehicle_texture_limit", "weapon_max_texture_quality": "weapon_texture_limit",
+}
+_DARNER_OLD = {new: old for old, new in _DARNER_RENAMED.items()}
+_DARNER_NO_KEYS = ("rain_fix", "perf_alerts", "hdr_peak_brightness", "hdr_black_level", "hdr_brightness", "hdr_paper_white",
+                   "left_stick_sensitivity", "left_stick_curve", "right_stick_sensitivity", "right_stick_curve")
+_DARNER_NO_CHOICES = (("upscaler", "xess"), ("frame_generator", "xess"), ("frame_generator", "mvfg"),
+                      ("neural_rendering_scale", "25%"))
+
+
+def _file_key(key: str) -> str:
+    """El nombre con el que se escribe la clave en el settings.ini del launcher activo."""
+    return _DARNER_RENAMED.get(key, key) if bease_launchers.own_command(base_dir()) else key
+
+
+def online_console() -> str:
+    """Consola para entrar a una sala: el launcher propio respeta la elegida; los demas, Series X."""
+    if bease_launchers.own_command(base_dir()) and str(read_config().get("console")) != "x":
+        return "s"
+    return "x"
+
+
 def read_settings() -> dict[str, str]:
     out: dict[str, str] = {}
     if not os.path.isfile(SETTINGS):
@@ -1850,6 +1956,11 @@ def read_settings() -> dict[str, str]:
         if "=" in s:
             k, v = s.split("=", 1)
             out[k.strip()] = v.strip()
+            if bease_launchers.own_command(base_dir()):  # los dos nombres valen; manda la ultima linea
+                k = k.strip()
+                other = _DARNER_RENAMED.get(k) or _DARNER_OLD.get(k)
+                if other:
+                    out[other] = v.strip()
     return out
 
 
@@ -1867,6 +1978,7 @@ def save_settings(changes: object) -> tuple[bool, str, list[str]]:
             shown = "" if isinstance(v, str) else repr(v)
             return False, _t(f"Valor no válido para {k}: {shown}", f"Invalid value for {k}: {shown}"), []
         clean[k] = v
+    clean = {_file_key(k): v for k, v in clean.items()}
     with _STATE_LOCK:
         if not os.path.isfile(SETTINGS):
             # antes de la primera partida aun no existe; las claves que falten usan el valor del juego
@@ -1887,7 +1999,7 @@ def save_settings(changes: object) -> tuple[bool, str, list[str]]:
         for i, ln in enumerate(lines):
             m = re.match(r"^(\s*)([A-Za-z0-9_]+)(\s*)=(.*)$", ln)
             if m:
-                positions.setdefault(m.group(2), []).append(i)
+                positions.setdefault(_file_key(m.group(2)), []).append(i)
         replacements: dict[int, str] = {}
         deletions: set[int] = set()
         missing: dict[str, str] = {}
@@ -2193,6 +2305,18 @@ def import_settings_file(path: object) -> dict:
         return {"ok": False, "error": _t(
             "Ese archivo no parece un settings.ini de VODKA (puede ser de otro juego o programa). Usa «Buscar automáticamente».",
             "That file does not look like a VODKA settings.ini (it may belong to another game or program). Use “Find automatically”.")}
+    if bease_launchers.own_command(base_dir()) and os.path.isfile(SETTINGS):
+        values = {}
+        for ln in text.splitlines():
+            m = _RAW_LINE.match(ln)
+            if m and _is_valid_setting_value(m.group(1), m.group(2)):
+                values[m.group(1)] = m.group(2)
+        ok, applied, backup, error = _write_migrated_settings(values)
+        if not ok:
+            return {"ok": False, "error": error}
+        return {"ok": True, "backup": backup, "path": SETTINGS,
+                "message": _t(f"{applied} ajustes copiados; los propios de BEngine se conservan.",
+                              f"{applied} settings copied; BEngine's own ones are kept.")}
     return save_raw_settings(text, create=True)
 
 
@@ -2463,6 +2587,78 @@ def _custom_changes(cfg: dict, snapshot: object, current: dict) -> list[dict]:
             for k in keys if before.get(k, "default") != current.get(k, "default")]
 
 
+# Larp More Better (y los motores basados en él) no lee settings.ini sino lmb.toml: cada perfil guarda
+# aparte una copia del suyo. Va en su propio archivo para que custom_configs.json no cambie de formato.
+def _engine_toml() -> str:
+    """El lmb.toml del launcher activo si es un motor Larp, o ''."""
+    base = base_dir()
+    path = os.path.join(base, "lmb.toml")
+    return path if bease_launchers.is_larp(base) and os.path.isfile(path) else ""
+
+
+def _engine_copy_path(cid: str) -> str:
+    return os.path.join(DATA_DIR, "profile-engine", cid + ".toml")
+
+
+def _keep_engine_copy(cid: str) -> None:
+    source = _engine_toml()
+    if not source:
+        return
+    try:
+        os.makedirs(os.path.dirname(_engine_copy_path(cid)), exist_ok=True)
+        with open(source, "rb") as fh:
+            _write_bytes_atomic(_engine_copy_path(cid), fh.read())
+    except OSError:
+        pass
+
+
+# [raw_block]: ajustes del juego que el motor saca de [graphics.game] al guardar desde su menú.
+_GRAPHICS_TABLES = ("graphics", "display", "raw_block")
+
+
+def _split_graphics(text: str) -> tuple[str, str]:
+    """(el resto, las tablas de gráficos: [graphics], [graphics.*], [display] y [raw_block])."""
+    rest: list[str] = []
+    graphics: list[str] = []
+    into = rest
+    for line in text.splitlines():
+        header = re.match(r"\s*\[\[?\s*([^\]]+?)\s*\]", line)
+        if header:
+            table = header.group(1)
+            into = graphics if table in _GRAPHICS_TABLES or table.startswith("graphics.") else rest
+        into.append(line)
+    return "\n".join(rest).strip("\n"), "\n".join(graphics).strip("\n")
+
+
+def _apply_engine_copy(cid: str) -> bool | None:
+    """Pone en lmb.toml los gráficos guardados con el perfil. None si no hay nada que poner; False si no se pudo."""
+    target = _engine_toml()
+    saved = _engine_copy_path(cid)
+    if not target or not os.path.isfile(saved):
+        return None
+    try:
+        import tomllib
+        with open(target, "r", encoding="utf-8") as fh:
+            current = fh.read()
+        with open(saved, "r", encoding="utf-8") as fh:
+            wanted = fh.read()
+        rest = _split_graphics(current)[0]
+        block = _split_graphics(wanted)[1]
+        merged = "\n\n".join(part for part in (rest, block) if part) + "\n"
+        # Solo se escribe si el resultado tiene justo los gráficos del perfil y el resto como estaba.
+        now, new, mine = tomllib.loads(current), tomllib.loads(merged), tomllib.loads(wanted)
+        for table in set(now) | set(new) | set(mine):
+            source = mine if table in _GRAPHICS_TABLES else now
+            if new.get(table) != source.get(table):
+                return False
+        if merged != current:
+            _write_bytes_atomic(target + ".bak-bease", current.encode("utf-8"))
+            _write_bytes_atomic(target, merged.encode("utf-8"))
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def custom_configs_action(data: object) -> tuple[int, dict]:
     if not isinstance(data, dict):
         data = {}
@@ -2496,6 +2692,7 @@ def custom_configs_action(data: object) -> tuple[int, dict]:
             }
             configs.append(cfg)
             _save_custom_configs(configs)
+            _keep_engine_copy(cfg["id"])
             _note_custom_active(cfg["id"])
             public = _public_custom_config(cfg)
             return 200, {
@@ -2524,6 +2721,7 @@ def custom_configs_action(data: object) -> tuple[int, dict]:
             cfg["settings"] = valid
             cfg["updated_at"] = _custom_now()
             _save_custom_configs(configs)
+            _keep_engine_copy(cid)
             _note_custom_active(cid)
             return 200, {
                 "ok": True,
@@ -2568,6 +2766,10 @@ def custom_configs_action(data: object) -> tuple[int, dict]:
                                                       "Configuration not found.")}
             configs.pop(idx)
             _save_custom_configs(configs)
+            try:
+                os.remove(_engine_copy_path(cid))
+            except OSError:
+                pass
             return 200, {
                 "ok": True,
                 "deleted_id": cid,
@@ -2603,6 +2805,12 @@ def custom_configs_action(data: object) -> tuple[int, dict]:
         ok, msg, changed = save_settings(valid)
         if not ok:
             return 400, {"ok": False, "error": msg}
+        engine = _apply_engine_copy(cid)
+        if engine is False:
+            return 400, {"ok": False, "error": _t("No se pudieron aplicar los ajustes del motor (lmb.toml).",
+                                                  "The engine settings (lmb.toml) could not be applied.")}
+        if engine:
+            msg = _t("Perfil aplicado, con los ajustes del motor.", "Profile applied, with the engine settings.")
         _note_custom_active(cid)
         return 200, {
             "ok": True,
@@ -2991,7 +3199,7 @@ def _larp_save_sources(root: str) -> list[str]:
     """Carpetas data (con 7952987A dentro) de las que traer partidas: las de los VODKA conocidos y la de LocalAppData."""
     found: list[str] = []
     reg = bease_launchers._registry(sys.modules[__name__])
-    for key in ("vodka", "vodka-beta", "vodka-rdna"):
+    for key in ("larp-mb", "vodka", "vodka-beta", "vodka-rdna"):
         folder = reg.get(key)
         if isinstance(folder, str) and os.path.isdir(folder):
             try:
@@ -3032,8 +3240,9 @@ def _launch_larp_direct(console: str) -> tuple[bool, str]:
     Argumentos y variables copiados de launch.rs (args_v07) y frontier.rs (v07_env) de larp-more-better v0.8.1.
     """
     root = base_dir()
+    name = bease_launchers.CATALOG[bease_launchers._identify(root) or "larp-mb"]["name"]
     if game_running():
-        return False, _t("Larp More Better ya está abierto.", "Larp More Better is already running.")
+        return False, _t(f"{name} ya está abierto.", f"{name} is already running.")
     engine = os.path.join(root, "bin", "larp.exe")
     gta = gta_dir()
     title = os.path.join(gta, GTA_EXE) if gta else ""
@@ -3091,8 +3300,8 @@ def _launch_larp_direct(console: str) -> tuple[bool, str]:
     note = "" if os.path.isfile(cfg_path) else _t(
         " Aún no hay lmb.toml: arranca con los ajustes del motor por defecto.",
         " There is no lmb.toml yet: it starts with the engine's default settings.")
-    return True, _t(f"Lanzando el motor de Larp More Better ({'Series S' if console == 's' else 'Series X'}).{note}{imported}",
-                    f"Launching the Larp More Better engine ({'Series S' if console == 's' else 'Series X'}).{note}{imported}")
+    return True, _t(f"Lanzando el motor de {name} ({'Series S' if console == 's' else 'Series X'}).{note}{imported}",
+                    f"Launching the {name} engine ({'Series S' if console == 's' else 'Series X'}).{note}{imported}")
 
 
 def sync_menu() -> None:
@@ -3175,11 +3384,74 @@ def launch_game(console: object = "x", cheats: bool | None = None, mod: str = ""
     return ok, msg
 
 
+def _launch_own(entry: dict, console: str, mod: str, cheats: bool | None = None) -> tuple[bool, str]:
+    """Launcher de launchers-local.json con orden propia: sin los ajustes de arranque de VODKA."""
+    global LAUNCH_CHEATS
+    name = entry["name"]
+    if mod or console not in ("x", "s"):
+        return False, _t(f"{name} solo arranca el juego normal, en Series X o Series S.",
+                         f"{name} only starts the normal game, on Series X or Series S.")
+    if game_running():
+        return False, _t(f"{name} ya está abierto.", f"{name} is already running.")
+    game = os.path.join(gta_dir(), GTA_EXE)
+    if not os.path.isfile(game):
+        return False, _t(f"No se encontró {GTA_EXE} en {gta_dir()}.", f"{GTA_EXE} was not found in {gta_dir()}.")
+    values = {"{game}": game, "{console}": "series-s" if console == "s" else "series-x"}
+    cmd = [values.get(part, part) for part in entry["cmd"]]
+    if not os.path.isfile(cmd[0]):
+        return False, _t(f"No se encontró {cmd[0]}.", f"{cmd[0]} was not found.")
+    env = {k: v for k, v in os.environ.items()
+           if not k.upper().startswith(("DARNER_", "LARP_", "BENGINE_", "VISE_", "COROQ_"))}
+    env.update({k: values.get(v, v) for k, v in entry["env"].items()})
+    owned = pack_entitlements(pack_flags())
+    if owned:
+        env["DARNER_DLC_OWNED"] = ",".join(owned)
+    ds = ds_settings()
+    env.update({"DARNER_DS_TRIGGERS": "1" if ds["ds_triggers"] else "0",
+                "DARNER_DS_HAPTICS": "1" if ds["ds_haptics"] else "0",
+                "DARNER_DS_TRIGGER_STRENGTH": ds["ds_trigger_strength"]})
+    if cheats is not None and os.path.isfile(menyoo_dll_path()):  # la variante con o sin trucos que toca
+        ok, msg = menyoo_enforce(cheats is True)
+        if not ok:
+            return False, msg
+    mods = entry["env"].get("DARNER_MODS_DIR")
+    if mods and os.path.isdir(os.path.join(mods, "menyooStuff")):  # tema y sonidos de Bease en su menu
+        try:
+            stuff = os.path.join(mods, "menyooStuff")
+            bease_menusync.drop_old_room_request(stuff)
+            bease_menusync.apply(stuff, DATA_DIR, read_prefs())
+        except Exception:  # noqa: BLE001
+            pass  # sin el tema se juega igual
+    try:
+        if entry["env"].get("LOCALAPPDATA"):
+            os.makedirs(env["LOCALAPPDATA"], exist_ok=True)
+        with open(os.path.join(base_dir(), "bease-local.log"), "wb") as out:
+            process = subprocess.Popen(cmd, cwd=entry["cwd"] or os.path.dirname(cmd[0]), env=env,
+                                       creationflags=CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP,
+                                       stdin=subprocess.PIPE, stdout=out, stderr=subprocess.STDOUT)
+        try:
+            process.stdin.write(entry["stdin"].encode())
+            process.stdin.close()
+        except OSError:
+            pass  # ya se cerro: el registro dice por que
+    except Exception as exc:  # noqa: BLE001
+        return False, _t(f"No se pudo lanzar: {exc}", f"Could not launch: {exc}")
+    LAUNCH_CHEATS = cheats
+    if cheats is not None:
+        watch_session()
+    watch_return()
+    label = "Series S" if console == "s" else "Series X"
+    return True, _t(f"Lanzando {name} ({label})...", f"Launching {name} ({label})...")
+
+
 def _launch_game(console: object = "x", cheats: bool | None = None, mod: str = "") -> tuple[bool, str]:
     console = str(console if console is not None and str(console).strip() else "x").strip().lower()
     if console not in ("x", "s", "ps5"):
         return False, _t("Perfil no válido.", "Invalid profile.")
-    if mod != "americasm" and bease_launchers._identify(base_dir()) == "larp-mb":
+    own = bease_launchers.own_command(base_dir())
+    if own:
+        return _launch_own(own, console, mod, cheats)
+    if mod != "americasm" and bease_launchers.is_larp(base_dir()):
         if not game_running():
             ok, msg = cheat_lock(False)
             if not ok:
@@ -4148,6 +4420,9 @@ def _log_roots() -> list[tuple[str, str, int]]:
     gta = gta_dir()
     if gta:
         roots.append(("juego", gta, 2))
+    own = bease_launchers.own_command(base_dir())
+    if own and own["env"].get("DARNER_HOME"):
+        roots.append(("bengine", own["env"]["DARNER_HOME"], 3))
     return [r for r in roots if r[1] and os.path.isdir(r[1])]
 
 
@@ -4791,6 +5066,13 @@ def _write_migrated_settings(values: dict[str, str]) -> tuple[bool, int, str, st
         deletions: set[int] = set()
         missing: dict[str, str] = {}
         applied = 0
+        values = {_file_key(k): v for k, v in values.items()}
+        if bease_launchers.own_command(base_dir()):
+            positions = {}
+            for i, ln in enumerate(lines):
+                m = re.match(r"^\s*([A-Za-z0-9_]+)\s*=", ln)
+                if m:
+                    positions.setdefault(_file_key(m.group(1)), []).append(i)
         for k, v in values.items():
             if current.get(k) == v:
                 continue
@@ -5387,7 +5669,8 @@ def hardware_report(force: bool = False) -> dict:
     cf = _cpu_factor(int(hw.get("cores") or 0))
     rf = _ram_factor(float(hw.get("ram_gb") or 0))
     estimates = []
-    for pid, preset in PRESETS.items():
+    own = bease_launchers.own_command(base_dir())  # las cifras se midieron con VODKA
+    for pid, preset in ({} if own else PRESETS).items():
         base = float(preset["base_fps"])
         fg = float(preset["fg_factor"])
         vf = _vram_factor(float(hw.get("vram_gb") or 0), pid)
@@ -5787,7 +6070,7 @@ _PRESETS_EN: dict[str, dict[str, str]] = {
 
 def _preset_display(pid: str, p: dict) -> dict[str, str]:
     en = _PRESETS_EN.get(pid)
-    if _ui_lang() == "en" and en:
+    if _ui_lang() == "en" and en and not p.get("own"):
         return en
     return {"name": p["name"], "badge": p["badge"], "summary": p["summary"],
             "hint": p.get("hint", "")}
@@ -5800,6 +6083,20 @@ def _amd_x_ultra_message() -> str:
     )
 
 
+def _presets() -> dict:
+    """PRESETS, con los modos propios del launcher local elegido (launchers-local.json, "presets")."""
+    own = bease_launchers.own_command(base_dir())
+    if not own or not own.get("presets"):
+        return PRESETS
+    out = {}
+    for pid, mine in own["presets"].items():
+        if pid in PRESETS:
+            out[pid] = {**PRESETS[pid], "summary": str(mine.get("summary") or PRESETS[pid]["summary"]), "hint": "",
+                        "settings": _preset_settings(mine["settings"]), "stock": False, "own": True}
+    out["s_stock"] = PRESETS["s_stock"]
+    return out
+
+
 def preset_list() -> list[dict]:
     cur = read_settings()
     has = os.path.isfile(SETTINGS)
@@ -5808,7 +6105,7 @@ def preset_list() -> list[dict]:
     except Exception:  # noqa: BLE001
         is_amd = False
     out = []
-    for p in PRESETS.values():
+    for p in _presets().values():
         stock = bool(p.get("stock"))
         if stock:
             matches = bool(has and not cur)
@@ -5851,7 +6148,11 @@ def _apply_stock_preset(pid: str, p: dict) -> tuple[bool, str]:
             os.makedirs(SETTINGS_DIR, exist_ok=True)
             if os.path.isfile(SETTINGS):
                 shutil.copy2(SETTINGS, os.path.join(SETTINGS_DIR, _backup_name()))
-            _write_bytes_atomic(SETTINGS, b"[picture]\n\n[untested]\n")
+            keep: list[str] = []
+            if bease_launchers.own_command(base_dir()) and os.path.isfile(SETTINGS):  # arranque y mando no son graficos
+                keep = [ln for ln in _read_lines(SETTINGS) if ln.strip().startswith(("skip_", "bind_", "macro_"))]
+            text = "\n".join(["[picture]", *[ln.strip() for ln in keep], "", "[untested]", ""])
+            _write_bytes_atomic(SETTINGS, text.encode("utf-8"))
         except OSError as exc:
             return False, _t(f"No se pudo guardar settings.ini: {exc}",
                              f"Could not save settings.ini: {exc}")
@@ -5872,7 +6173,7 @@ def _apply_stock_preset(pid: str, p: dict) -> tuple[bool, str]:
 
 def _apply_preset_ex(pid: object) -> tuple[bool, str, dict]:
     pid = str(pid or "").lower()
-    p = PRESETS.get(pid)
+    p = _presets().get(pid)
     if not p:
         return False, _t("Perfil no válido.", "Invalid profile."), {"adapted_for_amd": False}
     try:
@@ -6228,6 +6529,15 @@ def _write_saves(d: str, targets: list, source: str, skipped: int = 0) -> dict:
             backup_path = os.path.join(bkdir, f"partidas-backup-{stamp}.zip")
             with zipfile.ZipFile(backup_path, "w", zipfile.ZIP_DEFLATED) as zb:
                 _zip_folder(zb, d, "saves")
+        if bease_launchers.own_command(base_dir()) and backup_path:
+            targets = [(o, r) for o, r in targets if "SettingsProfileSettings" not in r]  # sus ajustes se quedan
+            slots = {"/".join(parts[:3]) for parts in (r.split("/") for _o, r in targets)
+                     if len(parts) > 4 and re.match(r"^v\d+$", parts[3])}
+            aside = backup_path[:-4] + "-apartadas"
+            for slot in sorted(slots):
+                old = os.path.join(d, *slot.split("/"))
+                if os.path.isdir(old):
+                    shutil.move(old, os.path.join(aside, *slot.split("/")))
         # primero se copia todo a temporales: si algo falla al leer, las partidas no cambian
         staged: list[tuple[str, str]] = []
         try:
@@ -6744,6 +7054,8 @@ def americasm_installed() -> str:
 
 
 def americasm_install(force: bool = False) -> tuple[bool, str]:
+    if bease_launchers.own_command(base_dir()):
+        return False, _t("AmericasM todavía no va con BEngine.", "AmericasM does not work with BEngine yet.")
     """Descarga el instalador oficial y lo ejecuta sobre la carpeta de VODKA (`--target`)."""
     if game_running() or _am_hub_running():
         return False, _t("Cierra el juego y el panel de AmericasM antes de instalar.",
@@ -6774,6 +7086,8 @@ def americasm_install(force: bool = False) -> tuple[bool, str]:
 
 
 def americasm_play() -> tuple[bool, str]:
+    if bease_launchers.own_command(base_dir()):
+        return False, _t("AmericasM todavía no va con BEngine.", "AmericasM does not work with BEngine yet.")
     """Abre el launcher oficial de AmericasM (su panel de servidores); él lanza el juego."""
     if game_running() or _am_hub_running():
         return False, _t("Cierra el juego y el panel de AmericasM antes de volver a abrirlo.",
@@ -8195,7 +8509,7 @@ _MIME = {
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "Bease/0.6.38"
+    server_version = "Bease/0.7"
 
     def log_message(self, fmt, *args):  # silencio
         return
@@ -8299,6 +8613,18 @@ class Handler(BaseHTTPRequestHandler):
         refresh_data_dirs()
         path = urlparse(self.path).path
         try:
+            if path == "/api/wallpaper":
+                try:
+                    with open(WALLPAPER_FILE, "rb") as fh:
+                        photo = fh.read(WALLPAPER_MAX)
+                except OSError:
+                    photo = b""
+                kind = _image_type(photo[:16])
+                if not kind:
+                    self._json(404, {"ok": False})
+                    return
+                self._send(200, photo, kind)
+                return
             if path == "/api/menyoo/caps":
                 self._json(200, menyoo_caps_get())
                 return
@@ -8344,7 +8670,12 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, {"ok": True, "version": read_version(), "changelog": read_local_changelog(), "config": read_update_config()})
                 return
             if path == "/api/catalog":
-                self._json(200, {"ok": True, "settings": CATALOG, "allowed": ALLOWED})
+                settings, allowed = CATALOG, ALLOWED
+                if bease_launchers.own_command(base_dir()):
+                    settings = [{**s, "choices": [c for c in s["choices"] if (s["key"], c) not in _DARNER_NO_CHOICES]}
+                                for s in CATALOG if s["key"] not in _DARNER_NO_KEYS]
+                    allowed = {s["key"]: list(s["choices"]) for s in settings}
+                self._json(200, {"ok": True, "settings": settings, "allowed": allowed})
                 return
             if path == "/api/windows":
                 self._json(200, bease_windows.status(DATA_DIR))
@@ -8474,6 +8805,9 @@ class Handler(BaseHTTPRequestHandler):
                 cheats = bool(cheats_in) if isinstance(cheats_in, bool) else None
                 ok, msg = launch_game(data.get("console", "x"), cheats=cheats)
                 self._json(200 if ok else 400, {"ok": ok, "message": msg, "game_running": game_running()})
+            elif path == "/api/wallpaper":
+                ok, msg = set_wallpaper_photo(data.get("path"))
+                self._json(200, {"ok": ok, "message": msg})
             elif path == "/api/americasm":
                 action = data.get("action")
                 if action in ("install", "update"):

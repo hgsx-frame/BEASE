@@ -256,7 +256,7 @@
     const t = ev.target;
     if (picking || !(t instanceof Element) || pop.contains(t) || t === anchor) return;
     // un color predefinido sustituye al elegido aquí: guardar los dos a la vez competiría
-    close({ commit: !t.closest('[data-accent]') });
+    close({ commit: !t.closest('[data-accent], [data-wall-palette]') });
   };
   const onEscape = (ev) => {
     if (ev.key !== 'Escape' || picking) return;
@@ -318,7 +318,7 @@
   // en captura y delegado: preventDefault en el clic es lo que impide el popup nativo
   document.addEventListener('click', (ev) => {
     const input = ev.target;
-    if (!(input instanceof HTMLInputElement) || (input.id !== INPUT_ID && !input.classList.contains('curdlg-color'))) return;
+    if (!(input instanceof HTMLInputElement) || (input.id !== INPUT_ID && !input.classList.contains('curdlg-color') && !input.classList.contains('wall-color'))) return;
     ev.preventDefault();
     if (input.disabled) return;
     if (anchor === input) close(); else open(input);

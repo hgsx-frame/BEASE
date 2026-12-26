@@ -40,11 +40,67 @@ CATALOG = {
 }
 RECOMMENDED = {"AMD": "larp-mb", "NVIDIA": "larp-mb"}
 MARKER = ".bease-launcher.json"
+# Launchers propios de este PC: <DATA_DIR>/launchers-local.json. No se descargan, actualizan ni borran desde Bease.
+LOCAL_FILE = "launchers-local.json"
+_BUILTIN = frozenset(CATALOG)
 MAX_ZIP = 300 * 1024 * 1024
 MAX_UNPACKED = 900 * 1024 * 1024
 KEEP = ("launcher-config.json", "bindings.ini")
 USER_FILES = KEEP + ("mods", "menyooStuff", "scripts", "shader-replace-backup", "hispano-respaldo", "data")
 _BUSY = threading.Lock()
+
+
+def _own_command(e: dict) -> dict:
+    """Orden propia de un launcher local: "cmd", "cwd", "env", "stdin" y "processes"; {} si no la trae bien.
+    "{game}" y "{console}" se rellenan al lanzar."""
+    def texts(value) -> bool:
+        return isinstance(value, list) and all(isinstance(v, str) and v for v in value)
+
+    cmd, env, processes = e.get("cmd"), e.get("env") or {}, e.get("processes") or []
+    if not cmd or not texts(cmd) or not os.path.isabs(cmd[0]) or not texts(processes):
+        return {}
+    if not isinstance(env, dict) or not all(isinstance(v, str) for v in env.values()):
+        return {}
+    presets = e.get("presets") if isinstance(e.get("presets"), dict) else {}
+    return {"cmd": list(cmd), "cwd": str(e.get("cwd") or ""), "env": dict(env),
+            "stdin": str(e.get("stdin") or ""), "processes": list(processes),
+            "presets": {k: v for k, v in presets.items() if isinstance(v, dict) and isinstance(v.get("settings"), dict)}}
+
+
+def own_command(path: str) -> dict | None:
+    """La ficha del launcher de esa carpeta si trae su propia orden de arranque."""
+    entry = CATALOG.get(_identify(path)) if path else None
+    return entry if entry and entry.get("cmd") else None
+
+
+def load_local(srv) -> None:
+    """Pone en el catalogo los launchers de launchers-local.json: {"id": {"name", "note", "like", "exe"}}."""
+    try:
+        with open(os.path.join(srv.DATA_DIR, LOCAL_FILE), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        data = {}
+    found = {}
+    for lid, e in data.items() if isinstance(data, dict) else ():
+        if lid in _BUILTIN or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", lid) or not isinstance(e, dict):
+            continue
+        name, like, exe = e.get("name"), e.get("like"), e.get("exe")
+        base = CATALOG.get(like) if isinstance(like, str) and like in _BUILTIN else None
+        exe = exe or (base or {}).get("exe")
+        if not isinstance(name, str) or not name.strip() or not isinstance(exe, str) or os.path.basename(exe) != exe:
+            continue
+        found[lid] = {"name": name.strip()[:40], "exe": exe, "like": like if base else "", "local": True,
+                      "gpus": list((base or {}).get("gpus") or ["NVIDIA", "AMD"]), "note": str(e.get("note") or "")[:300]}
+        found[lid].update(_own_command(e))
+    for lid in [k for k, c in CATALOG.items() if c.get("local") and k not in found]:
+        del CATALOG[lid]
+    CATALOG.update(found)
+
+
+def is_larp(path: str) -> bool:
+    """La carpeta lleva Larp More Better o un motor propio basado en el."""
+    lid = _identify(path)
+    return lid == "larp-mb" or (bool(lid) and CATALOG[lid].get("like") == "larp-mb")
 
 
 def removed_msg(srv, name: str) -> str:
@@ -138,23 +194,27 @@ def _folder(srv, lid: str) -> str:
 
 
 def catalog(srv) -> dict:
+    load_local(srv)
     vendor = _vendor(srv)
     items = []
     current = _norm(srv.base_dir())
-    for lid, c in CATALOG.items():
+    for lid, c in list(CATALOG.items()):
         if c.get("hidden") or not _allowed(c, vendor):
             continue
         dest = _folder(srv, lid)
+        local = bool(c.get("local"))
+        if local and not dest:
+            continue
         gone = bool(c.get("gone"))
         items.append({"id": lid, "name": c["name"], "repo": c.get("repo", ""),
-                      "site": c.get("host", "https://github.com").split("//")[1] + "/" + c["repo"] if not gone else "",
+                      "site": c.get("host", "https://github.com").split("//")[1] + "/" + c["repo"] if not gone and not local else "",
                       "gpus": c["gpus"], "note": c["note"],
                       "compatible": vendor not in ("AMD", "NVIDIA") or vendor in c["gpus"],
                       "recommended": not gone and RECOMMENDED.get(vendor) == lid,
-                      "gone": gone,
+                      "gone": gone, "local": local,
                       "installed": bool(dest), "dest": dest, "active": bool(dest) and _norm(dest) == current,
-                      "removable": bool(dest) and _same_launcher(dest, lid),
-                      "updatable": not gone and bool(dest) and _updatable(dest, lid),
+                      "removable": not local and bool(dest) and _same_launcher(dest, lid),
+                      "updatable": not gone and not local and bool(dest) and _updatable(dest, lid),
                       "outdated": not gone and bool(dest) and _outdated(dest, c)})
     return {"ok": True, "gpu_vendor": vendor, "items": items}
 
@@ -508,6 +568,8 @@ def install(srv, lid: object, dest: object = None, only_from: str | None = None)
         return False, "Launcher no válido."
     if c.get("gone"):
         return False, removed_msg(srv, c["name"])
+    if c.get("local"):
+        return False, "%s es un launcher propio de este PC: no se descarga." % c["name"]
     if not _allowed(c, _vendor(srv)):
         return False, "%s es solo para gráficas %s." % (c["name"], c["only"])
     if srv.game_running():
@@ -634,6 +696,8 @@ def remove(srv, lid: object) -> tuple[bool, str]:
     lid = str(lid or "")
     if lid not in CATALOG:
         return False, "Launcher no válido."
+    if CATALOG[lid].get("local"):
+        return False, "%s es un launcher propio de este PC: bórralo tú si quieres." % CATALOG[lid]["name"]
     if srv.game_running():
         return False, "Cierra VODKA antes de eliminar."
     path = _folder(srv, lid)

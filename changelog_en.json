@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.7",
+    "date": "2026-12-26",
+    "title": "Liquid Glass, animated backgrounds and fade on open",
+    "changes": [
+      "Solid Edition: new “Liquid Glass” style in Settings, with glass edges on buttons, panels, menus and windows.",
+      "Selectable background: your own photo, Aurora or Stars, and on Solid also backgrounds such as Liquid or Lava, with your colours, mouse reaction and click effects.",
+      "Opening and closing Bease now fades the whole window, background included.",
+      "The interface shows the name of the engine you use, for example Larp More Better, instead of “Launcher —”.",
+      "With Larp More Better, each saved profile also keeps the engine's graphics settings (lmb.toml)."
+    ]
+  },
+  {
     "version": "0.6.38",
     "date": "2026-12-24",
     "title": "VODKA taken down for copyright (DMCA)",

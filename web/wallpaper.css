@@ -1,0 +1,55 @@
+/* Fondo elegible del launcher (html[data-wall]). "default" deja el de siempre. Snow y Solid. */
+#wallpaper { display: none; position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--wall-base); }
+#wallpaper i { position: absolute; display: block; }
+body { --wall-base: var(--bg, #14161b); }
+body[class*="theme-light"] { --wall-base: var(--bg, #eef1f6); }
+html[data-wall]:not([data-wall="default"]) #wallpaper { display: block; }
+
+/* ---- aurora: tres manchas del color de acento que se mueven despacio ---- */
+html[data-wall="aurora"] #wallpaper i { width: 90vmax; height: 90vmax; border-radius: 50%; opacity: .8; will-change: transform;
+  background: radial-gradient(closest-side, rgba(var(--accent-rgb), .75), transparent); animation: wall-drift 26s ease-in-out infinite alternate; }
+html[data-wall="aurora"] #wallpaper i:nth-child(1) { left: -35vmax; top: -40vmax; }
+html[data-wall="aurora"] #wallpaper i:nth-child(2) { right: -40vmax; top: 5vh; animation-duration: 34s; animation-delay: -12s;
+  background: radial-gradient(closest-side, rgba(124, 92, 255, .7), transparent); }
+html[data-wall="aurora"] #wallpaper i:nth-child(3) { left: 15vw; bottom: -55vmax; animation-duration: 30s; animation-delay: -20s;
+  background: radial-gradient(closest-side, rgba(255, 62, 165, .55), transparent); }
+@keyframes wall-drift { to { transform: translate(14vw, 10vh) scale(1.18); } }
+
+/* ---- fondos animados de Solid: los dibuja wallfx.js ---- */
+#wallpaper canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#wallpaper canvas[hidden], #wall-clicks[hidden] { display: none; }
+#wallpaper canvas.soft { left: -24px; top: -24px; width: calc(100% + 48px); height: calc(100% + 48px); filter: blur(10px); }
+#wallpaper.fx i { display: none; }
+#wallpaper.fx::after { display: none; }
+#wall-clicks { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 2147482000; pointer-events: none; }
+.wall-color-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.pop-row[data-wall-options][hidden] { display: none; }
+
+/* ---- estrellas: tres capas a distinta velocidad ---- */
+html[data-wall="stars"] #wallpaper { background: radial-gradient(120% 90% at 50% 110%, #1b2450 0%, #0a0d1f 55%, #05060d 100%); }
+html[data-wall="stars"] #wallpaper i { left: 0; top: 0; width: calc(100% + 420px); height: calc(100% + 420px); will-change: transform;
+  animation: wall-stars 90s linear infinite; background-repeat: repeat; }
+html[data-wall="stars"] #wallpaper i:nth-child(1) { background-size: 210px 210px;
+  background-image: radial-gradient(1.2px 1.2px at 30px 40px, #fff, transparent), radial-gradient(1px 1px at 150px 90px, #cfd8ff, transparent), radial-gradient(1px 1px at 90px 170px, #fff, transparent); }
+html[data-wall="stars"] #wallpaper i:nth-child(2) { background-size: 140px 140px; opacity: .6; animation-duration: 150s;
+  background-image: radial-gradient(1px 1px at 20px 110px, #fff, transparent), radial-gradient(1px 1px at 100px 30px, #9fb0ff, transparent); }
+html[data-wall="stars"] #wallpaper i:nth-child(3) { background-size: 420px 420px; animation-duration: 55s;
+  background-image: radial-gradient(2px 2px at 110px 300px, rgb(var(--accent-rgb)), transparent), radial-gradient(1.8px 1.8px at 320px 120px, #fff, transparent); }
+@keyframes wall-stars { to { transform: translate(-420px, -420px); } }
+
+/* ---- foto propia, con un velo para que se lea ---- */
+html[data-wall="photo"] #wallpaper i:nth-child(1) { inset: 0; background: var(--wall-photo, none) center / cover no-repeat; }
+html[data-wall="photo"] #wallpaper i:nth-child(2) { inset: 0; background: rgba(0, 0, 0, .38); }
+body[class*="theme-light"] #wallpaper::after { content: ""; position: absolute; inset: 0; background: rgba(255, 255, 255, .5); }
+
+/* sin foco o sin animaciones, quieto */
+html.fx-paused #wallpaper i { animation-play-state: paused; }
+html.anim-off #wallpaper i, html.no-motion #wallpaper i { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { #wallpaper i { animation: none !important; } }
+
+/* ---- con fondo propio, los paneles dejan verlo ---- */
+html[data-wall]:not([data-wall="default"]) body:not(.booting) :is(.card, .upd-box, .raw-card, .glass, .glass-soft) {
+  background: color-mix(in srgb, var(--panel, #ffffff) 74%, transparent); }
+html[data-wall]:not([data-wall="default"]) body[class*="theme-dark"] :is(.glass, .glass-soft) {
+  background: color-mix(in srgb, var(--panel, #1e2229) 74%, transparent); }
+html[data-wall]:not([data-wall="default"]) .side { background: color-mix(in srgb, var(--side, #111214) 78%, transparent); }

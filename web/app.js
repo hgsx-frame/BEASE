@@ -104,6 +104,8 @@
     overlay_style: 'classic', overlay_theme: 'auto', overlay_lang: 'auto',
     overlay_scale: 100, overlay_position: 'center', overlay_logo: true, overlay_radius: 18, overlay_shadow: true,
     accent: '', btn_shape: 'default', btn_style: 'default', anim: 'full', anim_style: 'default', win_fx: 'default',
+    wallpaper: 'default',   // una preferencia que no esté aquí se pierde al volver a leerlas del servidor
+    wall_c1: '', wall_c2: '', wall_c3: '', wall_bg: '', wall_mouse: 'attract', wall_click: 'ripple', wall_speed: 'normal', wall_amount: 'normal',
   };
   const THEME_KEYS = ['light-blue', 'light-pink', 'light-green', 'dark-blue', 'dark-pink', 'dark-green'];
   const THEME_ALIASES = {
@@ -148,7 +150,8 @@
   }
   let logoTimer = 0;
   const BOOT_PREFS_KEY = SOLID ? 'bease.nuevo.boot' : 'bease.bootPrefs.v1';
-  const BOOT_PREF_FIELDS = ['ui_size', 'ui_resize', 'theme', 'font_pack', 'lang', 'sound_pack', 'volume', 'accent', 'btn_shape', 'btn_style', 'anim', 'anim_style', 'win_fx'].concat(SOLID ? [] : ['christmas', 'snow']);
+  const BOOT_PREF_FIELDS = ['ui_size', 'ui_resize', 'theme', 'font_pack', 'lang', 'sound_pack', 'volume', 'accent', 'btn_shape', 'btn_style', 'anim', 'anim_style', 'win_fx', 'wallpaper',
+    'wall_c1', 'wall_c2', 'wall_c3', 'wall_bg', 'wall_mouse', 'wall_click', 'wall_speed', 'wall_amount'].concat(SOLID ? [] : ['christmas', 'snow']);
   function readBootPrefs() {
     try {
       const raw = localStorage.getItem(BOOT_PREFS_KEY);
@@ -303,8 +306,7 @@
   }
   function launcherLabelFrom(l) {
     const nm = launcherDisplayName(l);
-    const ver = (l && l.version) ? l.version : '—';
-    return nm + ' ' + ver;
+    return (l && l.version) ? nm + ' ' + l.version : nm;
   }
   function launcherFromState() {
     if (state) return normalizeLauncher(state);
@@ -332,12 +334,14 @@
     const ver = l ? (l.version || state.vodka_version || '') : '';
     const tb = $('#tbVer') || $('.tb-ver');
     if (tb) {
-      const v = (state && state.version) ? state.version : '0.6.38';
+      const v = (state && state.version) ? state.version : '0.7';
       const s = 'v' + v + ' · ' + label;
       if (tb.textContent !== s) tb.textContent = s;
     }
     const fv = $('#footVodka');
     if (fv && fv.textContent !== label) fv.textContent = label;
+    // con un launcher propio se esconde lo que solo entiende VODKA (ver layout.css)
+    document.documentElement.classList.toggle('own-launcher', !!(state && state.launcher && state.launcher.own));
     const sub = $('#btnLaunch .btn-labels small');
     if (sub && !launching) {
       const s = SOLID ? label : label + ' · clima dinámico';
@@ -1144,7 +1148,7 @@
     LANG = nextLang;
     window.LANG = LANG;
     document.documentElement.lang = LANG;
-    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.6.38' : 'Bease · VODKA Control 0.6.38';
+    document.title = LANG === 'en' ? 'Bease · VODKA Control 0.7' : 'Bease · VODKA Control 0.7';
     if (window.BeaseI18n && typeof window.BeaseI18n.setLang === 'function') window.BeaseI18n.setLang(LANG);
     if (!SOLID) {
       document.body.classList.toggle('christmas-on', !!prefs.christmas);
@@ -1190,9 +1194,45 @@
       '--gold-1': deep, '--gold-2': hex, '--gold-3': mix(255, .3), '--gold-4': dark ? mix(16, .75) : mix(255, .88),
       '--gold-grad': 'linear-gradient(100deg, ' + deep + ' 0%, ' + hex + ' 28%, ' + mix(255, .3) + ' 48%, ' + hex + ' 72%, ' + deep + ' 100%)' };
   }
+  // fondos que existen en Snow; los demás son de Solid (los dibuja wallfx.js)
+  const SNOW_WALLS = ['default', 'aurora', 'stars', 'photo'];
+  const WALL_KEYS = ['wall_c1', 'wall_c2', 'wall_c3', 'wall_bg'];
+  const WALL_PALETTES = {
+    auto: ['', '', '', ''],
+    neon: ['#00f0ff', '#ff2bd6', '#a3ff12', '#0a0618'],
+    sunset: ['#ff7a45', '#ff3d81', '#8b5cf6', '#1a0b1f'],
+    ocean: ['#22d3ee', '#3b82f6', '#14b8a6', '#04121f'],
+    forest: ['#4ade80', '#a3e635', '#059669', '#06140d'],
+    fire: ['#ff4d1f', '#ffb020', '#ff1f4b', '#170604'],
+    ice: ['#e0f7ff', '#7dd3fc', '#a5b4fc', '#0a1424'],
+    candy: ['#ff8fc7', '#a78bfa', '#67e8f9', '#1d0f24'],
+    galaxy: ['#8b5cf6', '#3b82f6', '#ec4899', '#070514'],
+    mono: ['#ffffff', '#b9c0cc', '#7d8593', '#08090b'],
+  };
+  let wallStamp = 0;   // cambia al elegir otra foto, para que no se quede la anterior
+  async function chooseWallpaper() {
+    // «Mi foto» usa la que ya hay; si no hay ninguna, o ya estaba puesta, pide otra
+    let have = false;
+    if (prefs.wallpaper !== 'photo') {
+      try { have = (await fetch('/api/wallpaper', { cache: 'no-store' })).ok; } catch (_) { have = false; }
+    }
+    if (!have) {
+      const p = await pickNative('file', '', 'image');
+      if (!p) return;
+      const r = await api('/api/wallpaper', 'POST', { path: p });
+      if (!r || !r.ok) { toast((r && (r.message || r.error)) || 'No se pudo usar la foto.', 'bad'); return; }
+      wallStamp = Date.now();
+    }
+    persistPrefs({ wallpaper: 'photo' });   // ya aplica el cambio, y lo deshace si no se guarda
+  }
+
   function applyLook() {
     const body = document.body, root = document.documentElement;
-    ['square', 'pill'].forEach(v => body.classList.toggle('btn-shape-' + v, prefs.btn_shape === v));
+    // Liquid Glass y la mayoría de fondos son solo de Solid; en Snow se ve lo normal y la preferencia se conserva
+    const shape = !SOLID && prefs.btn_shape === 'liquid' ? 'default' : prefs.btn_shape;
+    const chosen = prefs.wallpaper || 'default';
+    const wall = SOLID || SNOW_WALLS.includes(chosen) ? chosen : 'default';
+    ['square', 'pill', 'liquid'].forEach(v => body.classList.toggle('btn-shape-' + v, shape === v));
     ['flat', 'outline', 'neon'].forEach(v => body.classList.toggle('btn-style-' + v, prefs.btn_style === v));
     ['soft', 'off'].forEach(v => root.classList.toggle('anim-' + v, prefs.anim === v));
     ACCENT_VARS.forEach(name => body.style.removeProperty(name));
@@ -1200,8 +1240,12 @@
     if (own) Object.entries(accentVars(own, prefs.theme.indexOf('dark') === 0)).forEach(([k, v]) => body.style.setProperty(k, v));
     window.__beaseLook = { anim_style: prefs.anim_style, win_fx: prefs.win_fx };
     if (window.BeaseMotion) window.BeaseMotion.apply(window.__beaseLook);
-    ['btn_shape', 'btn_style', 'anim', 'anim_style', 'win_fx'].forEach(key => $$('[data-look="' + key + '"]').forEach(b => {
-      b.classList.toggle('active', b.dataset.value === prefs[key]);
+    root.dataset.wall = wall;
+    if (prefs.wallpaper === 'photo') root.style.setProperty('--wall-photo', 'url("/api/wallpaper?v=' + wallStamp + '")');
+    syncWallOptions(wall);
+    ['btn_shape', 'btn_style', 'anim', 'anim_style', 'win_fx', 'wallpaper', 'wall_mouse', 'wall_click', 'wall_speed', 'wall_amount'].forEach(key => $$('[data-look="' + key + '"]').forEach(b => {
+      const value = key === 'btn_shape' ? shape : key === 'wallpaper' ? wall : prefs[key];
+      b.classList.toggle('active', b.dataset.value === value);
     }));
     $$('[data-accent]').forEach(b => b.classList.toggle('active', b.dataset.accent === own));
     const pick = $('#accentPicker'); if (pick && own) pick.value = own;
@@ -1212,12 +1256,36 @@
     $$('[data-updates-label]').forEach(el => { el.textContent = LANG === 'en' ? 'Update' : 'Actualizar'; });
   }
 
+  // colores, ratón y clic del fondo animado: se enseñan solo cuando hay uno puesto
+  function syncWallOptions(wall) {
+    window.__beaseWall = { c1: prefs.wall_c1, c2: prefs.wall_c2, c3: prefs.wall_c3, bg: prefs.wall_bg,
+      mouse: prefs.wall_mouse, click: prefs.wall_click, speed: prefs.wall_speed, amount: prefs.wall_amount };
+    window.dispatchEvent(new Event('bease-wall'));
+    $$('[data-wall-options]').forEach(el => { el.hidden = wall === 'default' || wall === 'photo'; });
+    $$('[data-wall-color]').forEach(el => { if (/^#[0-9a-f]{6}$/.test(prefs[el.dataset.wallColor] || '')) el.value = prefs[el.dataset.wallColor]; else el.value = el.defaultValue; });
+    $$('[data-wall-palette]').forEach(b => {
+      const set = WALL_PALETTES[b.dataset.wallPalette];
+      b.classList.toggle('active', !!set && WALL_KEYS.every((k, i) => (prefs[k] || '') === set[i]));
+    });
+  }
+
   function initLookEvents() {
     document.addEventListener('click', (ev) => {
-      const el = ev.target instanceof Element ? ev.target.closest('[data-look], [data-accent]') : null;
+      const el = ev.target instanceof Element ? ev.target.closest('[data-look], [data-accent], [data-wall-palette]') : null;
       if (!el) return;
-      if (el.dataset.look) persistPrefs({ [el.dataset.look]: el.dataset.value });
+      if (el.dataset.wallPalette) {
+        const set = WALL_PALETTES[el.dataset.wallPalette];
+        if (set) persistPrefs(Object.fromEntries(WALL_KEYS.map((k, i) => [k, set[i]])));
+        return;
+      }
+      if (el.dataset.look === 'wallpaper' && el.dataset.value === 'photo') chooseWallpaper();
+      else if (el.dataset.look) persistPrefs({ [el.dataset.look]: el.dataset.value });
       else persistPrefs({ accent: el.dataset.accent });
+    });
+    $$('[data-wall-color]').forEach(field => {
+      const key = field.dataset.wallColor;
+      field.addEventListener('input', () => { const before = prefs[key]; prefs[key] = field.value.toLowerCase(); applyLook(); prefs[key] = before; });
+      field.addEventListener('change', () => persistPrefs({ [key]: field.value.toLowerCase() }));
     });
     const pick = $('#accentPicker');
     if (pick) {
@@ -2251,7 +2319,11 @@
       const root = document.documentElement;
       if (root.classList.contains('fx-close')) return;   // ya se está cerrando
       const animate = !motionOff();
-      if (animate) { root.classList.remove('fx-open'); root.classList.add('fx-close'); }
+      if (animate) {
+        root.classList.remove('fx-open'); root.classList.add('fx-close');
+        // el fondo de la ventana es nativo: se funde a la vez; con otros efectos, hacia el final
+        hostApi('fade_close', 520, root.getAttribute('data-win-fx') === 'fundido' ? 0 : 0.3);
+      }
       // si la ventana no llega a cerrarse, la interfaz vuelve
       setTimeout(() => {
         Promise.resolve(hostApi('close')).catch(() => root.classList.remove('fx-close'));
@@ -2330,6 +2402,7 @@
     if (bClose) bClose.addEventListener('click', closeApp);
     window.addEventListener('pywebviewready', () => {
       document.body.classList.add('host');
+      hostApi('fade_open', motionOff() ? 0 : 260);
       syncWindowIcon(true);
       windowCall('window_state');
       setTimeout(() => { positionIndicator(); }, 80);
@@ -2952,7 +3025,7 @@
   let lastCheck = null;
 
   function renderUpdBoxes(check) {
-    const curB = (state && state.version) || (check && check.current) || '0.6.38';
+    const curB = (state && state.version) || (check && check.current) || '0.7';
     const av = $('#updBeaseVer'); if (av) av.textContent = 'v' + curB;
     const fv = $('#footVodka'); if (fv) fv.textContent = launcherLabel();
     const tb = $('#tbVer');

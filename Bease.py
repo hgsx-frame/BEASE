@@ -51,7 +51,7 @@ SOLID_ICON_FILES = {
 }
 ICON_ACCENTS = ("blue", "pink", "green")
 LOG_FILE = os.path.join(srv.DATA_DIR, "bease.log")
-APP_TITLE = "Bease · VODKA Control 0.6.38"
+APP_TITLE = "Bease · VODKA Control 0.7"
 
 
 def theme_accent(theme) -> str:
@@ -333,6 +333,45 @@ def apply_window_background(form, color: str) -> None:
     form.webview.DefaultBackgroundColor = value
 
 
+def fade_alpha(t: float, start: float, end: float, hold: float) -> float:
+    """Opacidad en el instante t (0..1): quieta hasta `hold` y despues suave hasta `end`."""
+    p = min(1.0, max(0.0, (t - hold) / (1.0 - hold)))
+    return start + (end - start) * p * p * (3.0 - 2.0 * p)
+
+
+_FADE = {"gen": 0}
+
+
+def fade_window(form, end: float, seconds: float, hold: float = 0.0) -> None:
+    """Funde la ventana entera, fondo incluido, desde su opacidad actual hasta `end` sin bloquear."""
+    from System import Action
+    _FADE["gen"] += 1
+    gen = _FADE["gen"]
+
+    def ui(fn):
+        if form.InvokeRequired:
+            form.Invoke(Action(fn))
+        else:
+            fn()
+
+    def run():
+        try:
+            start = [1.0]
+            ui(lambda: start.__setitem__(0, float(form.Opacity)))
+            begin = time.monotonic()
+            while gen == _FADE["gen"]:  # un fundido nuevo sustituye al anterior
+                t = 1.0 if seconds <= 0 else min(1.0, (time.monotonic() - begin) / seconds)
+                alpha = fade_alpha(t, start[0], end, hold)
+                ui(lambda: setattr(form, "Opacity", alpha))
+                if t >= 1.0:
+                    break
+                time.sleep(0.012)
+        except Exception as exc:  # noqa: BLE001  (la ventana ya no existe)
+            log("fundido de ventana: " + repr(exc))
+
+    threading.Thread(target=run, daemon=True).start()
+
+
 def run_native(port: int) -> None:
     import webview
 
@@ -456,6 +495,31 @@ def run_native(port: int) -> None:
                 form.webview.ZoomFactor = window_zoom("free", 1.0, width, height, *_BASE_SIZE)
             self._invoke(go)
 
+        # -- fundido de la ventana entera (la pagina solo anima lo de dentro)
+        def fade_close(self, ms=520, hold=0.0):
+            win = self._window()
+            if win is None or win.native is None:
+                return False
+            seconds = min(2.0, max(0.0, float(ms) / 1000.0))
+            fade_window(win.native, 0.0, seconds, min(0.8, max(0.0, float(hold))))
+            gen = _FADE["gen"]
+
+            def undo():  # si al final no se cierra, la ventana vuelve a verse
+                if gen == _FADE["gen"] and not srv.SHUTDOWN_FLAG.is_set():
+                    fade_window(win.native, 1.0, 0.2)
+
+            timer = threading.Timer(seconds + 2.5, undo)
+            timer.daemon = True
+            timer.start()
+            return True
+
+        def fade_open(self, ms=260):
+            win = self._window()
+            if win is None or win.native is None:
+                return False
+            fade_window(win.native, 1.0, min(2.0, max(0.0, float(ms) / 1000.0)))
+            return True
+
         # -- botones de ventana
         def minimize(self):
             try:
@@ -536,7 +600,9 @@ def run_native(port: int) -> None:
                     if kind is None:
                         kind = getattr(getattr(_wv, "FileDialog", None), "OPEN", 10)
                     k = str(kinds or "zip").lower()
-                    if k == "ini":
+                    if k == "image":
+                        args = {"file_types": (srv._t("Imágenes (*.png;*.jpg;*.jpeg;*.webp;*.gif)", "Images (*.png;*.jpg;*.jpeg;*.webp;*.gif)"),)}
+                    elif k == "ini":
                         args = {"file_types": (srv._t("Ajustes INI (*.ini)", "INI settings (*.ini)"), srv._t("Todos los archivos (*.*)", "All files (*.*)"))}
                     elif k == "archive":
                         args = {"file_types": (srv._t("ZIP o mods (*.zip;*.asi;*.dll)", "ZIP or mods (*.zip;*.asi;*.dll)"), srv._t("Todos los archivos (*.*)", "All files (*.*)"))}
@@ -653,6 +719,30 @@ def run_native(port: int) -> None:
                 go()
         except Exception as exc:  # noqa: BLE001
             log("on_shown error: " + repr(exc))
+
+    def hide_until_ready(*_args):
+        """La ventana aparece fundiendose cuando la pagina esta lista, no como un rectangulo gris."""
+        try:
+            if srv.read_prefs().get("anim") == "off":
+                return
+            form = win.native
+            form.Opacity = 0.01
+            gen = _FADE["gen"]
+
+            def late():  # si la pagina no avisa, se ensena igual
+                if gen == _FADE["gen"]:
+                    fade_window(form, 1.0, 0.25)
+
+            timer = threading.Timer(2.5, late)
+            timer.daemon = True
+            timer.start()
+        except Exception as exc:  # noqa: BLE001
+            log("fundido de apertura: " + repr(exc))
+
+    try:
+        win.events.before_show += hide_until_ready
+    except Exception as exc:  # noqa: BLE001
+        log("sin fundido de apertura: " + repr(exc))
 
     try:
         win.events.shown += on_shown

@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Bease · VODKA Control 0.6.38</title>
+  <title>Bease · VODKA Control 0.7</title>
   <link rel="icon" type="image/png" href="assets/bease.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="anim.css">
   <link rel="stylesheet" href="picker.css">
   <link rel="stylesheet" href="motion.css">
   <link rel="stylesheet" href="layout.css">
+  <link rel="stylesheet" href="wallpaper.css">
   <link rel="stylesheet" href="cursor.css">
   <link rel="stylesheet" href="gamepad.css">
   <link rel="stylesheet" href="whatsnew.css">
@@ -80,6 +81,7 @@
     </defs>
   </svg>
 
+  <div id="wallpaper" aria-hidden="true"><i></i><i></i><i></i></div>
   <canvas id="snow" aria-hidden="true"></canvas>
   <canvas id="fx" aria-hidden="true"></canvas>
 
@@ -137,7 +139,7 @@
         <span class="gold-text intro-edition">SNOW EDITION</span>
         <i class="gold-line"></i>
       </div>
-      <div class="intro-sub">VODKA CONTROL · 0.6.38</div>
+      <div class="intro-sub">VODKA CONTROL · 0.7</div>
       <div class="intro-bar"><i></i></div>
       <div class="intro-hint">clic para entrar</div>
     </div>
@@ -198,7 +200,7 @@
             <circle cx="12" cy="3.2" r="1.7" fill="#ffd45c"/>
           </svg>
         </span>
-        <span class="tb-ver" id="tbVer">v0.6.38 · Launcher —</span>
+        <span class="tb-ver" id="tbVer">v0.7 · Launcher —</span>
       </div>
       <div class="tb-drag" id="tbDrag" title="Arrastra la ventana"></div>
       <div class="tb-controls no-drag">
@@ -236,7 +238,7 @@
         </div>
         <div class="brand-text">
           <h1>BEASE</h1>
-          <span>VODKA CONTROL · v0.6.38</span>
+          <span>VODKA CONTROL · v0.7</span>
         </div>
       </div>
 
@@ -1282,7 +1284,7 @@
       <span class="foot-brand">BEASE</span>
       <span class="foot-gold gold-text">VODKA CONTROL</span>
       <span class="dot-sep"></span>
-      <span id="footVersion">v0.6.38</span>
+      <span id="footVersion">v0.7</span>
       <span class="dot-sep"></span>
       <span id="footVodka">Launcher —</span>
       <span class="dot-sep"></span>
@@ -1399,6 +1401,15 @@
         <button class="chip-btn" type="button" data-look="anim_style" data-value="desenfoque" data-sfx="select">Desenfoque</button>
         <button class="chip-btn" type="button" data-look="anim_style" data-value="cascada" data-sfx="select">Cascada</button>
         <button class="btn btn-ghost btn-mini motion-try" type="button" data-motion-test="anim" data-sfx="click">▶ Probar</button>
+      </div>
+    </div>
+    <div class="pop-row col">
+      <div class="pop-info"><strong>Fondo</strong></div>
+      <div class="pop-chips">
+        <button class="chip-btn" type="button" data-look="wallpaper" data-value="default" data-sfx="select">Original</button>
+        <button class="chip-btn" type="button" data-look="wallpaper" data-value="aurora" data-sfx="select">Aurora</button>
+        <button class="chip-btn" type="button" data-look="wallpaper" data-value="stars" data-sfx="select">Estrellas</button>
+        <button class="chip-btn" type="button" data-look="wallpaper" data-value="photo" data-sfx="select">Mi foto…</button>
       </div>
     </div>
     <div class="pop-row col">

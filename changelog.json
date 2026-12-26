@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.7",
+    "date": "2026-12-26",
+    "title": "Liquid Glass, fondos animados y apertura con fundido",
+    "changes": [
+      "Solid Edition: nuevo estilo «Liquid Glass» en Ajustes, con bordes de cristal en botones, paneles, menús y ventanas.",
+      "Fondo elegible: tu propia foto, Aurora o Estrellas, y en Solid además fondos como Líquidos o Lava, con tus colores, reacción al ratón y efectos al hacer clic.",
+      "Al abrir y cerrar Bease se funde la ventana entera, fondo incluido.",
+      "La interfaz muestra el nombre del motor que usas, por ejemplo Larp More Better, en vez de «Launcher —».",
+      "Con Larp More Better, cada perfil guardado incluye también los gráficos del motor (lmb.toml)."
+    ]
+  },
+  {
     "version": "0.6.38",
     "date": "2026-12-24",
     "title": "VODKA retirada por copyright (DMCA)",

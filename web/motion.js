@@ -43,9 +43,12 @@
     root.classList.remove('fx-open', 'fx-close');
     void root.offsetWidth;
     root.classList.add('bm-preview', 'bm-settled', 'fx-close');
+    const host = window.pywebview && window.pywebview.api;   // la prueba funde tambien el fondo
+    if (host && host.fade_close) host.fade_close(CLOSE_MS, look.win_fx === 'fundido' ? 0 : 0.3);
     closeTimer = setTimeout(() => {
       root.classList.remove('fx-close');
       root.classList.add('fx-open');
+      if (host && host.fade_open) host.fade_open(260);
       openTimer = setTimeout(() => root.classList.remove('fx-open', 'bm-preview'), OPEN_MS);
     }, CLOSE_MS);
   }
