@@ -1,9 +1,17 @@
 {
-  "version": "1.0.10",
+  "version": "1.0.11",
   "date": "2026-12-27",
-  "notes": "Hotfix: nuevo sonido al abrir y cerrar",
-  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.10/Bease-1.0.10-update.zip",
+  "notes": "Hotfix: opciones de color con BEngine",
+  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.11/Bease-1.0.11-update.zip",
   "changelog": [
+    {
+      "version": "1.0.11",
+      "date": "2026-12-27",
+      "title": "Hotfix: opciones de color con BEngine",
+      "changes": [
+        "Con BEngine puesto ya no salen en Ajustes las opciones de color que el tema rojo no deja cambiar."
+      ]
+    },
     {
       "version": "1.0.10",
       "date": "2026-12-27",
@@ -853,6 +861,14 @@
   ],
   "changelog_en": [
     {
+      "version": "1.0.11",
+      "date": "2026-12-27",
+      "title": "Hotfix: colour options with BEngine",
+      "changes": [
+        "With BEngine selected, Settings no longer shows the colour options the red theme overrides."
+      ]
+    },
+    {
       "version": "1.0.10",
       "date": "2026-12-27",
       "title": "Hotfix: new open and close sound",
@@ -1699,7 +1715,7 @@
       ]
     }
   ],
-  "sha256": "ad45bd9a20a174d5493a69264ae1e97d071952c4c5805868c4ac168a075477cc",
-  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.10/Bease-Setup.exe",
-  "setup_sha256": "fda4990c0248ca08d17c23984221d5ef3a1eb9f679c690930d18d973c1429147"
+  "sha256": "144d33d67c747f90983cbd31fa3ae052ff13b844c130939a00986ce4cf92fecd",
+  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.11/Bease-Setup.exe",
+  "setup_sha256": "0182bf5095a6a323370d853f95642d2a547589042b012e984e3518a36da9aa6b"
 }
