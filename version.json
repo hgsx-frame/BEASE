@@ -1,9 +1,17 @@
 {
-  "version": "1.0.12",
+  "version": "1.0.13",
   "date": "2026-12-27",
-  "notes": "Icono con lava y BE en Discord",
-  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.12/Bease-1.0.12-update.zip",
+  "notes": "BEngine: Nativo o Simulado",
+  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.13/Bease-1.0.13-update.zip",
   "changelog": [
+    {
+      "version": "1.0.13",
+      "date": "2026-12-27",
+      "title": "BEngine: Nativo o Simulado",
+      "changes": [
+        "En Launchers, debajo de BEngine eliges cómo jugar: Nativo o Simulado."
+      ]
+    },
     {
       "version": "1.0.12",
       "date": "2026-12-27",
@@ -870,6 +878,14 @@
   ],
   "changelog_en": [
     {
+      "version": "1.0.13",
+      "date": "2026-12-27",
+      "title": "BEngine: Native or Simulated",
+      "changes": [
+        "In Launchers, under BEngine you now choose how to play: Native or Simulated."
+      ]
+    },
+    {
       "version": "1.0.12",
       "date": "2026-12-27",
       "title": "Lava icon and BE on Discord",
@@ -1733,7 +1749,7 @@
       ]
     }
   ],
-  "sha256": "c2efc4e75dcc754eaef7b73b4e0516d99aa037ce9e7bfb1e90a46fea2514a1d9",
-  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.12/Bease-Setup.exe",
-  "setup_sha256": "52c6b118a0b6a54c6bf300cdbdaf99544182ad75504de57759dbedafc58ca367"
+  "sha256": "8116dc058fdbdbd3a7d725ce3dc9d50a4ac358a681842903f71340763774ad08",
+  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.13/Bease-Setup.exe",
+  "setup_sha256": "4230a5841101fbc1058d41df716448b225b16d87bdc165125f7333d50be13879"
 }
