@@ -1,9 +1,18 @@
 {
-  "version": "1.0.11",
+  "version": "1.0.12",
   "date": "2026-12-27",
-  "notes": "Hotfix: opciones de color con BEngine",
-  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.11/Bease-1.0.11-update.zip",
+  "notes": "Icono con lava y BE en Discord",
+  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.12/Bease-1.0.12-update.zip",
   "changelog": [
+    {
+      "version": "1.0.12",
+      "date": "2026-12-27",
+      "title": "Icono con lava y BE en Discord",
+      "changes": [
+        "Con BEngine, el icono de la barra de tareas y el de la esquina se mueven con lava.",
+        "Al jugar con BEngine, en Discord sale una imagen «BE» sobre lava."
+      ]
+    },
     {
       "version": "1.0.11",
       "date": "2026-12-27",
@@ -861,6 +870,15 @@
   ],
   "changelog_en": [
     {
+      "version": "1.0.12",
+      "date": "2026-12-27",
+      "title": "Lava icon and BE on Discord",
+      "changes": [
+        "With BEngine, the taskbar icon and the corner logo move with lava.",
+        "While playing with BEngine, Discord shows a «BE» image over lava."
+      ]
+    },
+    {
       "version": "1.0.11",
       "date": "2026-12-27",
       "title": "Hotfix: colour options with BEngine",
@@ -1715,7 +1733,7 @@
       ]
     }
   ],
-  "sha256": "144d33d67c747f90983cbd31fa3ae052ff13b844c130939a00986ce4cf92fecd",
-  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.11/Bease-Setup.exe",
-  "setup_sha256": "0182bf5095a6a323370d853f95642d2a547589042b012e984e3518a36da9aa6b"
+  "sha256": "c2efc4e75dcc754eaef7b73b4e0516d99aa037ce9e7bfb1e90a46fea2514a1d9",
+  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.12/Bease-Setup.exe",
+  "setup_sha256": "52c6b118a0b6a54c6bf300cdbdaf99544182ad75504de57759dbedafc58ca367"
 }
