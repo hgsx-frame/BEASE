@@ -1,0 +1,1651 @@
+{
+  "version": "1.0.7",
+  "date": "2026-12-27",
+  "notes": "BEngine incluido en Bease, con menú y paneles nuevos.",
+  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.7/Bease-1.0.7-update.zip",
+  "changelog": [
+    {
+      "version": "1.0.7",
+      "date": "2026-12-27",
+      "title": "BEngine, el motor propio de Bease, ya viene incluido",
+      "changes": [
+        "BEngine viene dentro de Bease: en Launchers, pulsa «Usar». Funciona con NVIDIA y AMD, admite Menyoo (se instala desde Mods) y solo arranca con Bease abierto.",
+        "Los archivos de DLSS o FSR no vienen incluidos: bájalos con el botón «Descargar DLSS» (NVIDIA) o «Descargar FSR» (AMD) de la tarjeta de BEngine.",
+        "BEngine estrena menú (F1 o F10) y panel de rendimiento (F9), y el menú también se abre con el mando (View + Menu, o View + LB + RB).",
+        "Pestaña Controles nueva: teclado, ratón y mando del motor, en Snow y en Solid.",
+        "La descarga de VODKA desaparece de Launchers (si ya la tienes instalada, sigue ahí). No incluimos VODKA Continued: hay avisos de posibles virus y no podemos comprobar que sea seguro.",
+        "BEngine lleva el icono de Bease y el instalador propone instalar en el Escritorio.",
+        "La lista de ajustes F10 sale ahora de los de BEngine, con textos propios; los que el motor no tiene ya no aparecen.",
+        "Se retira el modo PS5 Pro. Si lo tenías elegido, se lanza como Series X.",
+        "Bease pasa a ser de código cerrado. BEngine sigue siendo GPL-3.0."
+      ]
+    },
+    {
+      "version": "0.7",
+      "date": "2026-12-26",
+      "title": "Liquid Glass, fondos animados y apertura con fundido",
+      "changes": [
+        "Solid Edition: nuevo estilo «Liquid Glass» en Ajustes, con bordes de cristal en botones, paneles, menús y ventanas.",
+        "Fondo elegible: tu propia foto, Aurora o Estrellas, y en Solid además fondos como Líquidos o Lava, con tus colores, reacción al ratón y efectos al hacer clic.",
+        "Al abrir y cerrar Bease se funde la ventana entera, fondo incluido.",
+        "La interfaz muestra el nombre del motor que usas, por ejemplo Larp More Better, en vez de «Launcher —».",
+        "Con Larp More Better, cada perfil guardado incluye también los gráficos del motor (lmb.toml)."
+      ]
+    },
+    {
+      "version": "0.6.38",
+      "date": "2026-12-24",
+      "title": "VODKA retirada por copyright (DMCA)",
+      "changes": [
+        "VODKA ya no se puede descargar ni instalar desde Bease: se ha retirado por copyright (reclamación DMCA).",
+        "Si ya la tenías instalada, sigue funcionando y puedes usarla o eliminarla.",
+        "Hay una pestaña roja en Launchers que explica por qué. Larp More Better, Tequila y VIctory Bogdy se instalan como antes."
+      ]
+    },
+    {
+      "version": "0.6.37",
+      "date": "2026-12-24",
+      "title": "Hotfix: aviso de cambios sin guardar tras sobrescribir un perfil",
+      "changes": [
+        "Lo que cambias con F10 jugando ya no aparece como «cambios sin guardar» al volver a Bease.",
+        "Al guardar o sobrescribir un perfil se guarda primero lo que tengas pendiente en pantalla.",
+        "El botón de sobrescribir tiene un icono nuevo con dos flechas girando."
+      ]
+    },
+    {
+      "version": "0.6.36",
+      "date": "2026-12-24",
+      "title": "El aviso de cambios sin guardar dice qué has cambiado",
+      "changes": [
+        "Al cambiar de perfil o de modo, el aviso enumera cada ajuste modificado con el valor de antes y el de ahora, tanto lo que no has guardado en pantalla como lo cambiado desde que cargaste el perfil (por ejemplo con F10).",
+        "La lista sale también al cerrar Bease o cambiar de diseño con cambios sin guardar."
+      ]
+    },
+    {
+      "version": "0.6.35",
+      "date": "2026-12-24",
+      "title": "Abrir el juego con el mando y joysticks cambiados",
+      "changes": [
+        "En el launcher, mantén L1+R1+L2+R2 (LB+RB+LT+RT) 5 segundos y se abre el juego. Jugando, el mismo gesto lo cierra. Solo abre con Bease en primer plano.",
+        "El stick izquierdo mueve ahora el ratón virtual y el derecho desplaza la pantalla. La cruceta sigue moviéndose por el menú.",
+        "L2 y R2 sueltos ya no hacen nada, y con L1 y R1 la pestaña cambia al soltar."
+      ]
+    },
+    {
+      "version": "0.6.34",
+      "date": "2026-12-23",
+      "title": "Novedades al abrir tras actualizar",
+      "changes": [
+        "La primera vez que abres Bease después de actualizar, sale una ventana con lo que hay de nuevo. Se cierra con «Entendido» (o B/○ en el mando) y no vuelve a salir."
+      ]
+    },
+    {
+      "version": "0.6.33",
+      "date": "2026-12-23",
+      "title": "Cerrar el juego desde el mando y vuelta más rápida",
+      "changes": [
+        "Jugando, mantén L1+R1+L2+R2 (LB+RB+LT+RT en Xbox) 5 segundos: el juego se cierra y vuelve Bease.",
+        "Mientras los mantienes, el mando vibra y los sonidos del menú suenan cada vez más rápido; si sueltas, se cancela. La vibración en DualSense es por cable USB.",
+        "Al cerrar el juego, el launcher aparece antes."
+      ]
+    },
+    {
+      "version": "0.6.32",
+      "date": "2026-12-23",
+      "title": "Hotfix: los mods se cargan con Cheats en OFF",
+      "changes": [
+        "En solitario, «Cheats: OFF» solo quita los trucos del menú de Menyoo: la radio, las casas y el resto de mods se cargan igual.",
+        "Los mods solo se apartan en salas sin cheats y con AmericasM."
+      ]
+    },
+    {
+      "version": "0.6.31",
+      "date": "2026-12-23",
+      "title": "Hotfix: sobrescribir perfiles guardados",
+      "changes": [
+        "Cada perfil guardado tiene un botón con una flecha circular para sobrescribirlo con tus ajustes actuales, por ejemplo después de cambiar cosas con F10."
+      ]
+    },
+    {
+      "version": "0.6.30",
+      "date": "2026-12-23",
+      "title": "Iconos del mando y vuelta al launcher al cerrar el juego",
+      "changes": [
+        "Bease detecta si usas mando de Xbox o DualSense y pone sus botones junto a la lupa, las pestañas, Jugar y la opción elegida.",
+        "Al cerrar un juego lanzado desde Bease, el launcher vuelve a ponerse en pantalla.",
+        "Arreglos del mando: pantalla de lanzamiento, pulsaciones al volver del juego, selector de color con teclado, botón atrás y búsqueda."
+      ]
+    },
+    {
+      "version": "0.6.29",
+      "date": "2026-12-23",
+      "title": "Bease con mando: Xbox y PlayStation 5",
+      "changes": [
+        "Stick izquierdo y cruceta para moverte por los menús; stick derecho como ratón virtual.",
+        "A/✕ pulsa, B/○ vuelve atrás o cierra, LB y RB cambian de pestaña, LT y RT desplazan, Y/△ busca, Start señala Jugar.",
+        "Teclado en pantalla para escribir. Las flechas del teclado también mueven la selección."
+      ]
+    },
+    {
+      "version": "0.6.28",
+      "date": "2026-12-23",
+      "title": "Cursor de Windows con tu tamaño, brillo y efecto al pasar",
+      "changes": [
+        "El cursor de Windows usa ahora tu tamaño y un brillo suave según tu ajuste.",
+        "Sobre botones y enlaces crece un poco (se apaga con «Crecer sobre lo que se puede pulsar»).",
+        "Quitado el punto que salía sobre los botones."
+      ]
+    },
+    {
+      "version": "0.6.27",
+      "date": "2026-12-23",
+      "title": "Hotfix: cursor nítido",
+      "changes": [
+        "El cursor en Windows ya no tiene halo desenfocado y dentro de Bease el brillo es mucho más suave."
+      ]
+    },
+    {
+      "version": "0.6.26",
+      "date": "2026-12-23",
+      "title": "Experimental: tu cursor y tu color también en Windows",
+      "changes": [
+        "En «Cursor · Personalizar» puedes poner la forma y el color del cursor en todo Windows. Se queda al reiniciar.",
+        "En Apariencia puedes usar tu color propio como color de énfasis de Windows.",
+        "Las dos opciones tienen «Restaurar como estaba». Son experimentales; las estelas y efectos solo se ven en Bease."
+      ]
+    },
+    {
+      "version": "0.6.25",
+      "date": "2026-12-23",
+      "title": "Hotfix: el icono de la barra de tareas toma tu color",
+      "changes": [
+        "El icono de la ventana en la barra de tareas y en Alt+Tab se tiñe ahora con tu color personalizado."
+      ]
+    },
+    {
+      "version": "0.6.24",
+      "date": "2026-12-23",
+      "title": "Hotfix: Cheats y perfil se recuerdan, y fallos de la interfaz",
+      "changes": [
+        "Cheats ON/OFF, el perfil (Series X, Series S o PS5 Pro) y los colores recientes se conservan al cerrar y abrir Bease.",
+        "En píldora ya no salen cajas ovaladas en Rendimiento ni el perfil como un huevo.",
+        "Arreglado Reorganizar (rejilla de Launchers y Partidas, widgets ocultos, Escape con el buscador), el teclado en la ventana del cursor, el selector de color al hacer scroll y los botones laterales del ratón con un asistente abierto."
+      ]
+    },
+    {
+      "version": "0.6.23",
+      "date": "2026-12-23",
+      "title": "Hotfix: el icono toma tu color",
+      "changes": [
+        "El icono de arriba a la izquierda, en Snow y en Solid, se tiñe ahora con tu color personalizado."
+      ]
+    },
+    {
+      "version": "0.6.22",
+      "date": "2026-12-23",
+      "title": "Nuevas formas de cursor y esquinas en toda la interfaz",
+      "changes": [
+        "Fuera los cursores de corazón, estrella, copo de nieve y yunque. Entran espada, rayo, diamante, hexágono, francotirador y objetivo.",
+        "La forma que elijas (píldora o cuadrados) ahora se aplica a toda la interfaz: bloques, tarjetas, ventanas y controles, no solo a los botones."
+      ]
+    },
+    {
+      "version": "0.6.21",
+      "date": "2026-12-23",
+      "title": "Cursores con efectos y arranque sin cambio de color",
+      "changes": [
+        "Cursores propios: once formas además del del sistema, ocho estelas, efectos al hacer clic, color, tamaño, brillo, giro y preajustes. Se abre en Apariencia, en «Cursor · Personalizar».",
+        "Al abrir Bease tu color, la forma de los botones y las animaciones salen desde el primer momento, sin ver antes el tema base."
+      ]
+    },
+    {
+      "version": "0.6.20",
+      "date": "2026-12-23",
+      "title": "Hotfix: botones laterales del ratón",
+      "changes": [
+        "Los botones laterales del ratón van atrás y adelante entre pestañas y subpestañas, como en un navegador."
+      ]
+    },
+    {
+      "version": "0.6.19",
+      "date": "2026-12-23",
+      "title": "Hotfix: accesos rápidos y animación Píxel",
+      "changes": [
+        "Inicio de Snow tiene accesos rápidos compactos debajo de los botones de jugar.",
+        "La animación Píxel de abrir y cerrar ya no va a tirones."
+      ]
+    },
+    {
+      "version": "0.6.18",
+      "date": "2026-12-23",
+      "title": "Organiza Bease a tu manera",
+      "changes": [
+        "Botón «Reorganizar» (o Ctrl+E): arrastra, mueve u oculta los bloques de cada pestaña y cambia el orden del menú.",
+        "Widgets en Inicio: reloj, notas, horas jugadas, tu PC, último rendimiento y amigos jugando.",
+        "Ocho animaciones de interfaz y ocho de apertura y cierre, con botón «Probar».",
+        "Paquetes de sonido rehechos y los mismos en las dos ediciones: Suave, Pulso, Nieve, Marimba, Burbujas y Retro 8-bit.",
+        "Nuevo selector de color propio de Bease."
+      ]
+    },
+    {
+      "version": "0.6.17",
+      "date": "2026-12-23",
+      "title": "Personaliza Bease y gestiona tus perfiles",
+      "changes": [
+        "El desplegable de perfiles de Inicio marca cuál estás usando (o si lo has modificado) y permite renombrarlo con el lápiz o borrarlo con la papelera. La tarjeta de perfiles de Gráficos desaparece.",
+        "Ajustes de apariencia: color propio (también en el menú del juego), forma y estilo de los botones y nivel de animaciones.",
+        "Los botones de color tienen brillo y movimiento.",
+        "Con Bease en segundo plano se paran las animaciones y consulta mucho menos.",
+        "La pestaña Novedades pasa a llamarse Actualizar."
+      ]
+    },
+    {
+      "version": "0.6.16",
+      "date": "2026-12-23",
+      "title": "Hotfix: contraseña al entrar por IP",
+      "changes": [
+        "Al entrar a una sala escribiendo ip:puerto ahora se envía la contraseña que pongas; antes se ignoraba."
+      ]
+    },
+    {
+      "version": "0.6.15",
+      "date": "2026-12-23",
+      "title": "Hotfix: invitaciones, cheats en salas y UPnP",
+      "changes": [
+        "Ya se puede pegar entero lo que copia «Copiar invitación»: antes daba «Código no válido».",
+        "El código de 6 caracteres de una sala alojada por Bease ahora conecta con su servidor.",
+        "La sala por relay queda registrada y su invitación lleva los cheats y la contraseña.",
+        "Si la sala no dice si tiene cheats, se usa tu botón Cheats; la casilla de crear sala lo copia.",
+        "Actualizar Menyoo ya no confunde una versión anterior de Bease con otro menú.",
+        "Se borra la petición de unirse a una sala propia ya cerrada.",
+        "UPnP: si quedó una regla vieja de Bease se rehace, y bease.log apunta por qué el router rechaza el puerto."
+      ]
+    },
+    {
+      "version": "0.6.14",
+      "date": "2026-12-23",
+      "title": "Vuelve VODKA-RDNA 1.4.2",
+      "changes": [
+        "VODKA-RDNA 1.4.2 (para AMD) se puede volver a descargar, desde el servidor de respaldo y con el SHA-256 comprobado.",
+        "Como ya no trae de dónde bajar sus shaders, Bease los saca de la VODKA 0.8.1 del mismo respaldo.",
+        "No se instala sola: la eliges tú en Launchers. Su autor solo la ha probado en una RX 7900 XTX."
+      ]
+    },
+    {
+      "version": "0.6.13",
+      "date": "2026-12-23",
+      "title": "VODKA 0.9.1",
+      "changes": [
+        "VODKA 0.9.1, la oficial de skuza, desde su repositorio de respaldo. Bease solo instala el archivo exacto (SHA-256 comprobado).",
+        "Es la única VODKA que se ofrece: se retiran la 0.8.1 y la 0.9.0. Si tienes la 0.9.0, pulsa «Actualizar». Si sigues con la 0.8.1, no se borra.",
+        "0.9.1 usa su propia copia de tus partidas y ajustes.",
+        "En Novedades se quita la tarjeta de VODKA de la derecha: se instala desde el recuadro de abajo."
+      ]
+    },
+    {
+      "version": "0.6.12",
+      "date": "2026-12-23",
+      "title": "El menú del juego como Bease, sala por relay y UPnP arreglado",
+      "changes": [
+        "El mod menu toma el color y los sonidos de Bease (Snow o Solid, el tema y el paquete que tengas). Se aplica al abrir el juego y se puede apagar en los ajustes rápidos.",
+        "Nuevo botón «Crear sala por relay»: sin abrir puertos ni tocar el router. El código sale en Bease cuando el juego carga, y tu amigo lo pega en «Unirse por código».",
+        "Arreglado: «El router no dejó abrir el puerto solo» con UPnP activado. Bease preguntaba por la tarjeta de red equivocada si tenías VPN o Radmin.",
+        "En Jugar, debajo de «Perfiles guardados», puedes guardar tu configuración actual como preset."
+      ]
+    },
+    {
+      "version": "0.6.11",
+      "date": "2026-12-23",
+      "title": "Hotfix: botón Limpiar caché de Bogdy",
+      "changes": [
+        "Hotfix: si VIctory Bogdy se cierra al cargar los pipelines, prueba «Limpiar caché de Bogdy» (en Monitor o Rendimiento, junto a «Exportar logs»).",
+        "La caché se aparta como copia y el juego crea otra, así que el próximo arranque tarda más."
+      ]
+    },
+    {
+      "version": "0.6.10",
+      "date": "2026-12-23",
+      "title": "Hotfix: exportar logs lo recoge todo",
+      "changes": [
+        "Hotfix: «Exportar logs» recoge ahora los registros de todos los launchers (VIctory Bogdy incluido), del juego, de Menyoo y de Bease, y los cierres que Windows haya anotado."
+      ]
+    },
+    {
+      "version": "0.6.9",
+      "date": "2026-12-23",
+      "title": "Hotfix: VIctory Bogdy sin ventana negra",
+      "changes": [
+        "Hotfix: al jugar con VIctory Bogdy, la ventana de consola se esconde cuando el juego ya está abierto, para que no la cierres sin querer. Si el juego falla, vuelve a salir con el error."
+      ]
+    },
+    {
+      "version": "0.6.8",
+      "date": "2026-12-23",
+      "title": "Hotfix: VIctory Bogdy encuentra el motor que ya tienes",
+      "changes": [
+        "Hotfix: si ya tenías descargada una versión de VIctory Bogdy en otra carpeta, Bease la busca y se la apunta a su launcher, para que no intente bajarla otra vez y dé «tiempo de espera agotado»."
+      ]
+    },
+    {
+      "version": "0.6.7",
+      "date": "2026-12-23",
+      "title": "Hotfix: fuera el aviso del overlay",
+      "changes": [
+        "Hotfix: se quita de los ajustes de apariencia el texto «Overlay del juego», que no tenía ninguna opción."
+      ]
+    },
+    {
+      "version": "0.6.6",
+      "date": "2026-12-23",
+      "title": "Hotfix: la tabla de FPS va plegada",
+      "changes": [
+        "Hotfix: la tabla de FPS estimados ya no ocupa media pantalla: se despliega con la flecha «Ver FPS estimados»."
+      ]
+    },
+    {
+      "version": "0.6.5",
+      "date": "2026-12-23",
+      "title": "Modo de ventana y animaciones",
+      "changes": [
+        "Ventana normal, Modificar ventana y Pantalla completa están ahora en Ajustes (Solid Edition) y en el botón de personalizar (Snow Edition).",
+        "Animación al abrir y al cerrar Bease, distinta en cada diseño.",
+        "En Solid Edition los iconos se mueven al pulsar los botones."
+      ]
+    },
+    {
+      "version": "0.6.4",
+      "date": "2026-12-23",
+      "title": "Hotfix: amigos conectados y datos de su sala",
+      "changes": [
+        "Hotfix: los amigos ya no salen desconectados mientras tienen Bease abierto o están jugando.",
+        "En Amigos se ve si alguien está en modo historia o en una sala. Cuando se sabe, también salen los jugadores y si es pública o privada."
+      ]
+    },
+    {
+      "version": "0.6.3",
+      "date": "2026-12-23",
+      "title": "Hotfix: transición de Snow a Solid",
+      "changes": [
+        "Hotfix: al pulsar el icono en Snow Edition el cambio a Solid ya se anima, igual que en el otro sentido."
+      ]
+    },
+    {
+      "version": "0.6.2",
+      "date": "2026-12-23",
+      "title": "Hotfix: la 0.6.1 no arrancaba",
+      "changes": [
+        "Hotfix: la 0.6.1 salió con un fallo que impedía abrir Bease. Ya está corregido."
+      ]
+    },
+    {
+      "version": "0.6.1",
+      "date": "2026-12-23",
+      "title": "Hotfix: desplegables de Solid Edition",
+      "changes": [
+        "Hotfix: en Solid Edition los desplegables ya no abren la lista gris de Windows: salen con el color de tu tema."
+      ]
+    },
+    {
+      "version": "0.6",
+      "date": "2026-12-23",
+      "title": "Solid Edition, invitaciones y amigos conectados",
+      "changes": [
+        "Dos diseños en un mismo Bease: Snow Edition y la nueva Solid Edition, más ligera. Se cambia pulsando el icono de arriba a la izquierda.",
+        "Vuelven las invitaciones: cada amigo tiene un botón Invitar para tu sala de Menyoo. Le llega en alrededor de un minuto.",
+        "En Amigos se ve quién está conectado y con qué port juega.",
+        "Discord muestra el port y distingue sala, SixM, AmericasM, historia y launcher. Una sala a la que te unes ya no se olvida a los 15 minutos.",
+        "Todos los botones tienen sonido.",
+        "VODKA 0.9 y VODKA-RDNA han sido retirados de GitHub (DMCA): Bease lo avisa. Si ya los tienes instalados, siguen funcionando.",
+        "Para invitar y ver el port, tus amigos también tienen que actualizar."
+      ]
+    },
+    {
+      "version": "0.5.4",
+      "date": "2026-12-22",
+      "title": "Hotfix: AmericasM bloqueado en GitHub",
+      "changes": [
+        "Hotfix: GitHub ha bloqueado el repositorio de AmericasM (HTTP 451), así que ya no se puede descargar ni actualizar desde Bease. Ahora el aviso lo explica claro; si ya lo tenías instalado, sigue abriéndose."
+      ]
+    },
+    {
+      "version": "0.5.3",
+      "date": "2026-12-22",
+      "title": "Hotfix: Larp More Better importa tus partidas",
+      "changes": [
+        "Hotfix: al pulsar Jugar con Larp More Better, si su carpeta data no tiene partidas, Bease trae saves y storage de tu VODKA (LocalAppData y las carpetas conocidas) antes de arrancar el motor. Nunca pisa partidas que ya existan."
+      ]
+    },
+    {
+      "version": "0.5.2",
+      "date": "2026-12-22",
+      "title": "Larp More Better: motor directo",
+      "changes": [
+        "Larp More Better: «Jugar» arranca el motor (bin\\larp.exe) directamente, sin abrir larp-launcher.exe, con el lmb.toml y la carpeta data de su carpeta. Al instalarlo copia tus partidas (saves y storage) de VODKA si no hay ninguna. Sin probar en juego."
+      ]
+    },
+    {
+      "version": "0.5.1",
+      "date": "2026-12-22",
+      "title": "AmericasM: abre su panel",
+      "changes": [
+        "AmericasM: «Jugar» ahora instala el launcher oficial de AmericasM junto a VODKA (descargado de su GitHub con SHA-256) y abre su panel de servidores, desde donde eliges servidor y entras. Nuevos botones Actualizar y Reinstalar. Menyoo se aparta mientras juegas con AmericasM. Sin probar en juego."
+      ]
+    },
+    {
+      "version": "0.5.0",
+      "date": "2026-12-22",
+      "title": "Bease 0.5",
+      "changes": [
+        "Bease 0.5: VODKA 0.9 oficial, preset «Ultra rendimiento» rehecho para gastar mucha menos VRAM, launcher Larp More Better, Menyoo con arreglos de cuelgues, de pasajeros y de la salida del coche, y AmericasM que se instala solo al pulsar Jugar."
+      ]
+    },
+    {
+      "version": "0.4.30",
+      "date": "2026-12-22",
+      "title": "Larp More Better en los launchers",
+      "changes": [
+        "Nuevo launcher: Larp More Better (v0.8.1) para NVIDIA y AMD. Bease lo descarga de su GitHub oficial comprobando el SHA-256 (unos 230 MB), lo instala en su carpeta y lo puedes elegir en Launchers. Abre su propio launcher para elegir perfil y jugar."
+      ]
+    },
+    {
+      "version": "0.4.29",
+      "date": "2026-12-22",
+      "title": "Hotfix: AmericasM sin instalar",
+      "changes": [
+        "Hotfix: «Jugar con AmericasM» ya no se queda apagado si AmericasM no está instalado: ahora lo descarga solo y entra. El botón de instalar se ve destacado hasta que esté instalado."
+      ]
+    },
+    {
+      "version": "0.4.28",
+      "date": "2026-12-22",
+      "title": "Hotfix: diagnóstico del pasajero",
+      "changes": [
+        "Hotfix: Menyoo (revisión 9) anota en menyoo_proxy.log si el pasajero remoto se engancha a tu coche, a qué distancia lo ve y a qué velocidad va. No cambia el comportamiento; sirve para arreglar que el pasajero se quede sentado."
+      ]
+    },
+    {
+      "version": "0.4.27",
+      "date": "2026-12-22",
+      "title": "Animación al bajarse del coche",
+      "changes": [
+        "Menyoo (revisión 8): cuando tu amigo se baja de un coche compartido, ahora ves la animación de abrir la puerta y salir en vez de verlo desaparecer de golpe. Solo con el coche parado o casi; en marcha sigue saliendo como antes. Pendiente de confirmar en el juego."
+      ]
+    },
+    {
+      "version": "0.4.26",
+      "date": "2026-12-22",
+      "title": "Hotfix: botón Actualizar Menyoo",
+      "changes": [
+        "Hotfix: el botón «Actualizar Menyoo» sigue el mismo estilo verde que «Reinstalar Menyoo»; antes se veía blanco en algunos temas."
+      ]
+    },
+    {
+      "version": "0.4.25",
+      "date": "2026-12-22",
+      "title": "Hotfix: botón Actualizar Menyoo",
+      "changes": [
+        "Hotfix: el botón «Actualizar Menyoo» se veía blanco y casi ilegible; ahora usa el estilo del resto de botones secundarios."
+      ]
+    },
+    {
+      "version": "0.4.24",
+      "date": "2026-12-22",
+      "title": "Hotfix: pasajero sentado en coche en marcha",
+      "changes": [
+        "Hotfix: Menyoo (revisión 7) engancha al pasajero remoto a tu coche aunque vaya en marcha. Antes, con el coche en movimiento, el ped de tu amigo se quedaba de pie, se deslizaba hacia atrás y el coche daba botes. Pendiente de confirmar en el juego."
+      ]
+    },
+    {
+      "version": "0.4.23",
+      "date": "2026-12-22",
+      "title": "Ultra rendimiento con menos VRAM y arreglo de crash",
+      "changes": [
+        "Ultra rendimiento ahora parte de tu configuración: DLSS Performance, FG 3x, todo al mínimo menos la iluminación global (alta), con recortes extra de texturas (mips más agresivos, menos mejoras de textura por frame, vehículos y decoración al mínimo) y stream budget 2000 para bajar mucho el uso de VRAM (objetivo orientativo ~4,1 GB en 6 GB; hay que medirlo en el juego).",
+        "Menyoo (revisión 6): arreglado un crash al sincronizar objetos del mundo como anfitrión (llamada con dueño nulo a la función que resuelve el arma de un hueco, visto tras «Summoned all» y tras migrar de host)."
+      ]
+    },
+    {
+      "version": "0.4.22",
+      "date": "2026-12-22",
+      "title": "VODKA 0.9 oficial",
+      "changes": [
+        "Ya está la release oficial de VODKA 0.9.0: Bease la instala desde «Launchers» como «VODKA 0.9» (antes era la beta) y, si tenías la candidata 0.9.0-rc.4, te ofrece actualizarla. Cuadra con el SHA-256 que publica su autor.",
+        "La 0.9 ya no se limita a gráficas NVIDIA: su autor la da como experimental en AMD Radeon RX 6000 o superior. Usa su propia copia de tus partidas; lo que juegues en ella no pasa a la 0.8.1.",
+        "VODKA-RDNA no tiene versión nueva basada en la 0.9: su última estable sigue siendo la 1.4.2 (la 1.5.0 es solo prueba)."
+      ]
+    },
+    {
+      "version": "0.4.21",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo vuelve a la revisión con protección anti-crash",
+      "changes": [
+        "Arreglado: el juego se cerraba (y a tu amigo también, por la sesión compartida) al matar a un ped ya muerto o sin componente de daño, desde Menyoo. Vuelve la revisión de Menyoo que protege ese caso.",
+        "Bease cambia el DLL solo al jugar, o al pulsar «Actualizar Menyoo» en Mods (con VODKA cerrado)."
+      ]
+    },
+    {
+      "version": "0.4.20",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo vuelve a la versión original",
+      "changes": [
+        "Menyoo vuelve a la versión original 4.3.2 de Bease: la revisión anterior de sincronización causaba tirones y bajada de FPS sin una mejora clara. Bease la cambia solo al jugar, o al pulsar «Actualizar Menyoo» en Mods (con VODKA cerrado)."
+      ]
+    },
+    {
+      "version": "0.4.19",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo no se actualizaba",
+      "changes": [
+        "Arreglado: Menyoo se quedaba en una versión antigua (por ejemplo la 4.3.1) aunque Bease estuviera al día. Ahora la actualización se aplica también a instalaciones antiguas.",
+        "Nuevo botón «Actualizar Menyoo» en la tarjeta de Menyoo (Mods): descarga la última revisión, la comprueba y la deja instalada. Conserva tu variante, con o sin trucos. Cierra VODKA antes de pulsarlo."
+      ]
+    },
+    {
+      "version": "0.4.18",
+      "date": "2026-12-22",
+      "title": "Menyoo: arreglos de sincronización y estabilidad",
+      "changes": [
+        "Menyoo se actualiza solo: Bease descarga la revisión nueva (versión con trucos y versión bloqueada), comprueba su huella SHA-256 y la aplica al jugar. No tienes que hacer nada.",
+        "Mejor sincronización en cooperativo: el arma del otro jugador ya no se queda mal puesta, se suelta bien la puntería, el jugador remoto deja de «andar en el sitio» y al subir a un coche se camina hasta él en vez de teletransportarse.",
+        "Menos cierres del juego: el daño de red sobre un personaje ya muerto o sin datos se salta y, si falla, se aplica de forma segura. Si la región de sala principal falla, prueba otras antes de usar la red local.",
+        "Las invitaciones desde el launcher ya no se pierden si el juego todavía está conectando."
+      ]
+    },
+    {
+      "version": "0.4.17",
+      "date": "2026-12-22",
+      "title": "Asistente de optimización y más errores visuales",
+      "changes": [
+        "El menú amarillo «Asistente» tiene una opción nueva, «Asistente de optimización»: te lleva a Monitor, escanea las apps abiertas que sobran y puedes cerrarlas una a una.",
+        "Solucionar un error visual tiene 8 problemas más, cada uno con su ajuste: bloques cuadrados en los bordes, texturas borrosas, desenfoque general, estelas al mover la cámara, objetos que aparecen de golpe, calles vacías, texturas de coches y sombras pixeladas."
+      ]
+    },
+    {
+      "version": "0.4.16",
+      "date": "2026-12-22",
+      "title": "Amigos: se ve qué está haciendo cada uno",
+      "changes": [
+        "La tarjeta de cada amigo muestra ahora si está en el launcher, en modo historia u online (con el nombre de la sala), o desconectado. Solo se comparte ese estado, nada más.",
+        "Solo se envía el estado si tienes al menos un amigo añadido."
+      ]
+    },
+    {
+      "version": "0.4.15",
+      "date": "2026-12-22",
+      "title": "Hotfix: partidas que ya estaban en la carpeta",
+      "changes": [
+        "Si elegías la propia carpeta de partidas, Bease decía que ya estaban en su sitio y no hacía nada, y el juego empezaba de cero. Ahora las vuelve a escribir en su sitio correcto (con copia de seguridad), recoloca las que estuvieran anidadas mal y quita el modo solo lectura que bloqueaba el reemplazo."
+      ]
+    },
+    {
+      "version": "0.4.14",
+      "date": "2026-12-22",
+      "title": "Hotfix: Detener juego termina el proceso",
+      "changes": [
+        "Detener juego ahora cierra el launcher y el propio juego y, si no responden en unos segundos, termina el proceso a la fuerza.",
+        "Al importar partidas, Bease avisa si la carpeta donde las copia no es la que lee el juego."
+      ]
+    },
+    {
+      "version": "0.4.13",
+      "date": "2026-12-22",
+      "title": "Hotfix: partidas importadas que no cargaban",
+      "changes": [
+        "Arreglo: a algunas personas el juego arrancaba desde cero aunque Bease dijera que las partidas ya estaban en su sitio. El lanzador y Bease podían leer carpetas de datos distintas cuando aparecía una carpeta «data» vacía junto a vodka.exe. Ahora Bease mantiene el lanzador sincronizado con la carpeta que usa.",
+        "Al importar partidas, el mensaje indica en qué carpeta se han copiado."
+      ]
+    },
+    {
+      "version": "0.4.12",
+      "date": "2026-12-22",
+      "title": "Buscar el settings.ini automáticamente y límites de Menyoo",
+      "changes": [
+        "En el asistente, junto a «Cargar settings.ini», hay un botón «Buscar automáticamente»: rastrea todo el PC, solo acepta archivos que de verdad son de VODKA (ignora los de otros juegos o programas) y te deja elegir cuál cargar.",
+        "Al cargar un settings.ini a mano, Bease ahora avisa si el archivo no parece de VODKA en lugar de importarlo.",
+        "En Ajustes hay una tarjeta para fijar los límites de peds y vehículos sincronizados de Menyoo con el juego cerrado, sin tocarlos desde el menú del juego.",
+        "AmericasM: Bease guarda su clave de identidad fuera de la carpeta de datos de la historia, que es lo que provocaba el error «SP isolation violation» al conectar (pendiente de confirmar en el juego)."
+      ]
+    },
+    {
+      "version": "0.4.11",
+      "date": "2026-12-21",
+      "title": "Fallo conocido del online y actualizador",
+      "changes": [
+        "En Monitor, dentro del solucionador de problemas, hay un apartado de fallos conocidos: en el online con Menyoo el juego puede cerrarse al bajar los límites de peds y vehículos.",
+        "La actualización ahora espera a que Bease se cierre aunque tengas las herramientas de Git en el PATH de Windows."
+      ]
+    },
+    {
+      "version": "0.4.10",
+      "date": "2026-12-21",
+      "title": "Estreno del aviso de actualización",
+      "changes": [
+        "Primera versión que llega mediante el aviso automático. Si la estás viendo, tu Bease ya se actualiza solo."
+      ]
+    },
+    {
+      "version": "0.4.9",
+      "date": "2026-12-21",
+      "title": "Aviso de actualización al abrir",
+      "changes": [
+        "Al abrir Bease, si hay una versión nueva sale un aviso para actualizar con un clic.",
+        "La actualización vuelve a abrir Bease también en rutas con paréntesis o &, y ya no deja ventanas de consola abiertas.",
+        "Si la copia de una actualización falla, Bease se vuelve a abrir en lugar de quedarse cerrado."
+      ]
+    },
+    {
+      "version": "0.4.8",
+      "date": "2026-12-21",
+      "title": "VODKA 0.9 beta para NVIDIA",
+      "changes": [
+        "Nuevo launcher opcional VODKA 0.9 (beta), solo NVIDIA: descárgalo desde Novedades y vuelve a la 0.8.1 cuando quieras pulsando «Usar».",
+        "La beta usa una copia de tus partidas y ajustes: lo que juegues en ella no pasa a la 0.8.1.",
+        "Es la 0.9 original de skuza, sin las modificaciones de Bease, y está en pruebas."
+      ]
+    },
+    {
+      "version": "0.4.7",
+      "date": "2026-12-21",
+      "title": "VODKA-RDNA por defecto en AMD, paleta de temas y fuentes nuevas",
+      "changes": [
+        "AMD (RDNA2 o superior): Bease instala VODKA-RDNA como launcher por defecto, una sola vez y sin cambiar el tuyo si ya habías elegido otro. Lleva tus partidas y ajustes a su carpeta sin sobrescribir nada.",
+        "VODKA-RDNA ya se instala con sus librerías (FSR, D3D12, shaders, XeSS y SDL3). Si falta alguna al pulsar Jugar, se descarga.",
+        "Ya puedes guardar ajustes antes de la primera partida: Bease crea settings.ini si no existe.",
+        "El tema se elige con una paleta grande de colores, sin texto.",
+        "Fuentes: se quedan Turbo y Elegante y llegan Moderna, Terminal y Ligera."
+      ]
+    },
+    {
+      "version": "0.4.6",
+      "date": "2026-12-21",
+      "title": "VIctory Bogdy, FSR 4 en Ajustes e importar partidas más claro",
+      "changes": [
+        "Nuevo launcher compatible: VIctory Bogdy (solo AMD Radeon). Bease lo descarga desde el servidor de su autor con comprobación SHA256, lo detecta como launcher y usa su carpeta de partidas.",
+        "Nueva opción FSR 4 en Ajustes (Imagen y escalado), visible solo con gráfica AMD: usa FSR 4 si tu Radeon y su driver lo admiten; si no, FSR 3.1.",
+        "Importar partidas: «Elegir carpeta…» abre el selector de carpeta e «Importar ZIP» abre el selector de archivo, tanto en Partidas como en el asistente."
+      ]
+    },
+    {
+      "version": "0.4.5",
+      "date": "2026-12-21",
+      "title": "Ventana ajustable, fuentes nuevas y sonidos nuevos",
+      "changes": [
+        "Nuevo en Estilo: «Permitir modificar la ventana». Al activarlo puedes estirarla desde los bordes o las esquinas y aparece el botón de pantalla completa junto a la X.",
+        "Con la ventana grande o en pantalla completa la interfaz se amplía y se reparte por el espacio. F11 oculta también la barra de tareas.",
+        "Cinco paquetes de fuentes nuevos (Turbo, Elegante, Cartel, Cómic y Garabato), con vista previa en el propio botón.",
+        "Seis paquetes de sonido bien distintos: Nieve, Cristal, Marimba, Nave, Burbujas y Retro 8-bit."
+      ]
+    },
+    {
+      "version": "0.4.4",
+      "date": "2026-12-21",
+      "title": "Estilo primero, tamaño de la interfaz y settings.ini",
+      "changes": [
+        "El asistente empieza por el estilo (idioma, tema, fuentes y sonido), para quitar el fondo blanco desde el primer momento.",
+        "Tamaño de la interfaz: pequeña, normal o grande, en el asistente y en Ambiente.",
+        "El asistente avisa al momento si no encuentra tu settings.ini o si el archivo que eliges no existe, y explica dónde buscarlo.",
+        "El paso de partidas explica qué carpeta cargar (la de números 0009… o «saves») y dónde encontrarla.",
+        "Terminar el asistente ya no falla si todavía no tienes settings.ini: se crea con el perfil que elijas."
+      ]
+    },
+    {
+      "version": "0.4.3",
+      "date": "2026-12-21",
+      "title": "AmericasM, PS5 Pro, buscador y asistente",
+      "changes": [
+        "Inicio: contador de horas jugadas en el botón Jugar (cuenta mientras Bease está abierto).",
+        "Ajustes, mando DualSense: opción de autocentrado de la cámara del vehículo (bindings.ini).",
+        "Nueva lupa en la barra de arriba (Ctrl+K): busca cualquier ajuste o sección y te lleva directo.",
+        "El buscador guarda tus últimas búsquedas en un desplegable.",
+        "Menyoo 4.3.2 (con sus idiomas, incluido chino tradicional) en el instalador nuevo; si actualizas desde Novedades conservas la versión que ya tenías.",
+        "La estimación de rendimiento de Inicio viene plegada y se abre con una flecha.",
+        "Nuevo perfil PS5 Pro junto a Series X y Series S, con los mismos ajustes que VODKA. Bease recuerda el último perfil jugado.",
+        "El perfil elegido (Series X, Series S o PS5 Pro) se guarda al cerrar Bease.",
+        "AmericasM: nuevo multijugador en Online y Amigos; Bease lo descarga de su GitHub y aparta Menyoo mientras juegas.",
+        "Modo inglés: traducidos los textos que seguían en español.",
+        "Nuevo botón «Asistente» abajo: instalación o solución de problemas."
+      ]
+    },
+    {
+      "version": "0.4.2",
+      "date": "2026-12-21",
+      "title": "VODKA portable",
+      "changes": [
+        "Bease detecta la VODKA portable: ve sus ajustes gráficos y partidas en la carpeta data junto a vodka.exe (o la de launcher-config.json).",
+        "Al jugar desde Bease ya no se fuerza la carpeta de %LOCALAPPDATA%, así que no se pierden partidas ni configuración. Los lanzadores .cmd antiguos se corrigen solos.",
+        "Importar configuración encuentra los settings.ini de la carpeta data.",
+        "La versión de VODKA se lee del propio ejecutable.",
+        "Asistente, paso 1: se puede cargar tu settings.ini.",
+        "El aviso de VODKA incluida sin instalar ya no aparece si usas un launcher propio."
+      ]
+    },
+    {
+      "version": "0.4.1",
+      "date": "2026-12-21",
+      "title": "Optimizar, lanzadores, SixM y compatibilidad",
+      "changes": [
+        "Monitor > Optimizar: detecta apps abiertas que no hacen falta para jugar y permite cerrarlas una a una.",
+        "VODKA se actualiza desde el repositorio de Bease: si allí hay una versión modificada más nueva, se ofrece en Novedades.",
+        "Novedades y asistente: varios lanzadores compatibles con AMD y NVIDIA, que se pueden cambiar, actualizar o eliminar.",
+        "SixM integrado: directorio de servidores, favoritos y conexión directa, con logo nuevo.",
+        "Mods: sin límite de tamaño, agrupados por paquete y con un interruptor para desactivarlos todos.",
+        "Partidas: el asistente importa ZIP y también archivos sueltos.",
+        "Ajustes: solucionador de errores visuales y opción de gatillos adaptativos para el mando.",
+        "Frame Warp se descarga e instala al activarlo.",
+        "Inicio: acceso directo a los perfiles guardados y la animación de entrada se puede saltar con un clic.",
+        "Interfaz: desplegables integrados en el tema y arreglos de espaciado.",
+        "Se puede anclar Bease a la barra de tareas.",
+        "Compatibilidad: instalación de VODKA en PCs limpios, incluye Visual C++, funciona sin WebView2 (con Edge o Chrome), se ajusta a pantallas pequeñas y admite rutas con caracteres especiales."
+      ]
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-19",
+      "title": "Cheats por sala, apodos, avisos de Windows y menú Menyoo estilo Bease",
+      "changes": [
+        "Online > Crear sala: nueva opción «Activar cheats», desactivada por defecto. Sin ella, Bease pone el Menyoo solo online y aparta los demás mods inyectables mientras juegas en la sala (se restauran después).",
+        "Monitor > Solucionador: botón para poner los ajustes recomendados en cada error que tiene arreglo automático.",
+        "Amigos: los nombres largos ya no se cortan, puedes poner apodo a cada amigo y elegir el tuyo, sincronizado con Menyoo.",
+        "Avisos propios de Bease en la esquina inferior derecha: amigos añadidos, invitaciones y mensajes del servidor de Menyoo.",
+        "Menú de Menyoo con el estilo de Bease.",
+        "Online por invitación e inicio de sesión de Discord gestionados desde el launcher.",
+        "DLSS 5 en RTX 40: ajuste seguro al guardar.",
+        "Amigos: en Discord se ve si cada amigo está jugando la historia, en una sala Bease o solo en el launcher.",
+        "Amigos de Bease: si el amigo tiene Discord, aparece su foto de perfil en la lista.",
+        "Invitar a sala por Discord: el botón se desactiva un instante al enviarla para que no se duplique.",
+        "Salas dedicadas: hueco reservado de 2 minutos para reconectar sin perder la partida si se corta la conexión.",
+        "Inicio: el botón de Cheats mide ahora lo mismo que Jugar, y el aviso «Todo en orden» tiene su propio recuadro a la derecha.",
+        "Arreglado: el botón de Jugar se salía del marco del selector de perfil en algunos monitores.",
+        "Si actualizas desde la 0.3.7: cierra Bease después de pulsar actualizar para que se aplique."
+      ]
+    },
+    {
+      "version": "0.3.7",
+      "date": "2026-12-18",
+      "title": "VODKA incluido con overlay Bease, Mods, asistente, tema oscuro y rendimiento",
+      "changes": [
+        "VODKA incluido en Bease: instálalo todo de una (vodka.exe recompilado con overlay estilo Bease, runtimes y lanzadores Series X / Series S) desde el asistente o desde Novedades.",
+        "Overlay de VODKA estilo Bease (opción 2, embebido en vodka.exe): intro/splash al abrir el menú F10, ventana «BEASE | Settings», esquinas redondeadas, banda de selección tipo píldora y tema oscuro pizarra con relieve, letras blancas con bloom y dorados brillantes.",
+        "Nueva pestaña Mods: plugins .asi/.dll y carpetas de la carpeta mods de VODKA; activar/desactivar, instalar ZIP y borrar guardando copia. Bloqueado mientras VODKA está abierto.",
+        "Partidas guardadas en Copias: exportar a ZIP, importar con copia automática de las actuales y abrir la carpeta.",
+        "Asistente de primera apertura en 5 pasos: carpetas del juego y de VODKA, partidas, tema/fuentes/sonido, componentes del PC con rendimiento estimado y perfil recomendado. Se puede reabrir desde Ajustes.",
+        "Tema oscuro pizarra con relieve y bloom, 4 paquetes de fuentes (Snow, Moderna, Clásica, Mono) y 3 paquetes de sonido (Snow, Cristal, Retro 8-bit) en Ambiente y en el asistente.",
+        "Rendimiento estimado según tu hardware real (GPU, VRAM, CPU y RAM) para Series X y Series S en 1080p, 1440p y 4K.",
+        "Perfiles recomendados Series X (el estable usado, stream budget 2600) y Series S (el usado antes, stream budget 3200), aplicables con un clic y copia de settings.ini.",
+        "Actualización de Bease y de VODKA desde el mismo manifiesto: Bease se descarga, se aplica al cerrarse y se vuelve a abrir; VODKA se actualiza conservando mods, ajustes y partidas.",
+        "Los lanzadores ya no llevan LARP_OVERLAY_THEME: el tema del overlay (bease o bease-dark) lo pasa Bease al lanzar.",
+        "Ventana «Bease · VODKA Control 0.3.7». El modo online queda para más adelante."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-18",
+      "title": "Edición final portable (sustituida por la 0.3.7)",
+      "changes": [
+        "Paquete portable: incluye Python embebido y todo lo necesario; se abre con doble clic en cualquier Windows 10/11 sin instalar nada.",
+        "Icono de la barra de tareas corregido: icono propio en todos los tamaños (16 a 256 px) y aplicación directa sobre la ventana.",
+        "Carpeta de VODKA detectada y configurable en Ajustes: funciona aunque VODKA esté en otra ruta.",
+        "Popup de valoración en el 4.º o 5.º arranque: «¿Te está gustando Bease?» con Sí / No y contador anónimo compartido.",
+        "Interfaz más limpia: fuera tarjetas y textos innecesarios; Novedades más simple.",
+        "Actualizaciones integradas contra el repositorio oficial y exportación de logs para soporte."
+      ]
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-12-18",
+      "title": "Snow Edition: la ventana se viste de invierno",
+      "changes": [
+        "Barra de título propia con arrastre nativo, minimizar, maximizar/restaurar y cerrar; la ventana ya no usa el marco de Windows.",
+        "Icono propio de Bease (copo blanco sobre cuadrado azul) en la ventana, la barra de tareas y la pestaña.",
+        "Intro animada al abrir: copo girando, letras BEASE, SNOW EDITION en oro animado y barra de carga; se puede saltar con un clic.",
+        "Modo navideño completo: guirnalda con bombillas y bolas, gorro de Papá Noel, árbol en la barra, regalos, estrella fugaz y destellos dorados; se puede desactivar.",
+        "Sonidos sintetizados distintos para hover, clic, pestañas, interruptores, desplegables, guardar, error, lanzar y detener; volumen y prueba de sonido en el popover Ambiente.",
+        "Nieve con profundidad, viento y copos dorados en Navidad, con opción de apagarla.",
+        "Animación de lanzamiento: velo con anillos, pasos (preparar, arrancar, esperar proceso), barra de progreso, confeti y resultado correcto o de error.",
+        "Nueva pestaña Config libre con los 126 ajustes del menú F10 de VODKA, buscador, filtros (Todos, Menú F10, Sin probar, Modificados) y grupo plegable.",
+        "Editor de texto completo de settings.ini con validación, avisos de claves desconocidas o valores raros y copia de seguridad automática.",
+        "Menús desplegables propios con cristal, relieve 3D, teclado, búsqueda por letra y sonido; fuera los select nativos.",
+        "Exportar logs a un ZIP en Documentos\\Bease exportaciones con logs, settings.ini, lanzadores, preferencias, versión, estado y resumen del sistema.",
+        "Ajustes visuales: letra del título más gruesa, SNOW EDITION en oro animado, botones 3D, pestañas con indicador deslizante, tarjetas con luz e inclinación suave.",
+        "Actualizaciones contra el repositorio hgsx-frame/BEASE con manifiesto version.json y botón de descarga."
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-18",
+      "title": "Primera nevada de Bease",
+      "changes": [
+        "Interfaz con tema de nieve: blanco, gris y azul fuerte, botones 3D, pestañas animadas y copos en movimiento.",
+        "Inicio: lanzar VODKA en Series X o Series S, detener el juego y ver estado en vivo (fps base, presentados, VRAM y reflejos).",
+        "Ajustes: edita settings.ini con validación y copia de seguridad automática; bloqueado mientras VODKA está abierto.",
+        "Monitor: gráfica de fps, VRAM frente a presupuesto, margen, nivel de presión, DLSS, reflejos de agua y errores.",
+        "Copias: historial de backups de settings.ini con restauración en un clic.",
+        "Novedades: historial de cambios y comprobación de actualizaciones contra un manifiesto version.json en un repo git."
+      ]
+    }
+  ],
+  "changelog_en": [
+    {
+      "version": "1.0.7",
+      "date": "2026-12-27",
+      "title": "BEngine, Bease's own engine, is now included",
+      "changes": [
+        "BEngine ships inside Bease: in Launchers, press “Use”. It works with NVIDIA and AMD, supports Menyoo (install it from Mods) and only starts while Bease is open.",
+        "DLSS and FSR files are not included: get them with the “Get DLSS” (NVIDIA) or “Get FSR” (AMD) button on the BEngine card.",
+        "BEngine has a new menu (F1 or F10) and performance panel (F9), and the menu also opens from the controller (View + Menu, or View + LB + RB).",
+        "New Controls tab: the engine's keyboard, mouse and controller settings, on Snow and Solid.",
+        "The VODKA download is gone from Launchers (if you already have it installed, it stays). VODKA Continued is not included: there are reports of possible viruses and we cannot check that it is safe.",
+        "BEngine carries the Bease icon, and setup suggests installing to the Desktop.",
+        "The F10 settings list now comes from BEngine's settings, with our own texts; options the engine does not have are no longer shown.",
+        "The PS5 Pro mode is removed. If you had it selected, the game launches as Series X.",
+        "Bease is now closed source. BEngine remains GPL-3.0."
+      ]
+    },
+    {
+      "version": "0.7",
+      "date": "2026-12-26",
+      "title": "Liquid Glass, animated backgrounds and fade on open",
+      "changes": [
+        "Solid Edition: new “Liquid Glass” style in Settings, with glass edges on buttons, panels, menus and windows.",
+        "Selectable background: your own photo, Aurora or Stars, and on Solid also backgrounds such as Liquid or Lava, with your colours, mouse reaction and click effects.",
+        "Opening and closing Bease now fades the whole window, background included.",
+        "The interface shows the name of the engine you use, for example Larp More Better, instead of “Launcher —”.",
+        "With Larp More Better, each saved profile also keeps the engine's graphics settings (lmb.toml)."
+      ]
+    },
+    {
+      "version": "0.6.38",
+      "date": "2026-12-24",
+      "title": "VODKA taken down for copyright (DMCA)",
+      "changes": [
+        "VODKA can no longer be downloaded or installed from Bease: it was taken down for copyright (DMCA claim).",
+        "If you already had it installed, it keeps working and you can use or remove it.",
+        "A red tab in Launchers explains why. Larp More Better, Tequila and VIctory Bogdy install as before."
+      ]
+    },
+    {
+      "version": "0.6.37",
+      "date": "2026-12-24",
+      "title": "Hotfix: unsaved-changes warning after overwriting a profile",
+      "changes": [
+        "Changes you make with F10 while playing no longer show up as unsaved changes back in Bease.",
+        "Saving or overwriting a profile first saves whatever is pending on screen.",
+        "The overwrite button has a new icon with two rotating arrows."
+      ]
+    },
+    {
+      "version": "0.6.36",
+      "date": "2026-12-24",
+      "title": "Unsaved-change warnings now list what changed",
+      "changes": [
+        "When switching profile or mode, the warning lists each changed setting with its old and new value, both what is unsaved on screen and what changed since you loaded the profile (for example with F10).",
+        "The list also appears when closing Bease or switching design with unsaved changes."
+      ]
+    },
+    {
+      "version": "0.6.35",
+      "date": "2026-12-24",
+      "title": "Start the game from the controller and swapped sticks",
+      "changes": [
+        "In the launcher, hold L1+R1+L2+R2 (LB+RB+LT+RT) for 5 seconds to start the game. In game, the same gesture closes it. It only starts with Bease in the foreground.",
+        "The left stick now moves the virtual mouse and the right stick scrolls. The D-pad still moves through the menu.",
+        "L2 and R2 alone no longer do anything, and L1 and R1 switch tabs on release."
+      ]
+    },
+    {
+      "version": "0.6.34",
+      "date": "2026-12-23",
+      "title": "What is new, shown after updating",
+      "changes": [
+        "The first time you open Bease after an update, a window lists what is new. Close it with \"Got it\" (or B/○ on a controller) and it will not show again."
+      ]
+    },
+    {
+      "version": "0.6.33",
+      "date": "2026-12-23",
+      "title": "Close the game from the controller, faster return",
+      "changes": [
+        "While playing, hold L1+R1+L2+R2 (LB+RB+LT+RT on Xbox) for 5 seconds: the game closes and Bease comes back.",
+        "While you hold them the controller rumbles and menu sounds play faster and faster; let go to cancel. DualSense rumble needs a USB cable.",
+        "The launcher comes back sooner after the game closes."
+      ]
+    },
+    {
+      "version": "0.6.32",
+      "date": "2026-12-23",
+      "title": "Hotfix: mods load with Cheats OFF",
+      "changes": [
+        "In single player, Cheats: OFF only removes the cheats from the Menyoo menu: radio, houses and other mods load as usual.",
+        "Mods are only set aside in no-cheats rooms and with AmericasM."
+      ]
+    },
+    {
+      "version": "0.6.31",
+      "date": "2026-12-23",
+      "title": "Hotfix: overwrite saved profiles",
+      "changes": [
+        "Each saved profile has a circular-arrow button to overwrite it with your current settings, for example after changing things with F10."
+      ]
+    },
+    {
+      "version": "0.6.30",
+      "date": "2026-12-23",
+      "title": "Controller icons and back to the launcher when the game closes",
+      "changes": [
+        "Bease detects Xbox or DualSense and shows its buttons next to search, tabs, Play and the selected item.",
+        "When a game launched from Bease closes, the launcher comes back to the screen.",
+        "Controller fixes: launch screen, presses when returning from the game, colour picker with keyboard, back button and search."
+      ]
+    },
+    {
+      "version": "0.6.29",
+      "date": "2026-12-23",
+      "title": "Bease with a controller: Xbox and PlayStation 5",
+      "changes": [
+        "Left stick and D-pad move through menus; right stick is a virtual mouse.",
+        "A/✕ selects, B/○ goes back or closes, LB/RB switch tabs, LT/RT scroll, Y/△ searches, Start highlights Play.",
+        "On-screen keyboard for typing. Keyboard arrows also move the selection."
+      ]
+    },
+    {
+      "version": "0.6.28",
+      "date": "2026-12-23",
+      "title": "Windows cursor with your size, glow and hover effect",
+      "changes": [
+        "The Windows cursor now uses your size and a soft glow based on your setting.",
+        "It grows a little over buttons and links (turn off with «Grow over clickable things»).",
+        "Removed the dot that showed over buttons."
+      ]
+    },
+    {
+      "version": "0.6.27",
+      "date": "2026-12-23",
+      "title": "Hotfix: crisp cursor",
+      "changes": [
+        "The cursor in Windows no longer has a blurry glow, and inside Bease the glow is much softer."
+      ]
+    },
+    {
+      "version": "0.6.26",
+      "date": "2026-12-23",
+      "title": "Experimental: your cursor and colour in Windows too",
+      "changes": [
+        "In «Cursor · Customise» you can use the cursor shape and colour across Windows. It stays after restarting.",
+        "In Appearance you can use your colour as the Windows accent colour.",
+        "Both have «Restore previous». They are experimental; trails and effects only show inside Bease."
+      ]
+    },
+    {
+      "version": "0.6.25",
+      "date": "2026-12-23",
+      "title": "Hotfix: the taskbar icon follows your colour",
+      "changes": [
+        "The window icon in the taskbar and Alt+Tab is now tinted with your custom colour."
+      ]
+    },
+    {
+      "version": "0.6.24",
+      "date": "2026-12-23",
+      "title": "Hotfix: Cheats and profile are remembered, plus interface fixes",
+      "changes": [
+        "Cheats ON/OFF, the profile (Series X, Series S or PS5 Pro) and recent colours are kept after closing Bease.",
+        "With pill shape, Performance boxes and the profile picker are no longer ovals.",
+        "Fixed Rearrange (Launchers and Saves grid, hidden widgets, Escape with search), keyboard in the cursor window, the colour picker on scroll and mouse side buttons while a wizard is open."
+      ]
+    },
+    {
+      "version": "0.6.23",
+      "date": "2026-12-23",
+      "title": "Hotfix: the icon follows your colour",
+      "changes": [
+        "The top-left icon, in Snow and Solid, is now tinted with your custom colour."
+      ]
+    },
+    {
+      "version": "0.6.22",
+      "date": "2026-12-23",
+      "title": "New cursor shapes and corners across the whole interface",
+      "changes": [
+        "The heart, star, snowflake and anvil cursors are gone. New: sword, bolt, diamond, hexagon, sniper and target.",
+        "The shape you pick (pill or square) now applies to the whole interface: blocks, cards, windows and controls, not only buttons."
+      ]
+    },
+    {
+      "version": "0.6.21",
+      "date": "2026-12-23",
+      "title": "Cursors with effects and no colour flash on start",
+      "changes": [
+        "Custom cursors: eleven shapes besides the system one, eight trails, click effects, colour, size, glow, spin and presets. Open it in Appearance, under «Cursor · Customise».",
+        "Bease now opens with your colour, button shape and animations right away, without showing the base theme first."
+      ]
+    },
+    {
+      "version": "0.6.20",
+      "date": "2026-12-23",
+      "title": "Hotfix: mouse side buttons",
+      "changes": [
+        "The mouse side buttons now go back and forward between tabs and sub-tabs, like in a browser."
+      ]
+    },
+    {
+      "version": "0.6.19",
+      "date": "2026-12-23",
+      "title": "Hotfix: quick links and Pixel animation",
+      "changes": [
+        "Snow Home now has compact quick links below the play buttons.",
+        "The Pixel open and close animation no longer stutters."
+      ]
+    },
+    {
+      "version": "0.6.18",
+      "date": "2026-12-23",
+      "title": "Arrange Bease your way",
+      "changes": [
+        "«Reorder» button (or Ctrl+E): drag, move or hide the blocks on every tab and change the menu order.",
+        "Home widgets: clock, notes, playtime, your PC, last performance and friends playing.",
+        "Eight interface animations and eight open and close animations, with a «Try» button.",
+        "Sound packs redone and identical in both editions: Soft, Pulse, Snow, Marimba, Bubbles and Retro 8-bit.",
+        "New Bease colour picker."
+      ]
+    },
+    {
+      "version": "0.6.17",
+      "date": "2026-12-23",
+      "title": "Make Bease yours and manage your profiles",
+      "changes": [
+        "The profile dropdown on Home shows which one is in use (or modified) and lets you rename it with the pencil or delete it with the bin. The profiles card in Graphics is gone.",
+        "Appearance settings: custom colour (in the game menu too), button shape and style, and animation level.",
+        "Coloured buttons now shine and move.",
+        "With Bease in the background, animations stop and it polls much less.",
+        "The News tab is now called Update."
+      ]
+    },
+    {
+      "version": "0.6.16",
+      "date": "2026-12-23",
+      "title": "Hotfix: password when joining by IP",
+      "changes": [
+        "Joining a room by typing ip:port now sends the password you enter; it used to be ignored."
+      ]
+    },
+    {
+      "version": "0.6.15",
+      "date": "2026-12-23",
+      "title": "Hotfix: invites, cheats in rooms and UPnP",
+      "changes": [
+        "You can now paste everything “Copy invite” copies: it used to say “Invalid code”.",
+        "The 6-character code of a Bease-hosted room now connects to its server.",
+        "The relay room is registered and its invite carries cheats and password.",
+        "If a room does not say whether it has cheats, your Cheats button is used; the create-room box follows it.",
+        "Updating Menyoo no longer mistakes an older Bease build for another menu.",
+        "A pending join to your own closed room is removed.",
+        "UPnP: a stale Bease rule is replaced, and bease.log records why the router refuses the port."
+      ]
+    },
+    {
+      "version": "0.6.14",
+      "date": "2026-12-23",
+      "title": "VODKA-RDNA 1.4.2 is back",
+      "changes": [
+        "VODKA-RDNA 1.4.2 (for AMD) can be downloaded again, from the backup server with its SHA-256 checked.",
+        "Its shader source is gone, so Bease takes the shaders from VODKA 0.8.1 on the same backup.",
+        "It is not installed automatically: you pick it in Launchers. Its author has only tested it on an RX 7900 XTX."
+      ]
+    },
+    {
+      "version": "0.6.13",
+      "date": "2026-12-23",
+      "title": "VODKA 0.9.1",
+      "changes": [
+        "VODKA 0.9.1, skuza's official release, from the backup repository. Bease only installs that exact file (SHA-256 checked).",
+        "It is the only VODKA offered now: 0.8.1 and 0.9.0 are retired. If you have 0.9.0, press “Update”. If you still use 0.8.1, it is not deleted.",
+        "0.9.1 uses its own copy of your saves and settings.",
+        "The VODKA card on the right in News is gone: install from the box below."
+      ]
+    },
+    {
+      "version": "0.6.12",
+      "date": "2026-12-23",
+      "title": "Game menu matches Bease, relay rooms and UPnP fix",
+      "changes": [
+        "The mod menu takes its colour and sounds from Bease (Snow or Solid, your theme and sound pack). Applied when the game starts; you can turn it off in quick settings.",
+        "New “Host through relay” button: no port forwarding or router changes. The code appears in Bease once the game loads, and your friend pastes it in “Join by code”.",
+        "Fixed: “the router did not open the port” with UPnP enabled. Bease asked through the wrong network adapter when you had a VPN or Radmin.",
+        "On the home screen, below “Saved profiles”, you can save your current settings as a preset."
+      ]
+    },
+    {
+      "version": "0.6.11",
+      "date": "2026-12-23",
+      "title": "Hotfix: Clean Bogdy cache button",
+      "changes": [
+        "Hotfix: if VIctory Bogdy closes while loading pipelines, try “Clean Bogdy cache” (next to “Export logs”).",
+        "The cache is set aside as a copy and the game builds a new one, so the next start takes longer."
+      ]
+    },
+    {
+      "version": "0.6.10",
+      "date": "2026-12-23",
+      "title": "Hotfix: log export collects everything",
+      "changes": [
+        "Hotfix: “Export logs” now collects logs from every launcher (VIctory Bogdy included), the game, Menyoo and Bease, plus the crashes Windows recorded."
+      ]
+    },
+    {
+      "version": "0.6.9",
+      "date": "2026-12-23",
+      "title": "Hotfix: no console window with VIctory Bogdy",
+      "changes": [
+        "Hotfix: when playing with VIctory Bogdy, the console window is hidden once the game is running, so you do not close it by accident. If the game fails, it comes back with the error."
+      ]
+    },
+    {
+      "version": "0.6.8",
+      "date": "2026-12-23",
+      "title": "Hotfix: VIctory Bogdy finds the engine you already have",
+      "changes": [
+        "Hotfix: if you already had a VIctory Bogdy version in another folder, Bease now finds it and points its launcher to it, so it does not try to download it again and time out."
+      ]
+    },
+    {
+      "version": "0.6.7",
+      "date": "2026-12-23",
+      "title": "Hotfix: overlay notice removed",
+      "changes": [
+        "Hotfix: the “Game overlay” text is gone from the appearance settings, as it had no options."
+      ]
+    },
+    {
+      "version": "0.6.6",
+      "date": "2026-12-23",
+      "title": "Hotfix: the FPS table is collapsed",
+      "changes": [
+        "Hotfix: the estimated FPS table no longer takes up half the screen: open it with the “Show estimated FPS” arrow."
+      ]
+    },
+    {
+      "version": "0.6.5",
+      "date": "2026-12-23",
+      "title": "Window mode and animations",
+      "changes": [
+        "Normal window, Resizable window and Full screen are now in Settings (Solid Edition) and in the personalise button (Snow Edition).",
+        "Opening and closing animations, different in each design.",
+        "In Solid Edition, icons move when you press buttons."
+      ]
+    },
+    {
+      "version": "0.6.4",
+      "date": "2026-12-23",
+      "title": "Hotfix: online friends and their room details",
+      "changes": [
+        "Hotfix: friends no longer show as offline while they have Bease open or are playing.",
+        "Friends now shows whether someone is in story mode or in a room. When known, it also shows the player count and whether it is public or private."
+      ]
+    },
+    {
+      "version": "0.6.3",
+      "date": "2026-12-23",
+      "title": "Hotfix: Snow to Solid transition",
+      "changes": [
+        "Hotfix: clicking the icon in Snow Edition now animates the switch to Solid, like the other way round."
+      ]
+    },
+    {
+      "version": "0.6.2",
+      "date": "2026-12-23",
+      "title": "Hotfix: 0.6.1 would not start",
+      "changes": [
+        "Hotfix: 0.6.1 shipped with a bug that stopped Bease from opening. It is fixed."
+      ]
+    },
+    {
+      "version": "0.6.1",
+      "date": "2026-12-23",
+      "title": "Hotfix: Solid Edition dropdowns",
+      "changes": [
+        "Hotfix: in Solid Edition, dropdowns no longer open the grey Windows list: they follow your theme colour."
+      ]
+    },
+    {
+      "version": "0.6",
+      "date": "2026-12-23",
+      "title": "Solid Edition, invites and online friends",
+      "changes": [
+        "Two designs in one Bease: Snow Edition and the new, lighter Solid Edition. Switch by clicking the icon at the top left.",
+        "Invites are back: each friend has an Invite button for your Menyoo room. It arrives within about a minute.",
+        "Friends shows who is online and which port they are playing.",
+        "Discord shows the port and tells apart room, SixM, AmericasM, story and launcher. A room you joined is no longer forgotten after 15 minutes.",
+        "Every button now has a sound.",
+        "VODKA 0.9 and VODKA-RDNA have been removed from GitHub (DMCA): Bease tells you. If they are already installed, they keep working.",
+        "To invite and see the port, your friends need to update too."
+      ]
+    },
+    {
+      "version": "0.5.4",
+      "date": "2026-12-22",
+      "title": "Hotfix: AmericasM blocked on GitHub",
+      "changes": [
+        "Hotfix: GitHub has blocked the AmericasM repository (HTTP 451), so it can no longer be downloaded or updated from Bease. The message now says so clearly; if it was already installed it still opens."
+      ]
+    },
+    {
+      "version": "0.5.3",
+      "date": "2026-12-22",
+      "title": "Hotfix: Larp More Better imports your saves",
+      "changes": [
+        "Hotfix: when you press Play with Larp More Better and its data folder has no saves, Bease brings saves and storage from your VODKA (LocalAppData and the known folders) before starting the engine. It never overwrites existing saves."
+      ]
+    },
+    {
+      "version": "0.5.2",
+      "date": "2026-12-22",
+      "title": "Larp More Better: direct engine",
+      "changes": [
+        "Larp More Better: \"Play\" starts the engine (bin\\larp.exe) directly, without opening larp-launcher.exe, using the lmb.toml and data folder next to it. On install it copies your saves (saves and storage) from VODKA when there are none. Not tested in game."
+      ]
+    },
+    {
+      "version": "0.5.1",
+      "date": "2026-12-22",
+      "title": "AmericasM: opens its panel",
+      "changes": [
+        "AmericasM: \"Play\" now installs the official AmericasM launcher next to VODKA (downloaded from its GitHub with SHA-256) and opens its server panel, where you pick a server and join. New Update and Reinstall buttons. Menyoo is set aside while you play with AmericasM. Not tested in game."
+      ]
+    },
+    {
+      "version": "0.5.0",
+      "date": "2026-12-22",
+      "title": "Bease 0.5",
+      "changes": [
+        "Bease 0.5: official VODKA 0.9, rebuilt \"Ultra performance\" preset that uses much less VRAM, Larp More Better launcher, Menyoo fixes for crashes, passengers and leaving the car, and AmericasM installing itself when you press Play."
+      ]
+    },
+    {
+      "version": "0.4.30",
+      "date": "2026-12-22",
+      "title": "Larp More Better launcher",
+      "changes": [
+        "New launcher: Larp More Better (v0.8.1) for NVIDIA and AMD. Bease downloads it from its official GitHub, checks the SHA-256 (about 230 MB), installs it in its own folder and you can pick it under Launchers. It opens its own launcher to choose a profile and play."
+      ]
+    },
+    {
+      "version": "0.4.29",
+      "date": "2026-12-22",
+      "title": "Hotfix: AmericasM not installed",
+      "changes": [
+        "Hotfix: \"Play with AmericasM\" is no longer greyed out when AmericasM is not installed: it now downloads it and launches. The install button is highlighted until it is installed."
+      ]
+    },
+    {
+      "version": "0.4.28",
+      "date": "2026-12-22",
+      "title": "Hotfix: passenger diagnostics",
+      "changes": [
+        "Hotfix: Menyoo (revision 9) logs to menyoo_proxy.log whether the remote passenger binds to your car, the distance it sees and the speed. No behaviour change; it is meant to fix the passenger staying seated."
+      ]
+    },
+    {
+      "version": "0.4.27",
+      "date": "2026-12-22",
+      "title": "Exit-car animation",
+      "changes": [
+        "Menyoo (revision 8): when your friend gets out of a shared car you now see the open-door and climb-out animation instead of them vanishing. Only with the car stopped or nearly so; while moving it works as before. To be confirmed in game."
+      ]
+    },
+    {
+      "version": "0.4.26",
+      "date": "2026-12-22",
+      "title": "Hotfix: Update Menyoo button",
+      "changes": [
+        "Hotfix: the «Update Menyoo» button now uses the same green style as «Reinstall Menyoo»; it looked white in some themes."
+      ]
+    },
+    {
+      "version": "0.4.25",
+      "date": "2026-12-22",
+      "title": "Hotfix: Update Menyoo button",
+      "changes": [
+        "Hotfix: the «Update Menyoo» button looked white and almost unreadable; it now uses the same style as the other secondary buttons."
+      ]
+    },
+    {
+      "version": "0.4.24",
+      "date": "2026-12-22",
+      "title": "Hotfix: seated passenger in a moving car",
+      "changes": [
+        "Hotfix: Menyoo (revision 7) binds the remote passenger to your car even while it moves. Before, with the car moving, your friend's ped stood up, slid backwards and the car bounced. Still to be confirmed in game."
+      ]
+    },
+    {
+      "version": "0.4.23",
+      "date": "2026-12-22",
+      "title": "Ultra performance with less VRAM and a crash fix",
+      "changes": [
+        "Ultra performance now starts from your config: DLSS Performance, FG 3x, everything at minimum except global illumination (high), with extra texture cuts (more aggressive mips, fewer texture upgrades per frame, vehicles and decoration at minimum) and stream budget 2000 to cut VRAM use a lot (rough target ~4.1 GB on 6 GB; it has to be measured in game).",
+        "Menyoo (revision 6): fixed a crash when syncing world objects as host (a call with a null owner to the function that resolves a slot weapon, seen after «Summoned all» and after host migration)."
+      ]
+    },
+    {
+      "version": "0.4.22",
+      "date": "2026-12-22",
+      "title": "Official VODKA 0.9",
+      "changes": [
+        "The official VODKA 0.9.0 release is out: Bease installs it from «Launchers» as «VODKA 0.9» (it used to be the beta) and, if you had the 0.9.0-rc.4 candidate, offers to update it. It matches the SHA-256 its author publishes.",
+        "0.9 is no longer limited to NVIDIA cards: its author lists AMD Radeon RX 6000 or newer as experimental. It uses its own copy of your saves; what you play there does not carry over to 0.8.1.",
+        "VODKA-RDNA has no new version based on 0.9: its latest stable is still 1.4.2 (1.5.0 is a test build only)."
+      ]
+    },
+    {
+      "version": "0.4.21",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo back to the crash-protected revision",
+      "changes": [
+        "Fixed: the game closed (and your friend’s too, through the shared session) when Menyoo tried to kill an already dead ped or one without a damage component. The Menyoo revision that guards this case is back.",
+        "Bease swaps the DLL automatically when you play, or when you press «Update Menyoo» in Mods (with VODKA closed)."
+      ]
+    },
+    {
+      "version": "0.4.20",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo goes back to the original version",
+      "changes": [
+        "Menyoo goes back to the original Bease 4.3.2: the previous sync revision caused stutters and FPS drops without a clear improvement. Bease switches it automatically when you play, or when you press «Update Menyoo» in Mods (with VODKA closed)."
+      ]
+    },
+    {
+      "version": "0.4.19",
+      "date": "2026-12-22",
+      "title": "Hotfix: Menyoo was not updating",
+      "changes": [
+        "Fixed: Menyoo stayed on an old version (for example 4.3.1) even when Bease was up to date. The update now also applies to old installs.",
+        "New «Update Menyoo» button on the Menyoo card (Mods): it downloads the latest revision, verifies it and installs it. It keeps your variant, with or without cheats. Close VODKA before pressing it."
+      ]
+    },
+    {
+      "version": "0.4.18",
+      "date": "2026-12-22",
+      "title": "Menyoo: sync and stability fixes",
+      "changes": [
+        "Menyoo updates itself: Bease downloads the new revision (cheats and locked builds), checks its SHA-256 and applies it when you play. You do nothing.",
+        "Better co-op sync: the other player's weapon no longer ends up wrong, aiming is released properly, the remote player stops «walking in place» and boarding a car now walks to it instead of teleporting.",
+        "Fewer game crashes: network damage on an already dead or data-less character is skipped and, if it fails, applied safely. If the main room region fails, other regions are tried before falling back to the local network.",
+        "Invitations from the launcher are no longer lost if the game is still connecting."
+      ]
+    },
+    {
+      "version": "0.4.17",
+      "date": "2026-12-22",
+      "title": "Optimization assistant and more visual errors",
+      "changes": [
+        "The yellow «Assistant» menu has a new option, «Optimization assistant»: it takes you to Monitor, scans the extra apps that are open and lets you close them one by one.",
+        "Fix a visual error has 8 more problems, each with its setting: square blocks on the edges, blurry textures, general blur, smears when moving the camera, objects popping in, empty streets, car textures and pixelated shadows."
+      ]
+    },
+    {
+      "version": "0.4.16",
+      "date": "2026-12-22",
+      "title": "Friends: see what each one is doing",
+      "changes": [
+        "Each friend card now shows whether they are in the launcher, in story mode or online (with the room name), or offline. Only that status is shared, nothing else.",
+        "The status is only sent if you have at least one friend added."
+      ]
+    },
+    {
+      "version": "0.4.15",
+      "date": "2026-12-22",
+      "title": "Hotfix: saves already inside the folder",
+      "changes": [
+        "If you picked the saves folder itself, Bease said they were already in place and did nothing, and the game started from scratch. It now rewrites them in the right place (with a backup), moves misplaced nested ones and clears the read-only flag that blocked replacing them."
+      ]
+    },
+    {
+      "version": "0.4.14",
+      "date": "2026-12-22",
+      "title": "Hotfix: Stop game ends the process",
+      "changes": [
+        "Stop game now closes the launcher and the game itself and, if they do not respond within a few seconds, force-terminates the process.",
+        "When importing saves, Bease warns if the folder it copies them to is not the one the game reads."
+      ]
+    },
+    {
+      "version": "0.4.13",
+      "date": "2026-12-22",
+      "title": "Hotfix: imported saves not loading",
+      "changes": [
+        "Fix: for some people the game started from scratch even though Bease said the saves were already in place. The launcher and Bease could read different data folders when an empty “data” folder appeared next to vodka.exe. Bease now keeps the launcher in sync with the folder it uses.",
+        "When importing saves, the message now says which folder they were copied to."
+      ]
+    },
+    {
+      "version": "0.4.12",
+      "date": "2026-12-22",
+      "title": "Find settings.ini automatically and Menyoo limits",
+      "changes": [
+        "In the wizard, next to “Load settings.ini”, there is a “Find automatically” button: it searches the whole PC, only accepts files that really belong to VODKA (ignoring other games or programs) and lets you choose which one to load.",
+        "When you load a settings.ini by hand, Bease now warns you if the file does not look like a VODKA one instead of importing it.",
+        "Settings has a card to set Menyoo’s synced ped and vehicle limits while the game is closed, without changing them from the in-game menu.",
+        "AmericasM: Bease stores its identity key outside the story data folder, which caused the “SP isolation violation” error when connecting (still to be confirmed in game)."
+      ]
+    },
+    {
+      "version": "0.4.11",
+      "date": "2026-12-21",
+      "title": "Known online issue and updater",
+      "changes": [
+        "Monitor now has a known issues section in the troubleshooter: in Menyoo online the game can close when lowering the ped and vehicle limits.",
+        "Updating now waits for Bease to close even if the Git tools are on your Windows PATH."
+      ]
+    },
+    {
+      "version": "0.4.10",
+      "date": "2026-12-21",
+      "title": "First update through the new notice",
+      "changes": [
+        "First version delivered through the automatic notice. If you can see this, your Bease already updates itself."
+      ]
+    },
+    {
+      "version": "0.4.9",
+      "date": "2026-12-21",
+      "title": "Update notice at startup",
+      "changes": [
+        "When you open Bease, if there is a new version a notice lets you update with one click.",
+        "Updating now reopens Bease in folders with parentheses or & too, and no longer leaves console windows open.",
+        "If copying an update fails, Bease reopens instead of staying closed."
+      ]
+    },
+    {
+      "version": "0.4.8",
+      "date": "2026-12-21",
+      "title": "VODKA 0.9 beta for NVIDIA",
+      "changes": [
+        "New optional launcher VODKA 0.9 (beta), NVIDIA only: download it from News and go back to 0.8.1 whenever you want with Use.",
+        "The beta uses a copy of your saves and settings: what you play in it does not carry over to 0.8.1.",
+        "It is the original 0.9 by skuza, without the Bease modifications, and it is still being tested."
+      ]
+    },
+    {
+      "version": "0.4.7",
+      "date": "2026-12-21",
+      "title": "VODKA-RDNA by default on AMD, theme palette and new fonts",
+      "changes": [
+        "AMD (RDNA2 or newer): Bease installs VODKA-RDNA as the default launcher, only once and without replacing yours if you had already picked another. It carries your saves and settings to its folder without overwriting anything.",
+        "VODKA-RDNA now installs with its libraries (FSR, D3D12, shaders, XeSS and SDL3). If one is missing when you press Play, it is downloaded.",
+        "You can now save settings before the first game: Bease creates settings.ini if it does not exist.",
+        "The theme is picked from a large color palette, without text.",
+        "Fonts: Turbo and Elegant stay, and Modern, Terminal and Light are new."
+      ]
+    },
+    {
+      "version": "0.4.6",
+      "date": "2026-12-21",
+      "title": "VIctory Bogdy, FSR 4 in Settings and clearer saves import",
+      "changes": [
+        "New supported launcher: VIctory Bogdy (AMD Radeon only). Bease downloads it from its author's server with SHA256 verification, detects it as a launcher and uses its saves folder.",
+        "New FSR 4 option in Settings (Image and scaling), shown only with an AMD graphics card: uses FSR 4 if your Radeon and its driver support it; otherwise FSR 3.1.",
+        "Importing saves: “Choose folder…” opens the folder picker and “Import ZIP” opens the file picker, both in Saves and in the wizard."
+      ]
+    },
+    {
+      "version": "0.4.5",
+      "date": "2026-12-21",
+      "title": "Resizable window, new fonts and new sounds",
+      "changes": [
+        "New in Style: \"Allow resizing the window\". Turn it on to stretch it from the edges or corners and to get the full-screen button next to the X.",
+        "In a large or full-screen window the interface scales up and spreads across the space. F11 also hides the taskbar.",
+        "Five new font packs (Turbo, Elegant, Poster, Comic and Scribble), previewed on the button itself.",
+        "Six clearly different sound packs: Snow, Crystal, Marimba, Spaceship, Bubbles and Retro 8-bit."
+      ]
+    },
+    {
+      "version": "0.4.4",
+      "date": "2026-12-21",
+      "title": "Style first, interface size and settings.ini",
+      "changes": [
+        "The setup wizard now starts with the style step (language, theme, fonts and sound), so you can drop the white background right away.",
+        "Interface size: small, normal or large, in the wizard and in Ambience.",
+        "The wizard tells you right away if it cannot find your settings.ini or the chosen file does not exist, and explains where to look.",
+        "The saves step explains which folder to load (the 0009… numbered one or saves) and where to find it.",
+        "Finishing the wizard no longer fails if you do not have a settings.ini yet: it is created with the profile you pick."
+      ]
+    },
+    {
+      "version": "0.4.3",
+      "date": "2026-12-21",
+      "title": "AmericasM, PS5 Pro, search and assistant",
+      "changes": [
+        "Home: playtime counter on the Play button (counts while Bease is open).",
+        "Settings, DualSense controller: vehicle camera auto-center option (bindings.ini).",
+        "New search in the top bar (Ctrl+K): find any setting or section and jump straight to it.",
+        "The search keeps your recent searches in a dropdown.",
+        "Menyoo 4.3.2 (with its languages, including Traditional Chinese) in the new installer; updating from News keeps the version you already had.",
+        "The performance estimate on Home starts collapsed and opens with an arrow.",
+        "New PS5 Pro profile next to Series X and Series S, with the same settings as VODKA. Bease remembers the last profile played.",
+        "The selected profile (Series X, Series S or PS5 Pro) is kept after closing Bease.",
+        "AmericasM: new multiplayer in Online and Friends; Bease downloads it from its GitHub and sets Menyoo aside while you play.",
+        "English mode: translated the texts that were still in Spanish.",
+        "New \"Assistant\" button at the bottom: setup or troubleshooting."
+      ]
+    },
+    {
+      "version": "0.4.2",
+      "date": "2026-12-21",
+      "title": "Portable VODKA",
+      "changes": [
+        "Bease detects portable VODKA: it reads graphics settings and saves from the data folder next to vodka.exe (or the one set in launcher-config.json).",
+        "Playing from Bease no longer forces the %LOCALAPPDATA% folder, so saves and settings are kept. Old .cmd launchers are fixed automatically.",
+        "Import configuration finds the settings.ini files in the data folder.",
+        "The VODKA version is read from the executable.",
+        "Setup wizard, step 1: you can load your settings.ini.",
+        "The bundled VODKA reminder no longer shows when you use your own launcher."
+      ]
+    },
+    {
+      "version": "0.4.1",
+      "date": "2026-12-21",
+      "title": "Optimize, launchers, SixM and compatibility",
+      "changes": [
+        "Monitor > Optimize: finds open apps you don't need while playing and lets you close them one by one.",
+        "VODKA updates from the Bease repository: if a newer modified build is there, News offers it.",
+        "News and setup wizard: several launchers that work on AMD and NVIDIA, which you can switch, update or remove.",
+        "SixM built in: server directory, favourites and direct connect, with a new logo.",
+        "Mods: no size limit, grouped by pack and with one switch to disable them all.",
+        "Saves: the wizard imports ZIP files and loose files.",
+        "Settings: visual-glitch troubleshooter and an adaptive-triggers option for controllers.",
+        "Frame Warp is downloaded and installed when you turn it on.",
+        "Home: quick access to saved profiles, and the intro animation can be skipped with a click.",
+        "Interface: dropdowns that match the theme and spacing fixes.",
+        "Bease can be pinned to the taskbar.",
+        "Compatibility: VODKA installs on clean PCs, Visual C++ is included, works without WebView2 (using Edge or Chrome), fits small screens and accepts paths with special characters."
+      ]
+    },
+    {
+      "version": "0.4.0",
+      "date": "2026-12-19",
+      "title": "Per-room cheats, nicknames, Windows notifications and Bease-style Menyoo menu",
+      "changes": [
+        "Online > Create room: new “Enable cheats” option, off by default. Without it, Bease uses the online-only Menyoo and sets other injectable mods aside while you play in the room (restored afterwards).",
+        "Monitor > Troubleshooter: button to apply the recommended settings for each error that has an automatic fix.",
+        "Friends: long names are no longer cut off, you can nickname each friend and choose your own, synced with Menyoo.",
+        "Bease notifications in the bottom-right corner: friends added, invites and Menyoo server messages.",
+        "Menyoo menu restyled to match Bease.",
+        "Invite-based online play and Discord sign-in handled from the launcher.",
+        "DLSS 5 on RTX 40: safe setting applied on save.",
+        "Friends: Discord friends now show whether they're playing the story, in a Bease room, or just sitting in the launcher.",
+        "Bease friends: if a friend has Discord linked, their profile picture now shows in the list.",
+        "Invite to room via Discord: the button briefly disables while sending so it can't be sent twice.",
+        "Dedicated rooms: 2-minute reserved slot to reconnect without losing your spot if the connection drops.",
+        "Home: the Cheats button now matches Play's width, and the \"All good\" check has its own panel on the right.",
+        "Fixed: the Play button could overflow past the profile selector's frame on some displays.",
+        "Updating from 0.3.7: close Bease after pressing update so it gets applied."
+      ]
+    },
+    {
+      "version": "0.3.7",
+      "date": "2026-12-18",
+      "title": "VODKA included with Bease overlay, Mods, assistant, dark theme and performance",
+      "changes": [
+        "VODKA included in Bease: install it all in one go (vodka.exe rebuilt with Bease-style overlay, runtimes and Series X / Series S launchers) from the assistant or from What's New.",
+        "Bease-style VODKA overlay (option 2, embedded in vodka.exe): intro/splash when opening the F10 menu, “BEASE | Settings” window, rounded corners, pill-style selection band and slate dark theme with relief, white letters with bloom and bright gold.",
+        "New Mods tab: .asi/.dll plugins and folders from VODKA's mods folder; enable/disable, install ZIP and delete with backup. Locked while VODKA is open.",
+        "Saved games in Backups: export to ZIP, import with automatic backup of the current ones and open the folder.",
+        "First-run assistant in 5 steps: game and VODKA folders, saves, theme/fonts/sound, PC components with estimated performance and recommended profile. Can be reopened from Settings.",
+        "Slate dark theme with relief and bloom, 4 font packs (Snow, Modern, Classic, Mono) and 3 sound packs (Snow, Crystal, Retro 8-bit) in Environment and in the assistant.",
+        "Estimated performance based on your real hardware (GPU, VRAM, CPU and RAM) for Series X and Series S at 1080p, 1440p and 4K.",
+        "Recommended Series X profile (the stable one used, stream budget 2600) and Series S profile (the one used before, stream budget 3200), applicable with one click and a settings.ini backup.",
+        "Bease and VODKA updates from the same manifest: Bease downloads, applies when closed and reopens; VODKA updates while keeping mods, settings and saves.",
+        "Launchers no longer carry LARP_OVERLAY_THEME: Bease passes the overlay theme (bease or bease-dark) when launching.",
+        "“Bease · VODKA Control 0.3.7” window. Online mode is left for later."
+      ]
+    },
+    {
+      "version": "1.0.0",
+      "date": "2026-12-18",
+      "title": "Final portable edition (superseded by 0.3.7)",
+      "changes": [
+        "Portable package: includes embedded Python and everything needed; opens with a double click on any Windows 10/11 without installing anything.",
+        "Taskbar icon fixed: custom icon at all sizes (16 to 256 px) and direct application to the window.",
+        "VODKA folder detected and configurable in Settings: works even if VODKA is in another path.",
+        "Rating popup on the 4th or 5th launch: “Are you enjoying Bease?” with Yes / No and a shared anonymous counter.",
+        "Cleaner interface: removed unnecessary cards and texts; simpler What's New.",
+        "Built-in updates against the official repository and log export for support."
+      ]
+    },
+    {
+      "version": "0.2.0",
+      "date": "2026-12-18",
+      "title": "Snow Edition: the window dresses for winter",
+      "changes": [
+        "Custom title bar with native drag, minimize, maximize/restore and close; the window no longer uses the Windows frame.",
+        "Bease custom icon (white snowflake on a blue square) in the window, taskbar and tab.",
+        "Animated intro on open: spinning snowflake, BEASE letters, SNOW EDITION in animated gold and loading bar; can be skipped with one click.",
+        "Full Christmas mode: garland with bulbs and baubles, Santa hat, tree in the bar, gifts, shooting star and golden sparkles; can be disabled.",
+        "Different synthesized sounds for hover, click, tabs, switches, dropdowns, save, error, launch and stop; volume and sound test in the Environment popover.",
+        "Snow with depth, wind and golden flakes at Christmas, with an option to turn it off.",
+        "Launch animation: veil with rings, steps (prepare, start, wait for process), progress bar, confetti and success or error result.",
+        "New Free config tab with the 126 settings from VODKA's F10 menu, search, filters (All, F10 menu, Untested, Modified) and collapsible group.",
+        "Full settings.ini text editor with validation, warnings for unknown keys or odd values and automatic backup.",
+        "Custom dropdown menus with glass, 3D relief, keyboard, letter search and sound; native selects are gone.",
+        "Export logs to a ZIP in Documents\\Bease exportaciones with logs, settings.ini, launchers, preferences, version, state and system summary.",
+        "Visual settings: thicker title lettering, SNOW EDITION in animated gold, 3D buttons, tabs with sliding indicator, cards with light and gentle tilt.",
+        "Updates against the hgsx-frame/BEASE repository with a version.json manifest and download button."
+      ]
+    },
+    {
+      "version": "0.1.0",
+      "date": "2026-12-18",
+      "title": "Bease's first snowfall",
+      "changes": [
+        "Snow-themed interface: white, gray and strong blue, 3D buttons, animated tabs and moving snowflakes.",
+        "Home: launch VODKA on Series X or Series S, stop the game and see live status (base fps, presented, VRAM and reflections).",
+        "Settings: edit settings.ini with validation and automatic backup; locked while VODKA is open.",
+        "Monitor: fps graph, VRAM vs budget, headroom, pressure level, DLSS, water reflections and errors.",
+        "Backups: history of settings.ini backups with one-click restore.",
+        "What's New: changelog and update checks against a version.json manifest in a git repo."
+      ]
+    }
+  ],
+  "sha256": "65380ba642e34e92fcbfe43e170ed552ef11e66077ea6c05129072c8ef56b74e",
+  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.7/Bease-Setup.exe",
+  "setup_sha256": "9d264e611562418796313019a3a9f038f13c846d6c29e00b77259fcf049f9922"
+}
