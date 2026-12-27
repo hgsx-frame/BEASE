@@ -1,9 +1,17 @@
 {
-  "version": "1.0.9",
+  "version": "1.0.10",
   "date": "2026-12-27",
-  "notes": "BEngine se viste de rojo: tema, lava y animaciones.",
-  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.9/Bease-1.0.9-update.zip",
+  "notes": "Hotfix: nuevo sonido al abrir y cerrar",
+  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.10/Bease-1.0.10-update.zip",
   "changelog": [
+    {
+      "version": "1.0.10",
+      "date": "2026-12-27",
+      "title": "Hotfix: nuevo sonido al abrir y cerrar",
+      "changes": [
+        "El golpe de graves dura ahora toda la animación, con un bajo más suave tipo 808. Al cerrar suena al revés."
+      ]
+    },
     {
       "version": "1.0.9",
       "date": "2026-12-27",
@@ -845,6 +853,14 @@
   ],
   "changelog_en": [
     {
+      "version": "1.0.10",
+      "date": "2026-12-27",
+      "title": "Hotfix: new open and close sound",
+      "changes": [
+        "The bass now lasts the whole animation, a smoother 808-style drop. On close it plays in reverse."
+      ]
+    },
+    {
       "version": "1.0.9",
       "date": "2026-12-27",
       "title": "BEngine goes red",
@@ -1683,7 +1699,7 @@
       ]
     }
   ],
-  "sha256": "b1da8b8b504abb3724dea24841d54f96138e9ac7c7623e654497eab856c475c4",
-  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.9/Bease-Setup.exe",
-  "setup_sha256": "4ea899dc58294df1c09d2c88f2fe439e30b66a6c6ededf827923486252512365"
+  "sha256": "ad45bd9a20a174d5493a69264ae1e97d071952c4c5805868c4ac168a075477cc",
+  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.10/Bease-Setup.exe",
+  "setup_sha256": "fda4990c0248ca08d17c23984221d5ef3a1eb9f679c690930d18d973c1429147"
 }
