@@ -1,9 +1,17 @@
 {
-  "version": "1.0.7",
+  "version": "1.0.8",
   "date": "2026-12-27",
-  "notes": "BEngine incluido en Bease, con menú y paneles nuevos.",
-  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.7/Bease-1.0.7-update.zip",
+  "notes": "Perfiles BEngine X y BEngine S en Gráficos.",
+  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.8/Bease-1.0.8-update.zip",
   "changelog": [
+    {
+      "version": "1.0.8",
+      "date": "2026-12-27",
+      "title": "Presets BEngine X y BEngine S",
+      "changes": [
+        "En Gráficos, con BEngine elegido, hay dos perfiles nuevos: BEngine X y BEngine S."
+      ]
+    },
     {
       "version": "1.0.7",
       "date": "2026-12-27",
@@ -826,6 +834,14 @@
   ],
   "changelog_en": [
     {
+      "version": "1.0.8",
+      "date": "2026-12-27",
+      "title": "BEngine X and BEngine S presets",
+      "changes": [
+        "Graphics now has two new profiles when BEngine is selected: BEngine X and BEngine S."
+      ]
+    },
+    {
       "version": "1.0.7",
       "date": "2026-12-27",
       "title": "BEngine, Bease's own engine, is now included",
@@ -1645,7 +1661,7 @@
       ]
     }
   ],
-  "sha256": "65380ba642e34e92fcbfe43e170ed552ef11e66077ea6c05129072c8ef56b74e",
-  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.7/Bease-Setup.exe",
-  "setup_sha256": "9d264e611562418796313019a3a9f038f13c846d6c29e00b77259fcf049f9922"
+  "sha256": "04916423d5360e1f930b3f18951f14e1dabd3393a2881526595200c830b09139",
+  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.8/Bease-Setup.exe",
+  "setup_sha256": "2374bb9d02bef132a747c64e56f504e586db9211e75c27795c5a0dc33595dc82"
 }
