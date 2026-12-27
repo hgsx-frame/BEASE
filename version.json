@@ -1,9 +1,17 @@
 {
-  "version": "1.0.13",
+  "version": "1.0.14",
   "date": "2026-12-27",
-  "notes": "BEngine: Nativo o Simulado",
-  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.13/Bease-1.0.13-update.zip",
+  "notes": "Hotfix: sonido invertido",
+  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.14/Bease-1.0.14-update.zip",
   "changelog": [
+    {
+      "version": "1.0.14",
+      "date": "2026-12-27",
+      "title": "Hotfix: sonido invertido",
+      "changes": [
+        "Al abrir Bease el bajo ahora sube, y al cerrar baja."
+      ]
+    },
     {
       "version": "1.0.13",
       "date": "2026-12-27",
@@ -878,6 +886,14 @@
   ],
   "changelog_en": [
     {
+      "version": "1.0.14",
+      "date": "2026-12-27",
+      "title": "Hotfix: sound swapped",
+      "changes": [
+        "The bass now rises when Bease opens and falls when it closes."
+      ]
+    },
+    {
       "version": "1.0.13",
       "date": "2026-12-27",
       "title": "BEngine: Native or Simulated",
@@ -1749,7 +1765,7 @@
       ]
     }
   ],
-  "sha256": "8116dc058fdbdbd3a7d725ce3dc9d50a4ac358a681842903f71340763774ad08",
-  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.13/Bease-Setup.exe",
-  "setup_sha256": "4230a5841101fbc1058d41df716448b225b16d87bdc165125f7333d50be13879"
+  "sha256": "51509ec22942a8468dcac3a32dbd36d1bd12cdf09846eb3af1131be1b249bc22",
+  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.14/Bease-Setup.exe",
+  "setup_sha256": "2754fe1229ec895e84ee23f80fea7164ad4fef29c7488b732ceaac8a4292598b"
 }
