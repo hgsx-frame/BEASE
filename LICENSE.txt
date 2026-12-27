@@ -1,0 +1,22 @@
+Bease (lanzador) - Copyright (c) 2026 hgsx-frame. Todos los derechos reservados.
+
+Puedes instalar y usar Bease gratis y compartir el instalador oficial sin cambiarlo. No puedes venderlo,
+modificarlo, repartir versiones modificadas ni descompilarlo, salvo en lo que la ley permita expresamente.
+Se entrega "tal cual", sin garantias, y usas Bease bajo tu responsabilidad. Las versiones hasta la 0.7,
+publicadas con licencia MIT, siguen bajo MIT.
+
+Bease (launcher) - Copyright (c) 2026 hgsx-frame. All rights reserved.
+
+You may install and use Bease free of charge and share the official installer unchanged. You may not sell or
+modify it, distribute modified versions, or reverse engineer it, except where the law expressly allows.
+It is provided "as is", without warranty; use it at your own risk. Versions up to 0.7, published under the
+MIT licence, remain under MIT.
+
+Terceros / Third parties
+Este texto no limita las licencias de terceros listadas en THIRD-PARTY.txt (THIRD-PARTY-NOTICES.md), que mandan sobre el. En concreto,
+BEngine (carpeta engine) es GPL-3.0-or-later. Los componentes de Microsoft que incluye (Direct3D 12 Agility
+SDK y WebView2) se rigen por las condiciones de Microsoft (engine\licenses y licenses): al usar Bease las
+aceptas para esos archivos.
+This text does not limit the third-party licences listed in THIRD-PARTY.txt (THIRD-PARTY-NOTICES.md), which take precedence. BEngine
+(the engine folder) is GPL-3.0-or-later. The Microsoft components it includes are covered by Microsoft's
+terms (engine\licenses and licenses), which you accept for those files by using Bease.
