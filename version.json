@@ -1,9 +1,20 @@
 {
-  "version": "1.0.14",
-  "date": "2026-12-27",
-  "notes": "Hotfix: sonido invertido",
-  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.14/Bease-1.0.14-update.zip",
+  "version": "1.0.15",
+  "date": "2026-12-28",
+  "notes": "Hotfix: audio y primera partida",
+  "download_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.15/Bease-1.0.15-update.zip",
   "changelog": [
+    {
+      "version": "1.0.15",
+      "date": "2026-12-28",
+      "title": "Hotfix: audio y primera partida",
+      "changes": [
+        "BEngine: posible arreglo del audio que petardea cuando el procesador va muy cargado. Si te pasaba, cuéntanos si sigue.",
+        "La primera vez que juegas con BEngine, Bease deja puesto el perfil gráfico, los ajustes del menú, tu color y Menyoo.",
+        "En Windows anteriores al 11 24H2, el modo Nativo pide la Resizable BAR al driver de NVIDIA.",
+        "En Launchers se avisa de que Nativo necesita Resizable BAR y de que Simulado no lleva el overlay nuevo."
+      ]
+    },
     {
       "version": "1.0.14",
       "date": "2026-12-27",
@@ -886,6 +897,17 @@
   ],
   "changelog_en": [
     {
+      "version": "1.0.15",
+      "date": "2026-12-28",
+      "title": "Hotfix: audio and first run",
+      "changes": [
+        "BEngine: possible fix for crackling audio when the processor is very busy. If you had it, tell us whether it still happens.",
+        "The first time you play with BEngine, Bease sets up the graphics profile, the menu settings, your colour and Menyoo.",
+        "On Windows older than 11 24H2, Native mode asks the NVIDIA driver for Resizable BAR.",
+        "Launchers now says that Native needs Resizable BAR and that Simulated has no new overlay."
+      ]
+    },
+    {
       "version": "1.0.14",
       "date": "2026-12-27",
       "title": "Hotfix: sound swapped",
@@ -1765,7 +1787,7 @@
       ]
     }
   ],
-  "sha256": "51509ec22942a8468dcac3a32dbd36d1bd12cdf09846eb3af1131be1b249bc22",
-  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.14/Bease-Setup.exe",
-  "setup_sha256": "2754fe1229ec895e84ee23f80fea7164ad4fef29c7488b732ceaac8a4292598b"
+  "sha256": "fa166e9f3632bba779bc60e2067b3567c5eca69678dd8cf6d6c43ee3885f7832",
+  "setup_url": "https://github.com/hgsx-frame/BEASE/releases/download/v1.0.15/Bease-Setup.exe",
+  "setup_sha256": "eba331e7fc6b856dda9a596847785df004ad0aa4ae790b464413c6d416a70709"
 }
